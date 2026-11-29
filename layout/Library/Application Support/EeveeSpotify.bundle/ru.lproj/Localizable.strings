@@ -94,8 +94,8 @@ have_premium_popup = "Похоже, у Вас есть активная подп
 high_audio_quality_popup = "Очень высокое качество недоступно с твиком, так как предоставляется на стороне сервера.";
 playlist_downloading_popup = "Встроенная загрузка плейлистов осуществляется из сервера и недоступна с твиком. Однако вы можете загружать эпизоды подкастов и локальные плейлисты.";
 download_local_playlist = "Загрузить локальный плейлист";
-local_playlist_download_button = "Показывать кнопку загрузки плейлиста";
-local_playlist_download_setting_hint = "Эта кнопка плейлиста синхронизирует только локальные файлы по Wi-Fi. Её можно скрыть в Настройки EeveeSpotify → Разное → Показывать кнопку загрузки плейлиста.";
+local_playlist_download_button = "Показывать кнопку скачивания плейлиста";
+local_playlist_download_setting_hint = "Эта кнопка плейлиста синхронизирует по Wi-Fi только локальные файлы. Скрыть её можно в настройках EeveeSpotify → Разное → Показывать кнопку скачивания плейлиста.";
 
 //
 
@@ -511,7 +511,7 @@ restart_later = "Позже";
 manage_downloads = "Управление загрузками";
 manage_downloads_subtitle = "Офлайн-загрузки Pixie";
 
-/* MARK: Offline lyrics for downloaded tracks (ported from upstream) */
+// Pixie interface
 
 "mode_0_is_verified_in_the" = "Режим 0 подтверждён в исполняемом файле. Это не подтверждает разрешение на загрузку.";
 "mode_1_is_verified_in_the" = "Режим 1 подтверждён в исполняемом файле. Это не подтверждает разрешение на загрузку.";

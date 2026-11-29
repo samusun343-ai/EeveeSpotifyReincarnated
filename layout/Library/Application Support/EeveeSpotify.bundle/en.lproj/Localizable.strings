@@ -543,7 +543,8 @@ restart_later = "Later";
 manage_downloads = "Manage downloads";
 manage_downloads_subtitle = "Pixie offline downloads";
 
-/* MARK: Offline lyrics for downloaded tracks (ported from upstream) */
+
+// Pixie interface
 
 "mode_0_is_verified_in_the" = "Mode 0 is verified in the executable. This status does not confirm download authorization.";
 "mode_1_is_verified_in_the" = "Mode 1 is verified in the executable. This status does not confirm download authorization.";

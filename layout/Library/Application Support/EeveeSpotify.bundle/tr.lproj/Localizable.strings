@@ -141,7 +141,7 @@ liked_songs = "Beğenilen Şarkılar";
 
 contributors = "Katkıda Bulunanlar";
 developer_note = "Geliştirici Notu";
-retry = "Tekrar Dene";
+retry = "Yeniden dene";
 app_icon_not_supported = "Alternatif simgeler bu cihazda desteklenmiyor.";
 developer_note_load_failed = "Geliştirici notu yüklenemedi";
 developer_note_not_found = "Geliştirici notu bulunamadı";
@@ -187,7 +187,7 @@ appIconSubtitle = "iOS ilk seferde bir onay gösterir. Ana ekranın yenilenmesi 
 iconSelected = "Seçildi";
 iconTapToApply = "Uygulamak için dokunun";
 prettifyIconNames = "Simge İsimlerini Güzelleştir";
-prettifyIconNamesDescription = "Alt çizgileri, tireleri ve deveTabanını (camelCase) boşluğa dönüştürür";
+prettifyIconNamesDescription = "Alt çizgileri, tireleri ve camelCase ifadeleri boşluğa dönüştürür";
 
 // SponsorBlock
 categoryOneFooter = "Podcast bölümlerinde topluluk tarafından işaretlenen bölümleri atlar.";
@@ -543,7 +543,8 @@ restart_later = "Sonra";
 manage_downloads = "İndirmeleri yönet";
 manage_downloads_subtitle = "Pixie çevrimdışı indirmeleri";
 
-/* MARK: Offline lyrics for downloaded tracks (ported from upstream) */
+
+// Pixie interface
 
 "mode_0_is_verified_in_the" = "Mod 0 çalıştırılabilir dosyada doğrulandı. Bu durum indirme yetkisini doğrulamaz.";
 "mode_1_is_verified_in_the" = "Mod 1 çalıştırılabilir dosyada doğrulandı. Bu durum indirme yetkisini doğrulamaz.";

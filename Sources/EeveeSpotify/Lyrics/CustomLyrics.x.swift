@@ -176,6 +176,13 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
 
     updateLyricsState { $0 = LyricsLoadingState() }
 
+    // Upstream #277's fetch guard, combined with the explicit
+    // removals below: the previous entry stays while the fetch
+    // runs, and settle drops it at the end if this fetch (cache
+    // hit, fresh fetch or fallback) never set a new one.
+    let karaokeMark = KaraokeLyricsStore.shared.mark()
+    defer { KaraokeLyricsStore.shared.settle(trackId: searchQuery.spotifyTrackId, since: karaokeMark) }
+
     if let cached = LyricsOfflineCache.shared.cachedLyrics(for: searchQuery, source: source) {
         // Offline cache hit — no network fetch at all. Stored karaoke data is
         // republished exactly as the fresh fetch would have published it.
@@ -240,6 +247,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
                 throw error
             }
         }
+        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: lyricsState.fallbackError)
 
         repositoryKaraoke = KaraokeLyricsStore.shared.lyrics(forTrackId: searchQuery.spotifyTrackId)
         if repositoryKaraoke == nil {
@@ -257,7 +265,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
     }
 
     writeDebugLog("[Lyrics] \(trackId): \(source.description), \(lyricsDto.lines.count) lines, synced=\(lyricsDto.timeSynced), metadata=\(metadataStep), reportedId=\(reportedTrackId ?? "nil")")
-    publishLineSyncedKaraokeLyrics(lyricsDto, trackId: searchQuery.spotifyTrackId, source: source)
+    publishLineSyncedKaraokeLyrics(lyricsDto, trackId: searchQuery.spotifyTrackId, source: source, since: karaokeMark)
     savePlaybackLyrics(trackId: searchQuery.spotifyTrackId, dto: lyricsDto, source: source)
 
     // The user's timing correction applies to the native lyrics view only.
@@ -301,13 +309,98 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
 }
 
 /// Feeds the custom lyrics view for sources that only have line-level timing.
-/// Spicy Lyrics publishes its own (word/syllable) data while parsing, so an
-/// existing entry for the track is never overwritten.
-private func publishLineSyncedKaraokeLyrics(_ dto: LyricsDto, trackId: String, source: LyricsSource) {
+/// Spicy Lyrics publishes its own (word/syllable) data while parsing, so what it
+/// set during this fetch is never overwritten.
+private func publishLineSyncedKaraokeLyrics(_ dto: LyricsDto, trackId: String, source: LyricsSource, since mark: Int) {
     guard source.supportsCustomLyricsView, !trackId.isEmpty,
-          KaraokeLyricsStore.shared.lyrics(forTrackId: trackId) == nil else { return }
+          !KaraokeLyricsStore.shared.wasSet(trackId: trackId, since: mark) else { return }
     guard let karaoke = KaraokeLyricsDto.lineSynced(from: dto, providerName: source.description) else { return }
     KaraokeLyricsStore.shared.set(trackId: trackId, lyrics: karaoke)
+}
+
+private func loadCustomLyricsForCurrentTrack() throws -> Lyrics {
+    
+    guard
+        let track = statefulPlayer?.currentTrack() ??
+                    nowPlayingScrollViewController?.loadedTrack
+        else {
+            throw LyricsError.noCurrentTrack
+        }
+    
+    let trackTitle = track.trackTitle()
+    let artistName = track.artistName()
+
+    let searchQuery = LyricsSearchQuery(
+        title: trackTitle,
+        primaryArtist: artistName,
+        spotifyTrackId: track.trackIdentifier
+    )
+    
+    let options = UserDefaults.lyricsOptions
+    var source = UserDefaults.lyricsSource
+    
+    // switched to swift 5.8 syntax to compile with Theos on Linux.
+    var repository: LyricsRepository
+
+    switch source {
+    case .genius:
+        repository = geniusLyricsRepository
+    case .lrclib:
+        repository = LrclibLyricsRepository.shared
+    case .lrcRedLiriQo:
+        repository = LrcRedLiriQoLyricsRepository.shared
+    case .petit:
+        repository = petitLyricsRepository
+    case .spicylyrics:
+        repository = SpicyLyricsRepository.shared
+    case .notReplaced:
+        throw LyricsError.invalidSource
+    }
+
+    let lyricsDto: LyricsDto
+    
+    lyricsState = LyricsLoadingState()
+
+    // The custom lyrics button shows only lyrics this fetch produced; whatever it had
+    // stays until the fetch ends, so asking again for the same song never hides it.
+    let karaokeMark = KaraokeLyricsStore.shared.mark()
+    defer { KaraokeLyricsStore.shared.settle(trackId: searchQuery.spotifyTrackId, since: karaokeMark) }
+    
+    do {
+        lyricsDto = try repository.getLyrics(searchQuery, options: options)
+    }
+    catch let error {
+        if let error = error as? LyricsError {
+            lyricsState.fallbackError = error
+        }
+        else {
+            lyricsState.fallbackError = .unknownError
+        }
+        
+        if source == .genius || !UserDefaults.lyricsOptions.geniusFallback {
+            throw error
+        }
+        
+        source = .genius
+        repository = GeniusLyricsRepository()
+        
+        lyricsDto = try repository.getLyrics(searchQuery, options: options)
+    }
+    
+    lyricsState.isEmpty = lyricsDto.lines.isEmpty
+    
+    lyricsState.wasRomanized = lyricsDto.romanization == .romanized
+        || (lyricsDto.romanization == .canBeRomanized && UserDefaults.lyricsOptions.romanization)
+    
+    lyricsState.loadedSuccessfully = true
+
+    publishLineSyncedKaraokeLyrics(lyricsDto, trackId: searchQuery.spotifyTrackId, source: source, since: karaokeMark)
+
+    let lyrics = Lyrics.with {
+        $0.data = lyricsDto.toSpotifyLyricsData(source: source.description)
+    }
+    
+    return lyrics
 }
 
 /// Extracts the Spotify track ID from a `/color-lyrics/v2/track/{trackId}` URL path.
@@ -528,7 +621,7 @@ func getLyricsDataForCurrentTrack(_ originalPath: String, originalLyrics: Lyrics
         throw LyricsError.noCurrentTrack
     }
 
-    // The player observer doesn't attach on 9.1.x, so the lyrics request is the current-track signal.
+    // The current-track signal until the player observer reports one.
     KaraokePlaybackTracker.shared.updateTrackIdFromLyricsFetch(trackIdentifier)
 
     clearCapturedTrackMetadata(unlessTrackId: trackIdentifier)
