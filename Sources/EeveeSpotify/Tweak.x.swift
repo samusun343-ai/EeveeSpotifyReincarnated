@@ -375,10 +375,11 @@ struct EeveeSpotify: Tweak {
                 // the request there is nothing for the hooks above to
                 // replace. Inside the lyricsEnabled gate, so the default
                 // (notReplaced) source leaves track metadata untouched.
-                if NSClassFromString("SPTPlayerTrack") != nil {
+                if let cls = NSClassFromString("SPTPlayerTrack"),
+                   class_getInstanceMethod(cls, NSSelectorFromString("metadata")) != nil {
                     LyricsAvailabilityGroup().activate()
                 } else {
-                    writeDebugLog("[INIT] Skipped LyricsAvailabilityGroup (SPTPlayerTrack missing)")
+                    writeDebugLog("[INIT] Skipped LyricsAvailabilityGroup (SPTPlayerTrack or metadata missing)")
                 }
 
                 // Revive the statefulPlayer capture on this path: the hook
