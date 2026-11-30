@@ -42,8 +42,23 @@ enum PlayerServiceObservation {
     /// `.perform(_:with:)` rather than a typed call: the observable is only
     /// available as AnyObject, and `addPlayerObserver:` is confirmed to exist
     /// on it with exactly one object argument, so this is an ordinary
-    /// Objective-C message send, not a guessed selector.
+    /// Objective-C message send, not a guessed selector. The responds-to check
+    /// keeps a future build that drops the selector from crashing on it.
     static func register(_ observer: AnyObject, onStateObservable observable: AnyObject) {
-        _ = observable.perform(Selector(("addPlayerObserver:")), with: observer)
+        let selector = Selector(("addPlayerObserver:"))
+        guard observable.responds(to: selector) else {
+            writeDebugLog("[Player] observable does not respond to addPlayerObserver:")
+            return
+        }
+        _ = observable.perform(selector, with: observer)
+    }
+
+    /// Removes a registration made by `register(_:onStateObservable:)`, used
+    /// when a new observable replaces the one we registered on so the old
+    /// player cannot deliver the same state change twice.
+    static func unregister(_ observer: AnyObject, fromStateObservable observable: AnyObject) {
+        let selector = Selector(("removePlayerObserver:"))
+        guard observable.responds(to: selector) else { return }
+        _ = observable.perform(selector, with: observer)
     }
 }

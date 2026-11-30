@@ -3,6 +3,9 @@ import Orion
 import UIKit
 
 private var eeveeObserverRegistered = false
+// Weak, because it only exists to answer "is this a new player object?".
+// Keeping it strong would also keep a dead player alive for the session.
+private weak var eeveeRegisteredObservable: AnyObject?
 private let eeveeObserver = EeveeSponsorBlockObserver()
 
 @objc final class EeveeSponsorBlockObserver: NSObject {
@@ -80,8 +83,17 @@ class SponsorBlockStateObservableHook: ClassHook<NSObject> {
 
     func provideStateObservable() -> AnyObject {
         let observable = orig.provideStateObservable()
-        if !eeveeObserverRegistered {
-            eeveeObserverRegistered = true
+        // Register on identity change, not once per process: the player is
+        // rebuilt on logout/login and service resets, and a one-shot flag
+        // would leave SponsorBlock silently dead on the replacement (the
+        // observer's weak player ref went nil with the old one). The legacy
+        // service registration above, which only attaches on older builds,
+        // still short-circuits this so we never register twice.
+        if !eeveeObserverRegistered, eeveeRegisteredObservable !== observable {
+            if let previous = eeveeRegisteredObservable {
+                PlayerServiceObservation.unregister(eeveeObserver, fromStateObservable: previous)
+            }
+            eeveeRegisteredObservable = observable
             eeveeObserver.esperantoPlayer = observable
             writeDebugLog("[SB] registering observer on SPTEsperantoPlayer via provideStateObservable")
             PlayerServiceObservation.register(eeveeObserver, onStateObservable: observable)
