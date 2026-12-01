@@ -455,13 +455,22 @@ private final class LyricsFetchHandoff {
 // settings UI, so every check-and-set sequence below runs under this lock.
 private let prefetchStateLock = NSLock()
 
-/// Drops everything remembered from the previous provider. Call when the lyrics
-/// source changes so the next visit to any track fetches from the new one.
-func invalidateLyricsForSourceChange() {
+/// Drops the prefetched answer waiting for Spotify's lyrics
+/// request, if any, along with the in-flight marker. The waiting
+/// answer was serialized under whatever settings produced it, so a
+/// settings change that alters what a served response may contain
+/// must drop it for the next serve to reflect the change.
+func discardPrefetchedLyrics() {
     prefetchStateLock.lock()
     prefetchedResult = nil
     prefetchingTrackId = nil
     prefetchStateLock.unlock()
+}
+
+/// Drops everything remembered from the previous provider. Call when the lyrics
+/// source changes so the next visit to any track fetches from the new one.
+func invalidateLyricsForSourceChange() {
+    discardPrefetchedLyrics()
     KaraokeLyricsStore.shared.clear()
     writeDebugLog("[Lyrics] provider changed — cleared prefetch and custom lyrics view caches")
 }
@@ -788,7 +797,9 @@ func applyLyricsColors(_ lyrics: inout Lyrics, originalLyrics: Lyrics?) {
 ///   own translation UI, when the genuine response has no real
 ///   alternative in it;
 /// - syllable timing for lines the genuine response timed only by
-///   line, from a donor whose lines carry it.
+///   line, from a donor whose lines carry it — only while karaoke
+///   is enabled, since syllable timing in a native response renders
+///   as karaoke highlighting regardless of the setting.
 ///
 /// Each fill is gated by LyricsGenuineAlignment's proof that the
 /// two responses' lines are the same lines — a different edit of
@@ -863,8 +874,12 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
     // not per response: a line that cannot prove its pairing keeps
     // the base's line timing and the rest still complete. An
     // unsynced base has no real line starts to anchor to and is
-    // never filled.
-    if lyrics.data.syncType != .unsynced {
+    // never filled. Only while karaoke is enabled: the client
+    // renders served syllables as karaoke highlighting whatever
+    // the setting says (it keys off syncType), so with karaoke off
+    // the base keeps its line timing and is never upgraded to
+    // syllableSynced.
+    if UserDefaults.karaokeOptions.enabled, lyrics.data.syncType != .unsynced {
         var filledAny = false
 
         for pairing in LyricsGenuineAlignment.syllablePairings(

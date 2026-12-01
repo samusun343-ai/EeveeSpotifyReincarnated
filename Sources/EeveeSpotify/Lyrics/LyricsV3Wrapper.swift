@@ -348,8 +348,13 @@ private func v3TranslationMissing(_ fields: [ProtoField], selectedLanguage: Stri
 
 /// Whether any genuine line lacks syncData the donors could fill:
 /// an unsynced response has no real line starts to anchor spans
-/// to and is never filled, as on the v2 route.
+/// to and is never filled, as on the v2 route. Only while karaoke
+/// is enabled: transplanted syncData makes the client render
+/// karaoke-style highlighting regardless of Eevee's karaoke
+/// setting, so with karaoke off nothing counts as missing, no
+/// donor is fetched, and no syncType upgrade happens.
 private func v3SyllablesMissing(_ fields: [ProtoField], lines: [V3GenuineLine]) -> Bool {
+    guard UserDefaults.karaokeOptions.enabled else { return false }
     let syncType = fields.first { $0.number == 1 }?.varintValue ?? 0
     return syncType != 0 && lines.contains { !$0.hasSyncData }
 }
