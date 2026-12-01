@@ -1,24 +1,44 @@
 import Foundation
 
-// Synthesis of Com_Spotify_Colorlyrics_V3_LyricsWrapperResponse bodies for
-// /color-lyrics/v3/track/ requests — the route the NPV lyrics card consumes
-// on current Spotify whenever its dynamic-colors predicate holds. Spotify
-// answers 404 there for tracks without official lyrics, and the card path
-// never sees the /color-lyrics/v2 response the rest of Eevee replaces.
+// Synthesis and completion of Com_Spotify_Colorlyrics_V3_LyricsWrapperResponse
+// bodies for /color-lyrics/v3/track/ requests — the route the NPV lyrics
+// card consumes on current Spotify whenever its dynamic-colors predicate
+// holds. Spotify answers 404 there for tracks without official lyrics, and
+// the card path never sees the /color-lyrics/v2 response the rest of Eevee
+// replaces.
 //
-// The wire layout below was read from the 9.2.2 binary (generated decode
-// traversal + nominal descriptors; eevee-work/lyrics-card-v3route.md):
+// The wire layout below was determined from the Spotify binaries
+// (9.2.4 primary, 9.2.2 control — identical): each message's generated
+// decodeMessage jump table (field number → case → decoder slot and
+// struct offset) and traverse (visitor slot + field number), read in
+// work-followup/schema-evidence.md:
 //
 //   LyricsWrapperResponse { 2: LyricsResponse lyrics }
-//   LyricsResponse        { 1: syncType, 2: lines, 6: provider }
-//   LyricsLine            { 1: startTimeMs, 2: endTimeMs, 3: words }
-//   Provider              { 1: name, 2: lyricsID }
+//   LyricsResponse {
+//     1: syncType (enum: 0 unsynced, 1 lineSynced, 2 richSynced),
+//     2: lines, 3: previewLines (repeated LyricsLine),
+//     4: provider (Provider), 5: translation (Translation),
+//     6: language (Language), 7: capStatus (enum),
+//     18: translationLanguages (repeated string) }
+//   LyricsLine  { 1: startTimeMs, 2: endTimeMs, 3: words,
+//                 4: syncData (repeated SyncData) }
+//   SyncData    { 1: startTimeMs, 2: endTimeMs, 3: numChars }
+//   Provider    { 1: name, 2: lyricsID, 3: displayName }
+//   Translation { 1: language (Language), 2: lines (repeated string) }
+//   Language    { 1: code, 2: isRtl (bool) }
+//
+// An earlier reading of this schema put the provider at field 6; that
+// was the field's position in the metadata's declaration order, not
+// its number — field 6 is the lyrics' language, and a Provider written
+// there decodes as a Language (its name read as a language code, its
+// ID dropped as a wire-type mismatch). The provider is field 4.
 //
 // Hand-encoded on purpose: the wrapper is a thin envelope, and explicit
-// encoding keeps the layout auditable against the binary's schema. Fields
-// left out (colors, preview lines, translations) take proto defaults on
-// the client — its V3 conversion (0x1052674bc) is a mechanical mapper with
-// no presence validation, so an absent field cannot reject the body.
+// encoding keeps the layout auditable against the binary's schema. The
+// genuine-base completion below works on the genuine body at the byte
+// level for the same reason the v2 cascade parses its base: fields
+// Eevee does not model (colors live on the wrapper, outside the
+// response) must pass through untouched.
 
 private func protoVarint(_ value: UInt64) -> Data {
     var v = value
@@ -44,67 +64,53 @@ private func protoFieldString(_ field: Int, _ string: String) -> Data {
     protoFieldBytes(field, Data(string.utf8))
 }
 
-/// Re-encodes Eevee's V1 lyrics payload as a V3 LyricsWrapperResponse.
-/// Line timing maps 1:1; only the field numbering differs (V1 LyricsLine
-/// carries words at field 2 and endTimeMs at field 4, V3 carries endTimeMs
-/// at field 2 and words at field 3).
-func lyricsWrapperData(from lyrics: Lyrics) -> Data {
-    let data = lyrics.data
+/// One field of a protobuf body, walked by hand in the same spirit
+/// as the encoding above. `payload` is the field's value with the
+/// key removed (for varints, the varint bytes themselves); `raw` is
+/// the whole field as it appeared, key included, so unmodelled
+/// fields can be re-emitted byte for byte.
+private struct ProtoField {
+    let number: Int
+    let wireType: Int
+    let payload: Data
+    let raw: Data
 
-    var lines = Data()
-    for line in data.lines {
-        var message = Data()
-        message += protoFieldVarint(1, UInt64(bitPattern: Int64(line.offsetMs)))
-        message += protoFieldVarint(2, UInt64(bitPattern: line.endTimeMs))
-        message += protoFieldString(3, line.content)
-        lines += protoFieldBytes(2, message)
-    }
-
-    var provider = Data()
-    let providerName = data.providedBy.isEmpty ? data.provider : data.providedBy
-    if !providerName.isEmpty {
-        provider += protoFieldString(1, providerName)
-    }
-    if !data.providerLyricsID.isEmpty {
-        provider += protoFieldString(2, data.providerLyricsID)
-    }
-
-    var response = Data()
-    let syncType: Int
-    switch data.syncType {
-    case .unsynced: syncType = 0
-    case .lineSynced: syncType = 1
-    case .syllableSynced: syncType = 2
-    case .UNRECOGNIZED(let value): syncType = value
-    }
-    if syncType != 0 {
-        response += protoFieldVarint(1, UInt64(syncType))
-    }
-    response += lines
-    if !provider.isEmpty {
-        response += protoFieldBytes(6, provider)
-    }
-
-    return protoFieldBytes(2, response)
-}
-
-/// The length-delimited payloads of one field at one level of a
-/// protobuf body, walked by hand in the same spirit as the encoding
-/// above. Malformed input yields whatever was walked up to the
-/// defect.
-private func protoLengthDelimitedPayloads(_ data: Data, field: Int) -> [Data] {
-    var payloads: [Data] = []
-    var index = data.startIndex
-
-    func readVarint() -> UInt64? {
+    var varintValue: UInt64? {
+        guard wireType == 0 else { return nil }
         var result: UInt64 = 0
         var shift: UInt64 = 0
+        for byte in payload {
+            result |= UInt64(byte & 0x7f) << shift
+            if byte & 0x80 == 0 { return result }
+            shift += 7
+            if shift > 63 { return nil }
+        }
+        return nil
+    }
+
+    var stringValue: String? {
+        guard wireType == 2 else { return nil }
+        return String(bytes: payload, encoding: .utf8)
+    }
+}
+
+/// The fields of one level of a protobuf body, in wire order.
+/// Malformed input yields whatever was walked up to the defect.
+private func protoFields(_ data: Data) -> [ProtoField] {
+    var fields: [ProtoField] = []
+    var index = data.startIndex
+
+    func readVarint() -> (value: UInt64, bytes: Data)? {
+        var result: UInt64 = 0
+        var shift: UInt64 = 0
+        var bytes = Data()
 
         while index < data.endIndex {
             let byte = data[index]
+            bytes.append(byte)
             index = data.index(after: index)
             result |= UInt64(byte & 0x7f) << shift
-            if byte & 0x80 == 0 { return result }
+            if byte & 0x80 == 0 { return (result, bytes) }
             shift += 7
             if shift > 63 { return nil }
         }
@@ -113,32 +119,53 @@ private func protoLengthDelimitedPayloads(_ data: Data, field: Int) -> [Data] {
     }
 
     while index < data.endIndex {
-        guard let key = readVarint() else { return payloads }
+        let fieldStart = index
+        guard let key = readVarint() else { return fields }
+        let number = Int(key.value >> 3)
 
-        switch key & 0x7 {
+        switch key.value & 0x7 {
         case 0: // varint
-            guard readVarint() != nil else { return payloads }
+            guard let value = readVarint() else { return fields }
+            fields.append(ProtoField(
+                number: number, wireType: 0, payload: value.bytes,
+                raw: data[fieldStart..<index]
+            ))
         case 2: // length-delimited
             guard let length = readVarint(),
-                  let end = data.index(index, offsetBy: Int(length), limitedBy: data.endIndex)
-            else { return payloads }
+                  let end = data.index(index, offsetBy: Int(length.value), limitedBy: data.endIndex)
+            else { return fields }
 
-            if Int(key >> 3) == field {
-                payloads.append(data[index..<end])
-            }
+            fields.append(ProtoField(
+                number: number, wireType: 2, payload: data[index..<end],
+                raw: data[fieldStart..<end]
+            ))
             index = end
         case 5: // 32-bit
-            guard let end = data.index(index, offsetBy: 4, limitedBy: data.endIndex) else { return payloads }
+            guard let end = data.index(index, offsetBy: 4, limitedBy: data.endIndex) else { return fields }
+            fields.append(ProtoField(
+                number: number, wireType: 5, payload: data[index..<end],
+                raw: data[fieldStart..<end]
+            ))
             index = end
         case 1: // 64-bit
-            guard let end = data.index(index, offsetBy: 8, limitedBy: data.endIndex) else { return payloads }
+            guard let end = data.index(index, offsetBy: 8, limitedBy: data.endIndex) else { return fields }
+            fields.append(ProtoField(
+                number: number, wireType: 1, payload: data[index..<end],
+                raw: data[fieldStart..<end]
+            ))
             index = end
         default:
-            return payloads
+            return fields
         }
     }
 
-    return payloads
+    return fields
+}
+
+/// The length-delimited payloads of one field at one level of a
+/// protobuf body.
+private func protoLengthDelimitedPayloads(_ data: Data, field: Int) -> [Data] {
+    protoFields(data).filter { $0.number == field && $0.wireType == 2 }.map(\.payload)
 }
 
 /// Whether a genuine LyricsWrapperResponse body carries lyrics:
@@ -153,19 +180,406 @@ private func wrapperHasLyrics(_ data: Data) -> Bool {
     return false
 }
 
+// MARK: - Synthesis (no genuine lyrics)
+
+/// One V3 LyricsLine message for a V1 line, syncData included: the
+/// V1 syllable spans (LyricsLine field 3) are the same spans in V3
+/// numbering (SyncData field 4 of the line).
+private func v3LineData(
+    startMs: Int64, endMs: Int64, words: String,
+    syllables: [LyricsLineSyllable]
+) -> Data {
+    var message = Data()
+    message += protoFieldVarint(1, UInt64(bitPattern: startMs))
+    message += protoFieldVarint(2, UInt64(bitPattern: endMs))
+    message += protoFieldString(3, words)
+    for syllable in syllables {
+        var syncData = Data()
+        syncData += protoFieldVarint(1, UInt64(bitPattern: syllable.startTimeMs))
+        syncData += protoFieldVarint(2, UInt64(bitPattern: syllable.endTimeMs))
+        syncData += protoFieldVarint(3, UInt64(bitPattern: syllable.numChars))
+        message += protoFieldBytes(4, syncData)
+    }
+    return message
+}
+
+private func v3LanguageData(code: String, isRtl: Bool) -> Data {
+    var message = Data()
+    if !code.isEmpty {
+        message += protoFieldString(1, code)
+    }
+    if isRtl {
+        message += protoFieldVarint(2, 1)
+    }
+    return message
+}
+
+/// The translation a synthesized V3 response carries, if any: the
+/// V3 response has a single translation slot — the language the
+/// user selected in Spotify's own translation UI, the same signal
+/// the v2 cascade fills by. With no stored selection, a lone
+/// non-empty alternative is unambiguous and is served; several are
+/// not, and none is served rather than a wrong one.
+private func v3TranslationSource(in data: LyricsData) -> LyricsAlternative? {
+    let nonEmpty = data.alternatives.filter { !$0.lines.isEmpty }
+    guard !nonEmpty.isEmpty else { return nil }
+
+    if let selected = UserDefaults.standard.string(
+        forKey: LyricsDto.selectedTranslationLanguageKey
+    ), !selected.isEmpty,
+       let alternative = nonEmpty.first(where: { $0.language == selected }) {
+        return alternative
+    }
+
+    return nonEmpty.count == 1 ? nonEmpty[0] : nil
+}
+
+/// Re-encodes Eevee's V1 lyrics payload as a V3 LyricsWrapperResponse,
+/// in the genuine schema above: line timing maps 1:1, syllable spans
+/// become syncData, and the slots the old hand-written layout could
+/// not carry (preview lines, the translation, the lyrics' language,
+/// the cap status, the translation language list) are filled from
+/// the same V1 values the v2 response serves.
+func lyricsWrapperData(from lyrics: Lyrics) -> Data {
+    let data = lyrics.data
+
+    var lines = Data()
+    var previewLines = Data()
+    for (index, line) in data.lines.enumerated() {
+        let message = v3LineData(
+            startMs: Int64(line.offsetMs),
+            endMs: line.endTimeMs,
+            words: line.content,
+            syllables: line.syllables
+        )
+        lines += protoFieldBytes(2, message)
+        if index < data.previewLines.count {
+            previewLines += protoFieldBytes(3, message)
+        }
+    }
+
+    var provider = Data()
+    let providerName = data.providedBy.isEmpty ? data.provider : data.providedBy
+    if !providerName.isEmpty {
+        provider += protoFieldString(1, providerName)
+    }
+    if !data.providerLyricsID.isEmpty {
+        provider += protoFieldString(2, data.providerLyricsID)
+    }
+    if !data.provider.isEmpty, data.provider != providerName {
+        provider += protoFieldString(3, data.provider)
+    }
+
+    var response = Data()
+    let syncType: Int
+    switch data.syncType {
+    case .unsynced: syncType = 0
+    case .lineSynced: syncType = 1
+    case .syllableSynced: syncType = 2
+    case .UNRECOGNIZED(let value): syncType = value
+    }
+    if syncType != 0 {
+        response += protoFieldVarint(1, UInt64(syncType))
+    }
+    response += lines
+    response += previewLines
+    if !provider.isEmpty {
+        response += protoFieldBytes(4, provider)
+    }
+    if let translation = v3TranslationSource(in: data) {
+        var message = Data()
+        let language = v3LanguageData(code: translation.language, isRtl: translation.isRtlLanguage)
+        if !language.isEmpty {
+            message += protoFieldBytes(1, language)
+        }
+        for line in translation.lines {
+            message += protoFieldString(2, line)
+        }
+        response += protoFieldBytes(5, message)
+    }
+    if !data.language.isEmpty {
+        response += protoFieldBytes(6, v3LanguageData(code: data.language, isRtl: false))
+    }
+    if data.capStatus != .none {
+        response += protoFieldVarint(7, UInt64(data.capStatus.rawValue))
+    }
+    let languages = !data.translationLanguages.isEmpty
+        ? data.translationLanguages
+        : data.alternatives.filter { !$0.lines.isEmpty }.map(\.language)
+    for language in languages {
+        response += protoFieldString(18, language)
+    }
+
+    return protoFieldBytes(2, response)
+}
+
+// MARK: - Genuine-base completion
+
+/// A genuine V3 LyricsResponse's lines, as the completion reads
+/// them: where each line sits in the response's field list, its
+/// start and text, and whether it already carries syncData.
+private struct V3GenuineLine {
+    let fieldIndex: Int
+    let startMs: Int
+    let text: String
+    let hasSyncData: Bool
+}
+
+private func v3GenuineLines(_ fields: [ProtoField]) -> [V3GenuineLine] {
+    fields.enumerated().compactMap { fieldIndex, field in
+        guard field.number == 2, field.wireType == 2 else { return nil }
+        let lineFields = protoFields(field.payload)
+        return V3GenuineLine(
+            fieldIndex: fieldIndex,
+            startMs: lineFields.first { $0.number == 1 }?.varintValue
+                .map { Int(Int64(bitPattern: $0)) } ?? 0,
+            text: lineFields.first { $0.number == 3 }?.stringValue ?? "",
+            hasSyncData: lineFields.contains { $0.number == 4 }
+        )
+    }
+}
+
+/// Whether the genuine response lacks a translation in the
+/// selected language (the only lack a donor can fill at field 5).
+private func v3TranslationMissing(_ fields: [ProtoField], selectedLanguage: String?) -> Bool {
+    guard let selectedLanguage, !selectedLanguage.isEmpty else { return false }
+    return !fields.contains { $0.number == 5 }
+}
+
+/// Whether any genuine line lacks syncData the donors could fill:
+/// an unsynced response has no real line starts to anchor spans
+/// to and is never filled, as on the v2 route.
+private func v3SyllablesMissing(_ fields: [ProtoField], lines: [V3GenuineLine]) -> Bool {
+    let syncType = fields.first { $0.number == 1 }?.varintValue ?? 0
+    return syncType != 0 && lines.contains { !$0.hasSyncData }
+}
+
+/// Completes a genuine V3 LyricsResponse at the byte level, in the
+/// cascade's direction: the genuine response is the base, donors
+/// only fill what it lacks — the translation in the user's selected
+/// language (field 5, with the language list at field 18) and
+/// syllable timing (syncData, field 4 of a line), each under the
+/// same alignment proofs the v2 cascade's fills require
+/// (LyricsGenuineAlignment). Everything else in the body — fields
+/// Eevee does not model — is re-emitted byte for byte. Returns nil
+/// when nothing was filled.
+private func completedV3ResponseData(
+    _ response: Data,
+    donors: [Lyrics],
+    selectedLanguage: String?
+) -> Data? {
+    let fields = protoFields(response)
+    let genuineLines = v3GenuineLines(fields)
+    guard !genuineLines.isEmpty else { return nil }
+
+    let syncType = fields.first { $0.number == 1 }?.varintValue ?? 0
+    var translationMissing = v3TranslationMissing(fields, selectedLanguage: selectedLanguage)
+    var syllablesMissing = v3SyllablesMissing(fields, lines: genuineLines)
+    // The language list can be completed without any donor: when a
+    // translation is present but field 18 is absent, its language
+    // is readable from the translation itself.
+    var languagesMissing = !fields.contains { $0.number == 18 }
+        && fields.contains { $0.number == 5 }
+
+    guard translationMissing || syllablesMissing || languagesMissing else {
+        return nil
+    }
+
+    var filledLinePayloads: [Int: Data] = [:]
+    var appendedFields = Data()
+    var filledAny = false
+
+    for donor in donors {
+        if !translationMissing && !syllablesMissing { break }
+        let donorData = donor.data
+        guard !donorData.lines.isEmpty else { continue }
+
+        let baseLines = genuineLines.map { (startMs: $0.startMs, text: $0.text) }
+        let donorLines = donorData.lines.map { (startMs: Int($0.offsetMs), text: $0.content) }
+
+        if translationMissing, let selectedLanguage,
+           let alternative = donorData.alternatives.first(where: {
+               $0.language == selectedLanguage && !$0.lines.isEmpty
+           }),
+           alternative.lines.count == donorData.lines.count {
+            let windows = LyricsGenuineAlignment.translationWindows(
+                base: baseLines,
+                donor: donorLines
+            )
+            let candidates = windows.map { Array(alternative.lines[$0]) }
+
+            if let filledLines = candidates.first,
+               candidates.allSatisfy({ $0 == filledLines }) {
+                var message = Data()
+                let language = v3LanguageData(
+                    code: alternative.language,
+                    isRtl: alternative.isRtlLanguage
+                )
+                if !language.isEmpty {
+                    message += protoFieldBytes(1, language)
+                }
+                for line in filledLines {
+                    message += protoFieldString(2, line)
+                }
+                appendedFields += protoFieldBytes(5, message)
+                let listedLanguages = fields
+                    .filter { $0.number == 18 }
+                    .compactMap(\.stringValue)
+                if !listedLanguages.contains(selectedLanguage) {
+                    appendedFields += protoFieldString(18, selectedLanguage)
+                }
+                languagesMissing = false
+                translationMissing = false
+                filledAny = true
+            }
+        }
+
+        if syllablesMissing {
+            var filledAll = true
+
+            for pairing in LyricsGenuineAlignment.syllablePairings(
+                base: baseLines,
+                donor: donorLines
+            ) {
+                let genuineLine = genuineLines[pairing.baseIndex]
+                let donorSyllables = donorData.lines[pairing.donorIndex].syllables
+
+                guard !genuineLine.hasSyncData,
+                      filledLinePayloads[genuineLine.fieldIndex] == nil,
+                      !donorSyllables.isEmpty else {
+                    continue
+                }
+
+                var payload = fields[genuineLine.fieldIndex].payload
+                for syllable in donorSyllables {
+                    var syncData = Data()
+                    syncData += protoFieldVarint(
+                        1, UInt64(bitPattern: syllable.startTimeMs + Int64(pairing.shiftMs))
+                    )
+                    syncData += protoFieldVarint(
+                        2, UInt64(bitPattern: syllable.endTimeMs + Int64(pairing.shiftMs))
+                    )
+                    syncData += protoFieldVarint(3, UInt64(bitPattern: syllable.numChars))
+                    payload += protoFieldBytes(4, syncData)
+                }
+                filledLinePayloads[genuineLine.fieldIndex] = payload
+                filledAny = true
+            }
+
+            for genuineLine in genuineLines
+            where !genuineLine.hasSyncData && filledLinePayloads[genuineLine.fieldIndex] == nil {
+                filledAll = false
+            }
+            if filledAll {
+                syllablesMissing = false
+            }
+        }
+    }
+
+    if languagesMissing,
+       let translationField = fields.first(where: { $0.number == 5 }),
+       let languageField = protoFields(translationField.payload).first(where: { $0.number == 1 }),
+       let codeField = protoFields(languageField.payload).first(where: { $0.number == 1 }),
+       let code = codeField.stringValue, !code.isEmpty {
+        appendedFields += protoFieldString(18, code)
+        filledAny = true
+    }
+
+    guard filledAny else { return nil }
+
+    // A response that gained syncData is rich-synced, whatever its
+    // lines were timed as before.
+    let upgradeSyncType = !filledLinePayloads.isEmpty && syncType == 1
+
+    var result = Data()
+    for (index, field) in fields.enumerated() {
+        if let payload = filledLinePayloads[index] {
+            result += protoFieldBytes(2, payload)
+        } else if upgradeSyncType && index == fields.firstIndex(where: { $0.number == 1 }) {
+            result += protoFieldVarint(1, 2)
+        } else {
+            result += field.raw
+        }
+    }
+    result += appendedFields
+    return result
+}
+
+/// The donor answers for a genuine V3 base, in the cascade's layer
+/// order — the selected source's saved answer, the selected source
+/// online, other providers' saved answers — the same layers, under
+/// the same gates, as completedGenuineLyricsData consults for v2.
+private func v3DonorLyrics(_ path: String) -> [Lyrics] {
+    var donors: [Lyrics] = []
+
+    if UserDefaults.offlineLyricsEnabled,
+       let trackId = extractTrackId(from: path),
+       let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: false),
+       let donor = savedDisplayLyrics(entry) {
+        donors.append(donor)
+    }
+
+    if let donorData = try? getLyricsDataForCurrentTrack(path, originalLyrics: nil),
+       let donor = try? Lyrics(serializedBytes: donorData) {
+        donors.append(donor)
+    }
+
+    if UserDefaults.offlineLyricsEnabled,
+       let trackId = extractTrackId(from: path),
+       let entry = otherProviderLyricsEntry(trackId: trackId, source: UserDefaults.lyricsSource),
+       let donor = savedDisplayLyrics(entry) {
+        donors.append(donor)
+    }
+
+    return donors
+}
+
 /// Lyrics hook entry point for v3 requests. Spotify's own answer is
 /// the base on this route too: when the genuine wrapper carries
-/// lines it is served unchanged. The verified V3 layout has no slot
-/// a cascade fill could use — no alternatives field is modeled, and
-/// the lines' syncData field numbers are unverified — so completion
-/// stops at the base here; the v2 route is where donors fill. When
-/// the genuine answer carries no lyrics (this route answers 404 for
-/// tracks without official lyrics), the answer is the same per-task
-/// v1 flow the v2 route produces (eeveeLyricsData), re-encoded as a
-/// wrapper, with the parsed fact — no genuine lyrics — stated
-/// explicitly.
+/// lines, it is completed from the layers below (see
+/// completedV3ResponseData) and otherwise served unchanged. When
+/// the genuine answer carries no lyrics (this route answers 404
+/// for tracks without official lyrics), the answer is the same
+/// per-task v1 flow the v2 route produces (eeveeLyricsData),
+/// re-encoded as a wrapper.
 func eeveeLyricsWrapperData(_ path: String, genuineData: Data, task: URLSessionTask) throws -> Data {
     if wrapperHasLyrics(genuineData) {
+        let wrapperFields = protoFields(genuineData)
+
+        if let responseIndex = wrapperFields.firstIndex(where: {
+            $0.number == 2 && $0.wireType == 2
+        }) {
+            let selectedLanguage = UserDefaults.standard.string(
+                forKey: LyricsDto.selectedTranslationLanguageKey
+            )
+            let response = wrapperFields[responseIndex].payload
+
+            // Donors are consulted only when the genuine response
+            // lacks something they could fill; a response missing
+            // only its translation language list is completed
+            // without any provider traffic.
+            let responseFields = protoFields(response)
+            let genuineLines = v3GenuineLines(responseFields)
+            let needsDonors = v3TranslationMissing(
+                responseFields, selectedLanguage: selectedLanguage
+            ) || v3SyllablesMissing(responseFields, lines: genuineLines)
+            let completed = completedV3ResponseData(
+                response,
+                donors: needsDonors ? v3DonorLyrics(path) : [],
+                selectedLanguage: selectedLanguage
+            )
+
+            if let completed {
+                var wrapper = Data()
+                for (index, field) in wrapperFields.enumerated() {
+                    wrapper += index == responseIndex
+                        ? protoFieldBytes(2, completed)
+                        : field.raw
+                }
+                return wrapper
+            }
+        }
+
         return genuineData
     }
 
