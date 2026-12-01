@@ -143,7 +143,16 @@ struct LyricsDto {
                 // Romanized text is not the text the syllables span:
                 // a romanizing serve carries no syllables (the spans
                 // would count characters of a text that is not sent).
-                let wireSyllables = shouldRomanize
+                // Neither does a serve while karaoke is off:
+                // syllables on the wire make the native view render
+                // karaoke-style highlighting whatever Eevee's
+                // karaoke setting says (the client follows the
+                // response's syncType), so they are served only
+                // while karaoke is enabled, and the response stays
+                // line-synced otherwise. The custom karaoke view
+                // reads the DTO itself, not this encoding, and is
+                // unaffected.
+                let wireSyllables = shouldRomanize || !UserDefaults.karaokeOptions.enabled
                     ? []
                     : syllableSpans(for: line, content: content)
                 if !wireSyllables.isEmpty {

@@ -46,6 +46,25 @@ func savedDisplayLyrics(_ saved: Lyrics) -> Lyrics? {
         let empty = LyricsDto(lines: [], timeSynced: false, romanization: .original, translation: nil)
         lyrics.data.lines = empty.toSpotifyLyricsData(source: "").lines
     }
+    // A saved file was encoded when it was saved — syllables
+    // included if karaoke was on then. Shown while karaoke is off,
+    // those syllables would still render as karaoke-style
+    // highlighting in the native view (the client follows the
+    // response's syncType, not Eevee's setting), so the display
+    // copy under karaoke-off carries none and reports line sync.
+    // The file itself is not rewritten; the custom view's lyrics
+    // travel in the entry's separate karaoke payload, untouched.
+    if !UserDefaults.karaokeOptions.enabled {
+        for index in lyrics.data.lines.indices {
+            lyrics.data.lines[index].syllables = []
+        }
+        for index in lyrics.data.previewLines.indices {
+            lyrics.data.previewLines[index].syllables = []
+        }
+        if lyrics.data.syncType == .syllableSynced {
+            lyrics.data.syncType = .lineSynced
+        }
+    }
     return lyrics
 }
 
@@ -541,8 +560,9 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
 /// What a cascade base lacks, for either base kind (Spotify's own
 /// response, or a provider's): a real translation alternative in
 /// the language the user selected in Spotify's translation UI, or
-/// syllable timing on a timed line that has none. Shared by the
-/// genuine-base cascade below and completedProviderLyrics.
+/// — only while karaoke is enabled — syllable timing on a timed
+/// line that has none. Shared by the genuine-base cascade below
+/// and completedProviderLyrics.
 private func cascadeTranslationMissing(_ lyrics: Lyrics, selectedLanguage: String?) -> Bool {
     guard let selectedLanguage, !selectedLanguage.isEmpty else { return false }
     return !lyrics.data.alternatives.contains {
@@ -551,7 +571,13 @@ private func cascadeTranslationMissing(_ lyrics: Lyrics, selectedLanguage: Strin
 }
 
 private func cascadeSyllablesMissing(_ lyrics: Lyrics) -> Bool {
-    lyrics.data.syncType != .unsynced
+    // Syllable timing in a native response renders as karaoke-style
+    // highlighting whether Eevee's karaoke setting is on or not —
+    // the client follows the response's syncType, not the setting —
+    // so with karaoke off nothing counts as missing, and no donor
+    // is fetched for a fill that must not happen.
+    guard UserDefaults.karaokeOptions.enabled else { return false }
+    return lyrics.data.syncType != .unsynced
         && lyrics.data.lines.contains { $0.syllables.isEmpty }
 }
 
