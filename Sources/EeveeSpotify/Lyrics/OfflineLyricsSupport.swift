@@ -139,8 +139,14 @@ func otherProviderLyricsEntry(trackId: String, source: LyricsSource) -> OfflineL
 /// would: the same colors, and the custom lyrics button gets its saved lyrics too. A file
 /// without the button's lyrics (Genius fallback text, or lyrics without timing) is used as
 /// well: online, those songs have no button lyrics either.
+///
+/// The saved files are the offline feature's data, so its switch gates
+/// this answer too — the same gate the saving side (savePlaybackLyrics)
+/// and the download branch apply. With the feature off, nothing saved
+/// answers and the provider is asked online as if no file existed.
 private func savedSelectedProviderLyrics(trackId: String, originalLyrics: Lyrics?) -> Data? {
-    guard let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: false),
+    guard UserDefaults.offlineLyricsEnabled,
+          let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: false),
           var lyrics = savedDisplayLyrics(entry) else { return nil }
     let buttonLyrics = entry.karaoke.flatMap { try? JSONDecoder().decode(KaraokeLyricsDto.self, from: $0) }
     applyLyricsColors(&lyrics, originalLyrics: originalLyrics)
@@ -177,7 +183,8 @@ private let savedLyricsQueue = DispatchQueue(label: "EeveeSpotify.SavedLyrics", 
 /// header gets the saved text's state and the view the selected provider's saved lyrics.
 /// Online the fetch does both, as before.
 func publishSavedLyrics(trackId: String) {
-    guard EeveeOfflineLyricsDownloader.shared.foreground.isOffline else { return }
+    guard UserDefaults.offlineLyricsEnabled,
+          EeveeOfflineLyricsDownloader.shared.foreground.isOffline else { return }
     savedLyricsQueue.async {
         // Back online meanwhile: the provider's answer sets both.
         guard EeveeOfflineLyricsDownloader.shared.foreground.isOffline else { return }
@@ -375,8 +382,11 @@ func downloadProviderLyrics(trackId: String, metadata: (title: String, artist: S
 }
 
 /// Saved lyrics for a lyrics request that failed in transport (offline).
+/// The offline feature's switch gates this stand-in as it gates the
+/// rest of the feature: with it off, a failed request stays failed.
 func savedLyrics(forFailed url: URL, error: Error?) -> Data? {
-    guard let error, (error as? URLError)?.code != .cancelled, url.isLyrics,
+    guard UserDefaults.offlineLyricsEnabled,
+          let error, (error as? URLError)?.code != .cancelled, url.isLyrics,
           let trackId = extractTrackId(from: url.path),
           let saved = cachedOfflineEntry(trackId: trackId, offline: true) else { return nil }
     if !url.path.contains("/download/") {
@@ -393,6 +403,19 @@ func savedLyrics(forFailed url: URL, error: Error?) -> Data? {
 /// Both of Spotify's delegates, and the response and completion callbacks, ask
 /// for the same task: one provider answer per task is shared between them.
 func eeveeLyricsData(_ path: String, originalLyrics: Lyrics? = nil, task: URLSessionTask) throws -> Data {
+    try eeveeLyricsData(path, originalLyrics: originalLyrics,
+                        spotifyHasOwnLyrics: originalLyrics != nil, task: task)
+}
+
+/// eeveeLyricsData with the "Spotify has lyrics of its own for this
+/// track" fact stated explicitly. The entry point above derives it from
+/// the parsed genuine response; the v3 entry point
+/// (eeveeLyricsWrapperData) cannot — a LyricsWrapperResponse body does
+/// not parse as V1 Lyrics — so its caller passes the fact it read from
+/// the genuine response's status instead. The fact gates the
+/// other-provider saved fallback below: with Spotify's own lyrics,
+/// those stay as before.
+func eeveeLyricsData(_ path: String, originalLyrics: Lyrics?, spotifyHasOwnLyrics: Bool, task: URLSessionTask) throws -> Data {
     guard path.contains("/download/track/") else {
         // The sharing the comment above promises, applied to playback too
         // (the download branch below already wraps itself): the first of
@@ -400,16 +423,16 @@ func eeveeLyricsData(_ path: String, originalLyrics: Lyrics? = nil, task: URLSes
         // chain, and the other reuses its result instead of running the
         // whole chain a second time for the same task.
         return try LyricsTaskState.forTask(task).result {
-            try eeveeLyricsDataUnshared(path, originalLyrics: originalLyrics, task: task)
+            try eeveeLyricsDataUnshared(path, originalLyrics: originalLyrics, spotifyHasOwnLyrics: spotifyHasOwnLyrics, task: task)
         }
     }
-    return try eeveeLyricsDataUnshared(path, originalLyrics: originalLyrics, task: task)
+    return try eeveeLyricsDataUnshared(path, originalLyrics: originalLyrics, spotifyHasOwnLyrics: spotifyHasOwnLyrics, task: task)
 }
 
 /// eeveeLyricsData without the per-task sharing. Callers go through the
-/// entry point above; the download branch wraps its own work in
+/// entry points above; the download branch wraps its own work in
 /// LyricsTaskState, the playback branch is wrapped by the entry point.
-private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics? = nil, task: URLSessionTask) throws -> Data {
+private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, spotifyHasOwnLyrics: Bool, task: URLSessionTask) throws -> Data {
     guard path.contains("/download/track/") else {
         guard let trackId = extractTrackId(from: path) else {
             return try getLyricsDataForCurrentTrack(path, originalLyrics: originalLyrics)
@@ -423,8 +446,9 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics? = n
         catch {
             // 3. Spotify has no lyrics of its own (its card may be one Eevee added for saved
             // lyrics) and the provider has none online: lyrics saved with an earlier provider,
-            // as offline. With Spotify's own lyrics, those stay as before.
-            guard originalLyrics == nil, (error as? URLError)?.code != .cancelled,
+            // as offline. With Spotify's own lyrics, those stay as before. This is the
+            // offline feature's data, so its switch gates the fallback as well.
+            guard !spotifyHasOwnLyrics, UserDefaults.offlineLyricsEnabled, (error as? URLError)?.code != .cancelled,
                   let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: true),
                   var lyrics = savedDisplayLyrics(entry) else { throw error }
             applyLyricsColors(&lyrics, originalLyrics: nil)

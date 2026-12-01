@@ -87,8 +87,13 @@ class HttpClientURLSessionHook: ClassHook<NSObject>, SpotifySessionDelegate {
                 // finishes (the download path's shape): semaphore-waiting here
                 // would stall every other response on the session's queue
                 // behind a provider chain that can take seconds.
+                // A 200 here means Spotify's own answer carried lyrics;
+                // the wrapper entry point needs that fact explicitly (the
+                // body does not parse as V1 Lyrics) so its saved-lyrics
+                // fallback treats this route like the v2 one.
+                let spotifyHasOwnLyrics = (task.response as? HTTPURLResponse)?.statusCode == 200
                 DispatchQueue.global(qos: .userInitiated).async { [self] in
-                    let customLyricsData = try? eeveeLyricsWrapperData(url.path, task: task)
+                    let customLyricsData = try? eeveeLyricsWrapperData(url.path, spotifyHasOwnLyrics: spotifyHasOwnLyrics, task: task)
                     orig.URLSession(session, dataTask: task, didReceiveData: customLyricsData ?? buffer)
                     orig.URLSession(session, task: task, didCompleteWithError: nil)
                 }
@@ -167,7 +172,9 @@ class HttpClientURLSessionHook: ClassHook<NSObject>, SpotifySessionDelegate {
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             let data: Data?
             if url.isLyricsV3 {
-                data = try? eeveeLyricsWrapperData(url.path, task: task)
+                // This branch only runs for a non-200 response: Spotify's
+                // own answer carried no lyrics.
+                data = try? eeveeLyricsWrapperData(url.path, spotifyHasOwnLyrics: false, task: task)
             } else {
                 data = try? eeveeLyricsData(url.path, task: task)
             }

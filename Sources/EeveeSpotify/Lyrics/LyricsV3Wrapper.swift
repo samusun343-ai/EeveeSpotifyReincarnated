@@ -90,8 +90,16 @@ func lyricsWrapperData(from lyrics: Lyrics) -> Data {
 
 /// Lyrics hook entry point for v3 requests: the same per-task answer the
 /// v2 flow produces (eeveeLyricsData), re-encoded as a wrapper.
-func eeveeLyricsWrapperData(_ path: String, task: URLSessionTask) throws -> Data {
-    let v1Data = try eeveeLyricsData(path, task: task)
+///
+/// `spotifyHasOwnLyrics` is whether Spotify's own v3 answer carried
+/// lyrics (the genuine response's status was 200; this route answers
+/// 404 for tracks without official lyrics). The wrapper body cannot be
+/// parsed as V1 Lyrics, so the fact the v2 flow reads from the parsed
+/// genuine response is passed in explicitly — it keeps the chain's
+/// other-provider saved fallback from displacing Spotify's own lyrics
+/// on this route too.
+func eeveeLyricsWrapperData(_ path: String, spotifyHasOwnLyrics: Bool, task: URLSessionTask) throws -> Data {
+    let v1Data = try eeveeLyricsData(path, originalLyrics: nil, spotifyHasOwnLyrics: spotifyHasOwnLyrics, task: task)
     let lyrics = try Lyrics(serializedBytes: v1Data)
     return lyricsWrapperData(from: lyrics)
 }
