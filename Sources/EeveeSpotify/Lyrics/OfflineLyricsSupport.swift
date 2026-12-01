@@ -213,7 +213,14 @@ private func offlineEntry(_ dto: LyricsDto, used: LyricsSource, source: LyricsSo
     let japanese = romanize && LyricsRomanization.prefersJapaneseReadings(dto.lines.lazy.map(\.content))
     savedDTO.lines = dto.lines.map { line in
         let content = romanize ? LyricsRomanization.romanizeLine(line.content, japanese: japanese) : line.content
-        return LyricsLineDto(content: content, offsetMs: line.offsetMs.map { Int(Int32(clamping: $0)) })
+        // Syllables span the text they were timed against: a
+        // romanizing save rewrites that text, so its syllables go;
+        // an unromanized save keeps them for the saved response.
+        return LyricsLineDto(
+            content: content,
+            offsetMs: line.offsetMs.map { Int(Int32(clamping: $0)) },
+            syllables: romanize ? nil : line.syllables
+        )
     }
     if romanize { savedDTO.romanization = .romanized }
     var lyrics = Lyrics.with { $0.data = savedDTO.toSpotifyLyricsData(source: used.description) }
@@ -368,7 +375,10 @@ func downloadProviderLyrics(trackId: String, metadata: (title: String, artist: S
         }
     }
     guard stillWanted() else { throw URLError(.cancelled) }
-    let (lyrics, savedKaraoke, romanized) = offlineEntry(dto, used: used, source: source, options: options, karaoke: karaoke)
+    // The fetch's word timing rides the DTO into the saved response
+    // as syllables, the same pairing the playback fetch makes.
+    let servedDto = karaoke.map { dto.attachingSyllables(from: $0) } ?? dto
+    let (lyrics, savedKaraoke, romanized) = offlineEntry(servedDto, used: used, source: source, options: options, karaoke: karaoke)
     let data = try lyrics.serializedData()
     guard try store.save(trackId: trackId, source: source.rawValue, options: options, data: data, karaoke: savedKaraoke,
                          romanized: romanized, fallbackReason: fallbackReason, revision: revision) else { throw URLError(.cancelled) }

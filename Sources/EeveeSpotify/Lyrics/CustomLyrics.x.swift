@@ -193,6 +193,10 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
 
         if let karaoke = cached.karaoke {
             KaraokeLyricsStore.shared.set(trackId: searchQuery.spotifyTrackId, lyrics: karaoke)
+            // The native response takes the same word timing as
+            // syllables on the DTO (an entry cached before they were
+            // carried gains them here; a stored DTO already has them).
+            lyricsDto = lyricsDto.attachingSyllables(from: karaoke)
         }
         SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: lyricsState.fallbackError)
 
@@ -256,6 +260,14 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
             // publishLineSyncedKaraokeLyrics installs this fetch's karaoke
             // below instead of leaving the previous one in place.
             KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
+        }
+
+        // The fetch's own word timing also rides the DTO as syllables,
+        // so the native response can be syllable-synced, not just the
+        // custom view. (The line-synced fill below is not word timing
+        // and never becomes syllables.)
+        if let repositoryKaraoke {
+            lyricsDto = lyricsDto.attachingSyllables(from: repositoryKaraoke)
         }
     }
     
