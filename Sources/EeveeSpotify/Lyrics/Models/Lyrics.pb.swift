@@ -169,10 +169,52 @@ struct LyricsLine {
   /// Real schema field 2: `words`.
   var content: String = String()
 
+  /// Real schema field 3: `syllables` (repeated Syllable) — the
+  /// per-syllable timing spans a syllable-synced response carries.
+  /// Read from the 9.2.2 and 9.2.4 binaries (the generated traverse
+  /// visits this array as a repeated message field numbered 3, in
+  /// both); Eevee previously never sent it, so its responses could
+  /// not be syllable-synced.
+  var syllables: [LyricsLineSyllable] = []
+
   /// Real schema field 4: `endTimeMs` (int64). Spotify's client needs a
   /// per-line end time to run its native synced-lyrics block (line
   /// highlighting / seek); Eevee previously never sent it.
   var endTimeMs: Int64 = 0
+
+  var unknownFields = EeveeSwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+/// Real schema message nested in LyricsLine: `Syllable`, the element
+/// of field 3 above. A syllable carries no text of its own: it spans
+/// the next `numChars` characters of the line's `words` during
+/// [startTimeMs, endTimeMs). All four fields are int64 on the wire
+/// (the binaries' traverse visits every one through the Int64
+/// visitor). Spotify's internal model (Lyrics_DataKit.LyricsSyllable:
+/// length, transliteratedLength, startTime, endTime) has the same
+/// span shape.
+struct LyricsLineSyllable {
+  // EeveeSwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the EeveeSwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Real schema field 1: `startTimeMs` (int64).
+  var startTimeMs: Int64 = 0
+
+  /// Real schema field 2: `numChars` (int64).
+  var numChars: Int64 = 0
+
+  /// Real schema field 3: `endTimeMs` (int64).
+  var endTimeMs: Int64 = 0
+
+  /// Real schema field 4: `numCharsTransliterated` (int64) — this
+  /// span's length in the line's transliterated text (schema field 5
+  /// of LyricsLine, which Eevee does not model or serve). Eevee
+  /// leaves this 0: it does not serve a transliteration whose length
+  /// it could state.
+  var numCharsTransliterated: Int64 = 0
 
   var unknownFields = EeveeSwiftProtobuf.UnknownStorage()
 
@@ -311,6 +353,7 @@ extension LyricsRestriction: @unchecked Sendable {}
 extension LyricsSyncType: @unchecked Sendable {}
 extension LyricsCapStatus: @unchecked Sendable {}
 extension LyricsLine: @unchecked Sendable {}
+extension LyricsLineSyllable: @unchecked Sendable {}
 extension LyricsColors: @unchecked Sendable {}
 extension LyricsTranslation: @unchecked Sendable {}
 extension LyricsAlternative: @unchecked Sendable {}
@@ -351,6 +394,7 @@ extension LyricsLine: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
   static let _protobuf_nameMap: EeveeSwiftProtobuf._NameMap = [
     1: .same(proto: "offsetMs"),
     2: .same(proto: "content"),
+    3: .same(proto: "syllables"),
     4: .same(proto: "endTimeMs"),
   ]
 
@@ -362,6 +406,7 @@ extension LyricsLine: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularInt32Field(value: &self.offsetMs) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.content) }()
+      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.syllables) }()
       case 4: try { try decoder.decodeSingularInt64Field(value: &self.endTimeMs) }()
       default: break
       }
@@ -375,6 +420,9 @@ extension LyricsLine: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
     if !self.content.isEmpty {
       try visitor.visitSingularStringField(value: self.content, fieldNumber: 2)
     }
+    if !self.syllables.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.syllables, fieldNumber: 3)
+    }
     if self.endTimeMs != 0 {
       try visitor.visitSingularInt64Field(value: self.endTimeMs, fieldNumber: 4)
     }
@@ -384,7 +432,58 @@ extension LyricsLine: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
   static func ==(lhs: LyricsLine, rhs: LyricsLine) -> Bool {
     if lhs.offsetMs != rhs.offsetMs {return false}
     if lhs.content != rhs.content {return false}
+    if lhs.syllables != rhs.syllables {return false}
     if lhs.endTimeMs != rhs.endTimeMs {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension LyricsLineSyllable: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImplementationBase, EeveeSwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = "LyricsLineSyllable"
+  static let _protobuf_nameMap: EeveeSwiftProtobuf._NameMap = [
+    1: .same(proto: "startTimeMs"),
+    2: .same(proto: "numChars"),
+    3: .same(proto: "endTimeMs"),
+    4: .same(proto: "numCharsTransliterated"),
+  ]
+
+  mutating func decodeMessage<D: EeveeSwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt64Field(value: &self.startTimeMs) }()
+      case 2: try { try decoder.decodeSingularInt64Field(value: &self.numChars) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.endTimeMs) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.numCharsTransliterated) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: EeveeSwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.startTimeMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.startTimeMs, fieldNumber: 1)
+    }
+    if self.numChars != 0 {
+      try visitor.visitSingularInt64Field(value: self.numChars, fieldNumber: 2)
+    }
+    if self.endTimeMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.endTimeMs, fieldNumber: 3)
+    }
+    if self.numCharsTransliterated != 0 {
+      try visitor.visitSingularInt64Field(value: self.numCharsTransliterated, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: LyricsLineSyllable, rhs: LyricsLineSyllable) -> Bool {
+    if lhs.startTimeMs != rhs.startTimeMs {return false}
+    if lhs.numChars != rhs.numChars {return false}
+    if lhs.endTimeMs != rhs.endTimeMs {return false}
+    if lhs.numCharsTransliterated != rhs.numCharsTransliterated {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

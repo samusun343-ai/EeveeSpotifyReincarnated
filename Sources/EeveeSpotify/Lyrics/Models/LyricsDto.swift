@@ -30,8 +30,54 @@ struct LyricsDto {
         copy.lines = lines.map { line in
             var line = line
             if let offset = line.offsetMs {
-                line.offsetMs = max(0, offset + offsetMs)
+                let shifted = max(0, offset + offsetMs)
+                line.offsetMs = shifted
+                // The line's syllables shift by the same amount the
+                // line itself moved (the clamp can make that differ
+                // from the requested offset at the song's start).
+                if let syllables = line.syllables {
+                    let delta = shifted - offset
+                    line.syllables = syllables.map { syllable in
+                        var syllable = syllable
+                        syllable.startMs = max(0, syllable.startMs + delta)
+                        syllable.endMs = max(0, syllable.endMs + delta)
+                        return syllable
+                    }
+                }
             }
+            return line
+        }
+        return copy
+    }
+
+    /// Returns a copy with a fetch's own word karaoke attached to the
+    /// lines it times, as `syllables`. Pairing is by line start: a
+    /// karaoke line pairs with the DTO line that starts when it does,
+    /// and a start shared by two karaoke lines is ambiguous and pairs
+    /// with nothing. Whether the syllables actually fit a line's text
+    /// is not decided here — toSpotifyLyricsData re-validates each
+    /// line before emitting, so a loose pairing here can only lose a
+    /// line's syllables, never corrupt the line.
+    func attachingSyllables(from karaoke: KaraokeLyricsDto) -> LyricsDto {
+        var byStart: [Int: KaraokeLineDto] = [:]
+        var ambiguous: Set<Int> = []
+
+        for line in karaoke.lines {
+            if byStart[line.startMs] != nil {
+                ambiguous.insert(line.startMs)
+            }
+            byStart[line.startMs] = line
+        }
+
+        var copy = self
+        copy.lines = lines.map { line in
+            guard line.syllables == nil, let offset = line.offsetMs,
+                  !ambiguous.contains(offset), let match = byStart[offset] else {
+                return line
+            }
+
+            var line = line
+            line.syllables = match.syllables
             return line
         }
         return copy
@@ -55,7 +101,9 @@ struct LyricsDto {
         
         let shouldRomanize = UserDefaults.lyricsOptions.romanization && romanization == .canBeRomanized
         let japanese = shouldRomanize && LyricsRomanization.prefersJapaneseReadings(lines.lazy.map(\.content))
-        
+
+        var anySyllableLines = false
+
         if lines.isEmpty {
             lyricsData.lines = [
                 LyricsLine.with {
@@ -89,16 +137,33 @@ struct LyricsDto {
                         .map { $0.offsetMs ?? 0 }
                     endTimeMs = Int64(nextStartMs ?? startMs + 4000)
                 }
+                let content = shouldRomanize
+                    ? LyricsRomanization.romanizeLine(line.content, japanese: japanese)
+                    : line.content
+                // Romanized text is not the text the syllables span:
+                // a romanizing serve carries no syllables (the spans
+                // would count characters of a text that is not sent).
+                let wireSyllables = shouldRomanize
+                    ? []
+                    : syllableSpans(for: line, content: content)
+                if !wireSyllables.isEmpty {
+                    anySyllableLines = true
+                }
                 return LyricsLine.with {
-                    $0.content = shouldRomanize
-                        ? LyricsRomanization.romanizeLine(line.content, japanese: japanese)
-                        : line.content
+                    $0.content = content
                     $0.offsetMs = Int32(startMs)
                     $0.endTimeMs = endTimeMs
+                    $0.syllables = wireSyllables
                 }
             }
         }
-        
+
+        if anySyllableLines {
+            // Real schema syncType 2: at least one line carries
+            // syllable spans, so the response is syllable-synced.
+            lyricsData.syncType = .syllableSynced
+        }
+
         if !lines.isEmpty {
             // Real schema field 17 is `previewLines`: the short preview
             // the NPV lyrics card shows (the card element has dedicated
@@ -126,11 +191,42 @@ struct LyricsDto {
         return lyricsData
     }
 
+    /// The wire syllables (LyricsLine field 3) for one line, or none.
+    /// A wire syllable is a span: the next `numChars` characters of
+    /// the line's text during [startTimeMs, endTimeMs). The DTO's
+    /// syllables become spans only when they provably tile the text
+    /// being served — their plain-text reconstruction must equal the
+    /// line's content exactly, which also proves the spans sum to the
+    /// content's length. The separator space the reconstruction
+    /// inserts after a syllable counts as part of that syllable's
+    /// span. Syllables with no real timing (a line-style fill, where
+    /// every syllable is an instant at the line's start) are not
+    /// spans and are never emitted.
+    private func syllableSpans(for line: LyricsLineDto, content: String) -> [LyricsLineSyllable] {
+        guard timeSynced, let syllables = line.syllables, !syllables.isEmpty,
+              syllables.contains(where: { $0.endMs > $0.startMs }),
+              syllables.plainText == content else {
+            return []
+        }
+
+        return syllables.enumerated().map { index, syllable in
+            let separator = index + 1 < syllables.count && !syllable.isPartOfWord ? 1 : 0
+
+            return LyricsLineSyllable.with {
+                $0.startTimeMs = Int64(syllable.startMs)
+                $0.numChars = Int64(syllable.text.count + separator)
+                $0.endTimeMs = Int64(syllable.endMs)
+            }
+        }
+    }
+
     /// Spotify's own key for the user's selected lyrics translation
     /// language (owned by PersistentSelectedTranslationLanguageState,
     /// which reads it from the standard UserDefaults domain). Absent
-    /// when the user has never picked a translation language.
-    private static let selectedTranslationLanguageKey =
+    /// when the user has never picked a translation language. Shared
+    /// with the cascade's completion (OfflineLyricsSupport), which
+    /// reads the same selection as the user's translation intent.
+    static let selectedTranslationLanguageKey =
         "com.spotify.lyrics.selectedTranslationLanguage"
 
     // The empty-selection seed and the

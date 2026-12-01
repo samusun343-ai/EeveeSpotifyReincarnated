@@ -106,8 +106,12 @@ class SPTDataLoaderServiceHook: ClassHook<NSObject>, SpotifySessionDelegate {
                 // finishes: semaphore-waiting here would stall every other
                 // response on the session's queue behind a provider chain
                 // that can take seconds.
+                // The genuine body goes to the wrapper entry point,
+                // which serves it unchanged when it carries lyrics
+                // (the body does not parse as V1 Lyrics, so it cannot
+                // travel the v2 route's parsed-genuine path).
                 DispatchQueue.global(qos: .userInitiated).async { [self] in
-                    let lyricsPayload = (try? eeveeLyricsWrapperData(url.path, task: task)) ?? buffer
+                    let lyricsPayload = (try? eeveeLyricsWrapperData(url.path, genuineData: buffer, task: task)) ?? buffer
                     DispatchQueue.main.async { [self] in
                         orig.URLSession(session, dataTask: task, didReceiveData: lyricsPayload)
                         orig.URLSession(session, task: task, didCompleteWithError: nil)
@@ -185,7 +189,9 @@ class SPTDataLoaderServiceHook: ClassHook<NSObject>, SpotifySessionDelegate {
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             let data: Data?
             if url.isLyricsV3 {
-                data = try? eeveeLyricsWrapperData(url.path, task: task)
+                // This branch only runs for a non-200 response: Spotify's
+                // own answer carried no lyrics.
+                data = try? eeveeLyricsWrapperData(url.path, genuineData: Data(), task: task)
             } else {
                 data = try? eeveeLyricsData(url.path, task: task)
             }

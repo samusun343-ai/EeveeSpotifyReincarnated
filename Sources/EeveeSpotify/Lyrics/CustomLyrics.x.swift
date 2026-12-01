@@ -193,6 +193,10 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
 
         if let karaoke = cached.karaoke {
             KaraokeLyricsStore.shared.set(trackId: searchQuery.spotifyTrackId, lyrics: karaoke)
+            // The native response takes the same word timing as
+            // syllables on the DTO (an entry cached before they were
+            // carried gains them here; a stored DTO already has them).
+            lyricsDto = lyricsDto.attachingSyllables(from: karaoke)
         }
         SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: lyricsState.fallbackError)
 
@@ -256,6 +260,14 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
             // publishLineSyncedKaraokeLyrics installs this fetch's karaoke
             // below instead of leaving the previous one in place.
             KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
+        }
+
+        // The fetch's own word timing also rides the DTO as syllables,
+        // so the native response can be syllable-synced, not just the
+        // custom view. (The line-synced fill below is not word timing
+        // and never becomes syllables.)
+        if let repositoryKaraoke {
+            lyricsDto = lyricsDto.attachingSyllables(from: repositoryKaraoke)
         }
     }
     
@@ -760,6 +772,96 @@ func applyLyricsColors(_ lyrics: inout Lyrics, originalLyrics: Lyrics?) {
             $0.backgroundColor = color.uInt32
             $0.lineColor = Color.black.uInt32
             $0.activeLineColor = Color.white.uInt32
+        }
+    }
+}
+
+/// Completes a base response with the attributes a lower layer's
+/// answer carries and the base lacks — the cascade's fill, in the
+/// direction the fork's policy sets: Spotify's own response is the
+/// base whenever it arrived with lyrics (see
+/// completedGenuineLyricsData in OfflineLyricsSupport), and donors
+/// only fill. Two attributes fill, the ones a provider's answer can
+/// have while the genuine response for the same track does not:
+///
+/// - a translation in the language the user selected in Spotify's
+///   own translation UI, when the genuine response has no real
+///   alternative in it;
+/// - syllable timing for lines the genuine response timed only by
+///   line, from a donor whose lines carry it.
+///
+/// Each fill is gated by LyricsGenuineAlignment's proof that the
+/// two responses' lines are the same lines — a different edit of
+/// the song fails the proof and the base stands alone, because a
+/// translation or syllable span belonging to another version's
+/// lines is worse than none. applyLyricsColors is the same move
+/// for colors, from before the cascade had a name.
+func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLanguage: String?) {
+    guard let donorData = donor?.data, !donorData.lines.isEmpty else {
+        return
+    }
+
+    let baseLines = lyrics.data.lines.map { (startMs: Int($0.offsetMs), text: $0.content) }
+    let donorLines = donorData.lines.map { (startMs: Int($0.offsetMs), text: $0.content) }
+
+    // Translation: the whole response is filled or nothing is —
+    // alternatives map onto the body positionally, so the bodies
+    // must first prove out as the same lines in the same order.
+    if let translationLanguage, !translationLanguage.isEmpty,
+       !lyrics.data.alternatives.contains(where: {
+           $0.language == translationLanguage && !$0.lines.isEmpty
+       }),
+       let alternative = donorData.alternatives.first(where: {
+           $0.language == translationLanguage && !$0.lines.isEmpty
+       }),
+       alternative.lines.count == donorData.lines.count,
+       LyricsGenuineAlignment.sameLines(base: baseLines, donor: donorLines) {
+        if let existingIndex = lyrics.data.alternatives.firstIndex(where: {
+            $0.language == translationLanguage
+        }) {
+            lyrics.data.alternatives[existingIndex] = alternative
+        } else {
+            lyrics.data.alternatives.append(alternative)
+        }
+    }
+
+    // Syllables: fill, line by line, the timed lines that have
+    // none, re-anchored onto each base line's own start. Per line,
+    // not per response: a line that cannot prove its pairing keeps
+    // the base's line timing and the rest still complete. An
+    // unsynced base has no real line starts to anchor to and is
+    // never filled.
+    if lyrics.data.syncType != .unsynced {
+        var filledAny = false
+
+        for pairing in LyricsGenuineAlignment.syllablePairings(
+            base: baseLines,
+            donor: donorLines
+        ) {
+            let donorSyllables = donorData.lines[pairing.donorIndex].syllables
+
+            guard !donorSyllables.isEmpty,
+                  lyrics.data.lines[pairing.baseIndex].syllables.isEmpty else {
+                continue
+            }
+
+            lyrics.data.lines[pairing.baseIndex].syllables = donorSyllables.map { syllable in
+                var syllable = syllable
+                syllable.startTimeMs += Int64(pairing.shiftMs)
+                syllable.endTimeMs += Int64(pairing.shiftMs)
+                return syllable
+            }
+            filledAny = true
+        }
+
+        if filledAny {
+            lyrics.data.syncType = .syllableSynced
+
+            if !lyrics.data.previewLines.isEmpty {
+                lyrics.data.previewLines = Array(
+                    lyrics.data.lines.prefix(lyrics.data.previewLines.count)
+                )
+            }
         }
     }
 }
