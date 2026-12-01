@@ -72,6 +72,10 @@ for main_swift in Tests/*/main.swift; do
                 "Sources/EeveeSpotify/Lyrics/Models/LyricsTranslationVerification.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/LyricsTranslationAlignment.swift")
             ;;
+        LyricsfileKaraoke)
+            extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto+Lyricsfile.swift")
+            ;;
         OfflineLyricsStore)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/OfflineLyricsStore.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsOptions.swift"
