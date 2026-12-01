@@ -629,6 +629,14 @@ private func completedGenuineLyricsData(_ path: String, genuine: Lyrics, trackId
     }
 
     guard translationMissing() || syllablesMissing() else {
+        // Nothing to complete, but the served response still gets the
+        // lyrics colors every provider answer gets: with the genuine
+        // response as the base, Spotify's own colors would otherwise
+        // pass through and the lyrics-colors settings would silently
+        // stop applying to every track Spotify has lyrics for. (With
+        // "display original colors" on, applyLyricsColors copies the
+        // genuine colors, so this is a no-op there.)
+        applyLyricsColors(&lyrics, originalLyrics: genuine)
         return try lyrics.serializedData()
     }
 
@@ -658,6 +666,7 @@ private func completedGenuineLyricsData(_ path: String, genuine: Lyrics, trackId
         applyLyricsCompletion(&lyrics, donor: donor, translationLanguage: selectedLanguage)
     }
 
+    applyLyricsColors(&lyrics, originalLyrics: genuine)
     return try lyrics.serializedData()
 }
 
