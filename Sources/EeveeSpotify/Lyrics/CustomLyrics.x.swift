@@ -805,8 +805,17 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
     let donorLines = donorData.lines.map { (startMs: Int($0.offsetMs), text: $0.content) }
 
     // Translation: the whole response is filled or nothing is —
-    // alternatives map onto the body positionally, so the bodies
-    // must first prove out as the same lines in the same order.
+    // alternatives map onto the body positionally, so the donor's
+    // body must first prove out as the base's lines in the same
+    // order. The proof is LyricsGenuineAlignment's window: the
+    // donor's lines contain the base's as one contiguous run, with
+    // any extra donor lines (its credit lines) confined to the
+    // edges, and the alternative's lines for that run — the
+    // alternative maps onto the donor's own body positionally —
+    // are what transplants. When several windows match (a passage
+    // repeated verbatim), the fill proceeds only if every window
+    // selects the same alternative lines; a genuine ambiguity
+    // fills nothing.
     if let translationLanguage, !translationLanguage.isEmpty,
        !lyrics.data.alternatives.contains(where: {
            $0.language == translationLanguage && !$0.lines.isEmpty
@@ -814,14 +823,38 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
        let alternative = donorData.alternatives.first(where: {
            $0.language == translationLanguage && !$0.lines.isEmpty
        }),
-       alternative.lines.count == donorData.lines.count,
-       LyricsGenuineAlignment.sameLines(base: baseLines, donor: donorLines) {
-        if let existingIndex = lyrics.data.alternatives.firstIndex(where: {
-            $0.language == translationLanguage
-        }) {
-            lyrics.data.alternatives[existingIndex] = alternative
-        } else {
-            lyrics.data.alternatives.append(alternative)
+       alternative.lines.count == donorData.lines.count {
+        let windows = LyricsGenuineAlignment.translationWindows(
+            base: baseLines,
+            donor: donorLines
+        )
+        let candidates = windows.map { Array(alternative.lines[$0]) }
+
+        if let filledLines = candidates.first,
+           candidates.allSatisfy({ $0 == filledLines }) {
+            var filled = alternative
+            filled.lines = filledLines
+
+            if let existingIndex = lyrics.data.alternatives.firstIndex(where: {
+                $0.language == translationLanguage
+            }) {
+                lyrics.data.alternatives[existingIndex] = filled
+            } else {
+                lyrics.data.alternatives.append(filled)
+            }
+
+            // Real schema field 19 is the response's list of the
+            // languages a translation exists in; keep it naming
+            // exactly the languages with a real (non-empty)
+            // alternative after the fill.
+            lyrics.data.translationLanguages = lyrics.data.alternatives
+                .filter { !$0.lines.isEmpty }
+                .map(\.language)
+                .reduce(into: [String]()) { languages, language in
+                    if !languages.contains(language) {
+                        languages.append(language)
+                    }
+                }
         }
     }
 

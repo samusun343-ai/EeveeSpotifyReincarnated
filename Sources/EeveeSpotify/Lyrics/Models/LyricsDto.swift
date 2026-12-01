@@ -184,6 +184,14 @@ struct LyricsDto {
                     $0.lines = translation.lines
                 }
             ]
+            // Real schema field 19 lists the languages a translation
+            // exists in — here, the one alternative just served. (The
+            // card-gate alternative ensureCardGateAlternative may add
+            // below carries no lines and is not a translation, so it
+            // is not listed.)
+            if !translation.lines.isEmpty {
+                lyricsData.translationLanguages = [translation.languageCode]
+            }
         }
 
         ensureCardGateAlternative(&lyricsData)

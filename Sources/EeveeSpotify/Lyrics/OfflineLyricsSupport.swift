@@ -149,6 +149,9 @@ private func savedSelectedProviderLyrics(trackId: String, originalLyrics: Lyrics
           let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: false),
           var lyrics = savedDisplayLyrics(entry) else { return nil }
     let buttonLyrics = entry.karaoke.flatMap { try? JSONDecoder().decode(KaraokeLyricsDto.self, from: $0) }
+    // The saved answer is a base like any other: what it lacks can
+    // be completed from another provider's saved answer.
+    lyrics = completedProviderLyrics(lyrics, trackId: trackId)
     applyLyricsColors(&lyrics, originalLyrics: originalLyrics)
     guard let data = try? lyrics.serializedData() else { return nil }
     // What the provider's fetch does: this request marks the playing song, and the button
@@ -467,7 +470,16 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
         // 2. The provider online, as upstream does. An error recorded by an earlier request
         // for this song (another provider, or a fetch that stopped before asking) is not this one's.
         SelectedProviderFailure.shared.take(trackId: trackId)
-        do { return try getLyricsDataForCurrentTrack(path, originalLyrics: originalLyrics) }
+        do {
+            let data = try getLyricsDataForCurrentTrack(path, originalLyrics: originalLyrics)
+            // The provider's answer is the base here (Spotify has no
+            // lyrics of its own): complete what it lacks from the
+            // layers below before serving it. An answer that does
+            // not parse, or lacks nothing, is served exactly as the
+            // provider chain produced it.
+            guard let lyrics = try? Lyrics(serializedBytes: data) else { return data }
+            return (try? completedProviderLyrics(lyrics, trackId: trackId).serializedData()) ?? data
+        }
         catch {
             // 3. Spotify has no lyrics of its own (its card may be one Eevee added for saved
             // lyrics) and the provider has none online: lyrics saved with an earlier provider,
@@ -476,6 +488,11 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
             guard !spotifyHasOwnLyrics, UserDefaults.offlineLyricsEnabled, (error as? URLError)?.code != .cancelled,
                   let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: true),
                   var lyrics = savedDisplayLyrics(entry) else { throw error }
+            // This saved answer is the base of last resort; another
+            // provider's saved answer can still complete it (when
+            // the only other entry is this one, the fills all guard
+            // off — a response lacks nothing its own copy carries).
+            lyrics = completedProviderLyrics(lyrics, trackId: trackId)
             applyLyricsColors(&lyrics, originalLyrics: nil)
             // Upstream's header names the selected provider's error; after a Genius fallback
             // `error` is Genius's, so take the one upstream's fetch recorded for this song.
@@ -521,6 +538,55 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
 /// (CustomLyrics.x.swift). A layer that errors or proves nothing
 /// is skipped, so the worst case is the genuine response exactly
 /// as Spotify sent it.
+/// What a cascade base lacks, for either base kind (Spotify's own
+/// response, or a provider's): a real translation alternative in
+/// the language the user selected in Spotify's translation UI, or
+/// syllable timing on a timed line that has none. Shared by the
+/// genuine-base cascade below and completedProviderLyrics.
+private func cascadeTranslationMissing(_ lyrics: Lyrics, selectedLanguage: String?) -> Bool {
+    guard let selectedLanguage, !selectedLanguage.isEmpty else { return false }
+    return !lyrics.data.alternatives.contains {
+        $0.language == selectedLanguage && !$0.lines.isEmpty
+    }
+}
+
+private func cascadeSyllablesMissing(_ lyrics: Lyrics) -> Bool {
+    lyrics.data.syncType != .unsynced
+        && lyrics.data.lines.contains { $0.syllables.isEmpty }
+}
+
+/// A provider's own answer, completed from the layers below it —
+/// the cascade one floor down. When Spotify has no lyrics, the
+/// selected provider's answer is the base, and what IT lacks (a
+/// translation in the selected language, syllable timing) can
+/// still sit in another provider's saved answer; the same guarded
+/// fills (applyLyricsCompletion) move it, in the same layer order
+/// as everywhere else. Online cross-provider fetching is not this
+/// layer's job: a combined source's own stages do that inside one
+/// source's answer (the LrcRedLiriQo chain), and this layer only
+/// ever mines what is already saved — mirroring the genuine-base
+/// cascade, whose deepest layer is also saved answers only.
+private func completedProviderLyrics(_ lyrics: Lyrics, trackId: String) -> Lyrics {
+    var lyrics = lyrics
+
+    let selectedLanguage = UserDefaults.standard.string(
+        forKey: LyricsDto.selectedTranslationLanguageKey
+    )
+
+    guard cascadeTranslationMissing(lyrics, selectedLanguage: selectedLanguage)
+            || cascadeSyllablesMissing(lyrics) else {
+        return lyrics
+    }
+
+    if UserDefaults.offlineLyricsEnabled,
+       let entry = otherProviderLyricsEntry(trackId: trackId, source: UserDefaults.lyricsSource),
+       let donor = savedDisplayLyrics(entry) {
+        applyLyricsCompletion(&lyrics, donor: donor, translationLanguage: selectedLanguage)
+    }
+
+    return lyrics
+}
+
 private func completedGenuineLyricsData(_ path: String, genuine: Lyrics, trackId: String) throws -> Data {
     var lyrics = genuine
 
@@ -529,15 +595,11 @@ private func completedGenuineLyricsData(_ path: String, genuine: Lyrics, trackId
     )
 
     func translationMissing() -> Bool {
-        guard let selectedLanguage, !selectedLanguage.isEmpty else { return false }
-        return !lyrics.data.alternatives.contains {
-            $0.language == selectedLanguage && !$0.lines.isEmpty
-        }
+        cascadeTranslationMissing(lyrics, selectedLanguage: selectedLanguage)
     }
 
     func syllablesMissing() -> Bool {
-        lyrics.data.syncType != .unsynced
-            && lyrics.data.lines.contains { $0.syllables.isEmpty }
+        cascadeSyllablesMissing(lyrics)
     }
 
     guard translationMissing() || syllablesMissing() else {
