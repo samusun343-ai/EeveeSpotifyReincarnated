@@ -290,7 +290,8 @@ private func downloadRepository(_ source: LyricsSource) -> LyricsRepository? {
     case .lrclib: return LrclibLyricsRepository.shared
     case .petit: return petitDownloadRepository
     case .spicylyrics: return SpicyLyricsRepository.shared
-    case .lrcRedLiriQo: return LrcRedLiriQoLyricsRepository.shared
+    case .lrcRed: return LrcRedLyricsRepository.shared
+    case .liriQo: return LiriQoLyricsRepository.shared
     case .notReplaced: return nil
     }
 }
@@ -317,7 +318,7 @@ func downloadProviderLyrics(trackId: String, metadata: (title: String, artist: S
     // URI-only requests (download queue, Spotify's plugin): local catalog first,
     // then Spotify's native track service, then the Web API with the captured token.
     var title = metadata?.title ?? "", artist = metadata?.artist ?? ""
-    let needsMetadata = source == .genius || source == .lrclib || source == .petit || source == .lrcRedLiriQo
+    let needsMetadata = source == .genius || source == .lrclib || source == .petit || source == .lrcRed || source == .liriQo
     func known() -> Bool { !title.isEmpty && !artist.isEmpty }
     if !known(), let found = EeveeOfflineLyricsDownloader.pixieCatalogMetadata(trackId: trackId) {
         title = found.title; artist = found.artist
@@ -347,9 +348,9 @@ func downloadProviderLyrics(trackId: String, metadata: (title: String, artist: S
         let query = LyricsSearchQuery(title: title, primaryArtist: artist, spotifyTrackId: trackId)
         return try LyricsDownloadHTTP.perform(isCancelled: { !stillWanted() }, startRequest: startWhenActive) {
             let dto = try repository.getLyrics(query, options: options)
-            // An empty DTO from LRCLIB (or from the combined source, whose stages
-            // answer the same way) is an instrumental: a result, saved without lines.
-            if dto.lines.isEmpty && (repository is LrclibLyricsRepository || repository is LrcRedLiriQoLyricsRepository) { return (dto, nil) }
+            // An empty DTO from LRCLIB (or from lrc.red / LiriQo, which answer
+            // the same way) is an instrumental: a result, saved without lines.
+            if dto.lines.isEmpty && (repository is LrclibLyricsRepository || repository is LrcRedLyricsRepository || repository is LiriQoLyricsRepository) { return (dto, nil) }
             guard dto.lines.contains(where: { !$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
                 if repository is GeniusLyricsRepository { throw LyricsError.noSuchSong }
                 throw LyricsError.decodingError
@@ -588,8 +589,8 @@ private func cascadeSyllablesMissing(_ lyrics: Lyrics) -> Bool {
 /// still sit in another provider's saved answer; the same guarded
 /// fills (applyLyricsCompletion) move it, in the same layer order
 /// as everywhere else. Online cross-provider fetching is not this
-/// layer's job: a combined source's own stages do that inside one
-/// source's answer (the LrcRedLiriQo chain), and this layer only
+/// layer's job: sources answer only for
+/// themselves, and this layer only
 /// ever mines what is already saved — mirroring the genuine-base
 /// cascade, whose deepest layer is also saved answers only.
 private func completedProviderLyrics(_ lyrics: Lyrics, trackId: String) -> Lyrics {

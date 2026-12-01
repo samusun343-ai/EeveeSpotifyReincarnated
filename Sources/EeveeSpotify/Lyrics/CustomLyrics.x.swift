@@ -53,7 +53,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
     var metadataStep = "none"
     let reportedTrackId = KaraokePlaybackTracker.shared.playerReportedTrackId()
 
-    let needsMetadata = source == .genius || source == .lrclib || source == .petit || source == .lrcRedLiriQo
+    let needsMetadata = source == .genius || source == .lrclib || source == .petit || source == .lrcRed || source == .liriQo
 
     // 1. Use cached metadata if it's for the same track
     if let captured = capturedTrackMetadata(for: trackId) {
@@ -158,8 +158,10 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
         repository = geniusLyricsRepository
     case .lrclib:
         repository = LrclibLyricsRepository.shared
-    case .lrcRedLiriQo:
-        repository = LrcRedLiriQoLyricsRepository.shared
+    case .lrcRed:
+        repository = LrcRedLyricsRepository.shared
+    case .liriQo:
+        repository = LiriQoLyricsRepository.shared
     case .petit:
         repository = petitLyricsRepository
     case .spicylyrics:
@@ -360,8 +362,10 @@ private func loadCustomLyricsForCurrentTrack() throws -> Lyrics {
         repository = geniusLyricsRepository
     case .lrclib:
         repository = LrclibLyricsRepository.shared
-    case .lrcRedLiriQo:
-        repository = LrcRedLiriQoLyricsRepository.shared
+    case .lrcRed:
+        repository = LrcRedLyricsRepository.shared
+    case .liriQo:
+        repository = LiriQoLyricsRepository.shared
     case .petit:
         repository = petitLyricsRepository
     case .spicylyrics:

@@ -6,7 +6,7 @@ final class NativeOfflineLyrics {
     func hasProviderLyrics(trackId: String) -> Bool { saved.contains(trackId) }
 }
 enum LyricsSource: Int {
-    case genius = 0, lrclib = 1, petit = 3, notReplaced = 4, spicylyrics = 5, lrcRedLiriQo = 6
+    case genius = 0, lrclib = 1, petit = 3, notReplaced = 4, spicylyrics = 5, lrcRed = 7, liriQo = 8
     var isReplacingLyrics: Bool { self != .notReplaced }
 }
 extension UserDefaults {

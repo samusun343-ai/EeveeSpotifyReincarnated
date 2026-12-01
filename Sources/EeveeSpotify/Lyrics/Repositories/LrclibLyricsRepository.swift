@@ -471,8 +471,8 @@ class LrclibLyricsRepository: LyricsRepository {
             // in CustomLyrics only runs on a throw, and the empty DTO is
             // rendered as the instrumental placeholder, so a song that
             // simply has no lyrics was presented as if it had some. The
-            // combined source's LRCLIB stage (LrcRedLiriQoLyricsRepository)
-            // already throws in exactly this case; match it.
+            // lrc.red and LiriQo sources throw in exactly this case;
+            // match them.
             throw LyricsError.noSuchSong
         }
         

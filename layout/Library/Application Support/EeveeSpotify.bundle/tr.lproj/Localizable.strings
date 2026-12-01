@@ -47,7 +47,8 @@ LRCLIB: Zaman senkronizeli şarkı sözleri sunan en açık servistir. Ancak bir
 lyrics_additional_info = "EeveeSpotify bir şarkıyı bulamazsa veya sözleri işleyemezse \"Bu şarkı için şarkı sözleri yüklenemedi\" mesajını görürsünüz. Genius kullanılırken tweak'in şarkı arama yöntemi nedeniyle bazı şarkıların sözleri yanlış olabilir. Çoğu durumda çalışacak şekilde ayarlanmıştır.";
 spicylyrics_description = "SpicyLyrics kelime kelime karaoke şarkı sözleri sunar. Varsayılan olarak yerleşik bir anahtar kullanılır. Kendi anahtarınızı kullanmak isterseniz Spicy ESR şablonu sayfasına gidin ve \"Sign in\" düğmesine basın. Giriş yaptıktan sonra Spicy'nin Hizmet Şartları'nı kabul edin ve \"Add ESR to my account\" düğmesine basın. Eklendikten sonra oluşturulan anahtarı kopyalayın, Eevee şarkı sözleri bölümüne yapıştırın, sonra Spicy'ye dönüp \"I have stored it\" düğmesine tıklayın. Ardından uygulamalar sayfasına gidin.";
 petitlyrics_description = "PetitLyrics: Bol miktarda zaman senkronizeli Japonca ve bazı uluslararası şarkı sözleri sunar.";
-lrcred_liriqo_description = "lrc.red + LRCLIB + LiriQo: Üç aşamalı bir kaynak. Önce lrc.red yanıt verir; satır ve kelime senkronlu şarkı sözlerini hızlı ve CDN önbellekli olarak sunar; bir şarkı için yalnızca düz metni varsa veya hiç yoksa, sırada LRCLIB'ye sorulur ve 11 sağlayıcıyı bir araya getiren LiriQo, mevcut olduğunda kelime senkronlu sözlerle son aşamadır.";
+lrcred_description = "lrc.red: ISRC ile anahtarlanmış, hızlı ve CDN önbellekli bir katalog; satır ve kelime senkronlu şarkı sözleri sunar.";
+liriqo_description = "LiriQo: 11 sağlayıcıyı bir araya getiren bir toplayıcı. Yavaş ve sıkı hız sınırlı olduğundan parça başına bir kez sorulur; mevcut olduğunda kelime senkronlu sözlerle.";
 
 genius_fallback = "Genius Alternatifi";
 genius_fallback_description = "%@ ile ilgili bir sorun olduğunda şarkı sözlerini Genius'tan yükler.";
