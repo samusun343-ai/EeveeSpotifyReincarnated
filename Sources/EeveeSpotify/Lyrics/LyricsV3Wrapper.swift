@@ -88,18 +88,88 @@ func lyricsWrapperData(from lyrics: Lyrics) -> Data {
     return protoFieldBytes(2, response)
 }
 
-/// Lyrics hook entry point for v3 requests: the same per-task answer the
-/// v2 flow produces (eeveeLyricsData), re-encoded as a wrapper.
-///
-/// `spotifyHasOwnLyrics` is whether Spotify's own v3 answer carried
-/// lyrics (the genuine response's status was 200; this route answers
-/// 404 for tracks without official lyrics). The wrapper body cannot be
-/// parsed as V1 Lyrics, so the fact the v2 flow reads from the parsed
-/// genuine response is passed in explicitly — it keeps the chain's
-/// other-provider saved fallback from displacing Spotify's own lyrics
-/// on this route too.
-func eeveeLyricsWrapperData(_ path: String, spotifyHasOwnLyrics: Bool, task: URLSessionTask) throws -> Data {
-    let v1Data = try eeveeLyricsData(path, originalLyrics: nil, spotifyHasOwnLyrics: spotifyHasOwnLyrics, task: task)
+/// The length-delimited payloads of one field at one level of a
+/// protobuf body, walked by hand in the same spirit as the encoding
+/// above. Malformed input yields whatever was walked up to the
+/// defect.
+private func protoLengthDelimitedPayloads(_ data: Data, field: Int) -> [Data] {
+    var payloads: [Data] = []
+    var index = data.startIndex
+
+    func readVarint() -> UInt64? {
+        var result: UInt64 = 0
+        var shift: UInt64 = 0
+
+        while index < data.endIndex {
+            let byte = data[index]
+            index = data.index(after: index)
+            result |= UInt64(byte & 0x7f) << shift
+            if byte & 0x80 == 0 { return result }
+            shift += 7
+            if shift > 63 { return nil }
+        }
+
+        return nil
+    }
+
+    while index < data.endIndex {
+        guard let key = readVarint() else { return payloads }
+
+        switch key & 0x7 {
+        case 0: // varint
+            guard readVarint() != nil else { return payloads }
+        case 2: // length-delimited
+            guard let length = readVarint(),
+                  let end = data.index(index, offsetBy: Int(length), limitedBy: data.endIndex)
+            else { return payloads }
+
+            if Int(key >> 3) == field {
+                payloads.append(data[index..<end])
+            }
+            index = end
+        case 5: // 32-bit
+            guard let end = data.index(index, offsetBy: 4, limitedBy: data.endIndex) else { return payloads }
+            index = end
+        case 1: // 64-bit
+            guard let end = data.index(index, offsetBy: 8, limitedBy: data.endIndex) else { return payloads }
+            index = end
+        default:
+            return payloads
+        }
+    }
+
+    return payloads
+}
+
+/// Whether a genuine LyricsWrapperResponse body carries lyrics:
+/// its LyricsResponse (field 2) holds at least one line (field 2).
+private func wrapperHasLyrics(_ data: Data) -> Bool {
+    for response in protoLengthDelimitedPayloads(data, field: 2) {
+        if !protoLengthDelimitedPayloads(response, field: 2).isEmpty {
+            return true
+        }
+    }
+
+    return false
+}
+
+/// Lyrics hook entry point for v3 requests. Spotify's own answer is
+/// the base on this route too: when the genuine wrapper carries
+/// lines it is served unchanged. The verified V3 layout has no slot
+/// a cascade fill could use — no alternatives field is modeled, and
+/// the lines' syncData field numbers are unverified — so completion
+/// stops at the base here; the v2 route is where donors fill. When
+/// the genuine answer carries no lyrics (this route answers 404 for
+/// tracks without official lyrics), the answer is the same per-task
+/// v1 flow the v2 route produces (eeveeLyricsData), re-encoded as a
+/// wrapper, with the parsed fact — no genuine lyrics — stated
+/// explicitly.
+func eeveeLyricsWrapperData(_ path: String, genuineData: Data, task: URLSessionTask) throws -> Data {
+    if wrapperHasLyrics(genuineData) {
+        return genuineData
+    }
+
+    let v1Data = try eeveeLyricsData(path, originalLyrics: nil, spotifyHasOwnLyrics: false, task: task)
     let lyrics = try Lyrics(serializedBytes: v1Data)
     return lyricsWrapperData(from: lyrics)
 }

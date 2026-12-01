@@ -87,13 +87,12 @@ class HttpClientURLSessionHook: ClassHook<NSObject>, SpotifySessionDelegate {
                 // finishes (the download path's shape): semaphore-waiting here
                 // would stall every other response on the session's queue
                 // behind a provider chain that can take seconds.
-                // A 200 here means Spotify's own answer carried lyrics;
-                // the wrapper entry point needs that fact explicitly (the
-                // body does not parse as V1 Lyrics) so its saved-lyrics
-                // fallback treats this route like the v2 one.
-                let spotifyHasOwnLyrics = (task.response as? HTTPURLResponse)?.statusCode == 200
+                // The genuine body goes to the wrapper entry point,
+                // which serves it unchanged when it carries lyrics
+                // (the body does not parse as V1 Lyrics, so it cannot
+                // travel the v2 route's parsed-genuine path).
                 DispatchQueue.global(qos: .userInitiated).async { [self] in
-                    let customLyricsData = try? eeveeLyricsWrapperData(url.path, spotifyHasOwnLyrics: spotifyHasOwnLyrics, task: task)
+                    let customLyricsData = try? eeveeLyricsWrapperData(url.path, genuineData: buffer, task: task)
                     orig.URLSession(session, dataTask: task, didReceiveData: customLyricsData ?? buffer)
                     orig.URLSession(session, task: task, didCompleteWithError: nil)
                 }
@@ -174,7 +173,7 @@ class HttpClientURLSessionHook: ClassHook<NSObject>, SpotifySessionDelegate {
             if url.isLyricsV3 {
                 // This branch only runs for a non-200 response: Spotify's
                 // own answer carried no lyrics.
-                data = try? eeveeLyricsWrapperData(url.path, spotifyHasOwnLyrics: false, task: task)
+                data = try? eeveeLyricsWrapperData(url.path, genuineData: Data(), task: task)
             } else {
                 data = try? eeveeLyricsData(url.path, task: task)
             }

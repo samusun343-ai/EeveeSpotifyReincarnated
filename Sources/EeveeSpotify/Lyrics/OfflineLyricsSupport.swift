@@ -414,17 +414,21 @@ func savedLyrics(forFailed url: URL, error: Error?) -> Data? {
 /// for the same task: one provider answer per task is shared between them.
 func eeveeLyricsData(_ path: String, originalLyrics: Lyrics? = nil, task: URLSessionTask) throws -> Data {
     try eeveeLyricsData(path, originalLyrics: originalLyrics,
-                        spotifyHasOwnLyrics: originalLyrics != nil, task: task)
+                        spotifyHasOwnLyrics: originalLyrics.map { !$0.data.lines.isEmpty } ?? false,
+                        task: task)
 }
 
 /// eeveeLyricsData with the "Spotify has lyrics of its own for this
-/// track" fact stated explicitly. The entry point above derives it from
-/// the parsed genuine response; the v3 entry point
-/// (eeveeLyricsWrapperData) cannot — a LyricsWrapperResponse body does
-/// not parse as V1 Lyrics — so its caller passes the fact it read from
-/// the genuine response's status instead. The fact gates the
-/// other-provider saved fallback below: with Spotify's own lyrics,
-/// those stay as before.
+/// track" fact stated explicitly: the genuine response arrived AND
+/// carries lines. The entry point above derives it from the parsed
+/// genuine response; the v3 entry point (eeveeLyricsWrapperData)
+/// reads it from the genuine wrapper body instead, because that body
+/// does not parse as V1 Lyrics. In the chain below the fact gates
+/// the other-provider saved fallback: with Spotify's own lyrics,
+/// those stay as before. (Where the genuine response is parsed, the
+/// playback branch never reaches that fallback — the genuine
+/// response is the base and the layers only complete it, see
+/// completedGenuineLyricsData.)
 func eeveeLyricsData(_ path: String, originalLyrics: Lyrics?, spotifyHasOwnLyrics: Bool, task: URLSessionTask) throws -> Data {
     guard path.contains("/download/track/") else {
         // The sharing the comment above promises, applied to playback too
@@ -446,6 +450,17 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
     guard path.contains("/download/track/") else {
         guard let trackId = extractTrackId(from: path) else {
             return try getLyricsDataForCurrentTrack(path, originalLyrics: originalLyrics)
+        }
+        // 0. Spotify's own lyrics are the base whenever they arrived
+        // with lines: the layers below only complete what they lack.
+        // Which source is selected orders those layers; it never
+        // decides the base. (The fork's policy, deliberately unlike
+        // upstream's replace-with-the-selected-source behavior: the
+        // genuine response already reached this device, and replacing
+        // it discards the official translation and syllable sync
+        // whenever the selected source's answer is thinner.)
+        if let originalLyrics, !originalLyrics.data.lines.isEmpty {
+            return try completedGenuineLyricsData(path, genuine: originalLyrics, trackId: trackId)
         }
         // 1. The selected provider's saved lyrics, without asking it again.
         if let saved = savedSelectedProviderLyrics(trackId: trackId, originalLyrics: originalLyrics) { return saved }
@@ -485,6 +500,77 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
             throw error
         }
     }
+}
+
+/// Spotify's own lyrics for a track, completed from the layers
+/// below them and served as one response — the cascade the fork's
+/// policy sets. The genuine response is the base; what it lacks is
+/// filled in layer order (the selected source first — its saved
+/// answer, then online — then other providers' saved answers), and
+/// consultation stops as soon as nothing is missing: a track whose
+/// genuine response already carries the selected translation and
+/// syllable timing costs no provider traffic at all, where the
+/// replace policy fetched and discarded. What counts as missing:
+///
+/// - the translation in the language the user selected in
+///   Spotify's own translation UI (the stored selection is the
+///   user's expressed intent; no selection, no fill), and
+/// - syllable timing on any timed line that has none.
+///
+/// Fills are the guarded transplants in applyLyricsCompletion
+/// (CustomLyrics.x.swift). A layer that errors or proves nothing
+/// is skipped, so the worst case is the genuine response exactly
+/// as Spotify sent it.
+private func completedGenuineLyricsData(_ path: String, genuine: Lyrics, trackId: String) throws -> Data {
+    var lyrics = genuine
+
+    let selectedLanguage = UserDefaults.standard.string(
+        forKey: LyricsDto.selectedTranslationLanguageKey
+    )
+
+    func translationMissing() -> Bool {
+        guard let selectedLanguage, !selectedLanguage.isEmpty else { return false }
+        return !lyrics.data.alternatives.contains {
+            $0.language == selectedLanguage && !$0.lines.isEmpty
+        }
+    }
+
+    func syllablesMissing() -> Bool {
+        lyrics.data.syncType != .unsynced
+            && lyrics.data.lines.contains { $0.syllables.isEmpty }
+    }
+
+    guard translationMissing() || syllablesMissing() else {
+        return try lyrics.serializedData()
+    }
+
+    // Layer 1, the selected source: its saved answer first (the
+    // offline feature's data, under its switch, like every other
+    // use of a saved answer).
+    if UserDefaults.offlineLyricsEnabled,
+       let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: false),
+       let donor = savedDisplayLyrics(entry) {
+        applyLyricsCompletion(&lyrics, donor: donor, translationLanguage: selectedLanguage)
+    }
+
+    // Layer 1 continued: the selected source online.
+    if translationMissing() || syllablesMissing() {
+        SelectedProviderFailure.shared.take(trackId: trackId)
+
+        if let donorData = try? getLyricsDataForCurrentTrack(path, originalLyrics: genuine),
+           let donor = try? Lyrics(serializedBytes: donorData) {
+            applyLyricsCompletion(&lyrics, donor: donor, translationLanguage: selectedLanguage)
+        }
+    }
+
+    // Layer 2: other providers' saved answers.
+    if (translationMissing() || syllablesMissing()) && UserDefaults.offlineLyricsEnabled,
+       let entry = otherProviderLyricsEntry(trackId: trackId, source: UserDefaults.lyricsSource),
+       let donor = savedDisplayLyrics(entry) {
+        applyLyricsCompletion(&lyrics, donor: donor, translationLanguage: selectedLanguage)
+    }
+
+    return try lyrics.serializedData()
 }
 
 /// Completion of a successful Spotify `/download/track/` request. The provider

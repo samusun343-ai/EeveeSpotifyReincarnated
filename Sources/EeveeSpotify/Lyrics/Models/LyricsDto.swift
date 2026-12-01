@@ -223,8 +223,10 @@ struct LyricsDto {
     /// Spotify's own key for the user's selected lyrics translation
     /// language (owned by PersistentSelectedTranslationLanguageState,
     /// which reads it from the standard UserDefaults domain). Absent
-    /// when the user has never picked a translation language.
-    private static let selectedTranslationLanguageKey =
+    /// when the user has never picked a translation language. Shared
+    /// with the cascade's completion (OfflineLyricsSupport), which
+    /// reads the same selection as the user's translation intent.
+    static let selectedTranslationLanguageKey =
         "com.spotify.lyrics.selectedTranslationLanguage"
 
     // The empty-selection seed and the
