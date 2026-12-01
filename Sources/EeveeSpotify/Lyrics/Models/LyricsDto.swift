@@ -175,10 +175,18 @@ struct LyricsDto {
     /// response without a matching element is silently dropped by
     /// that check, which is why replaced lyrics rendered in Eevee's
     /// own views but the native card never appeared. Guarantee a
-    /// matching element. The element carries the track's own lines,
-    /// shaped like a genuine translation entry; the gate compares
-    /// only the language, and the display conversion discards
-    /// alternatives.
+    /// matching element. The element carries the matching language
+    /// only, with no lines — it exists purely to satisfy the gate,
+    /// which compares only the language. It previously carried a
+    /// copy of the track's own lines, shaped like a genuine
+    /// translation entry; because the gate element was the only
+    /// element under the selected-language key for tracks without a
+    /// translation, the client's translation rendering picked it up
+    /// and showed the original lyrics as their own "translation".
+    /// Genuine
+    /// translation elements (built above from `translation`) are
+    /// unaffected: when one already carries the target language,
+    /// the contains check below adds nothing.
     ///
     /// The client's read of the stored selection is itself gated by
     /// a Bool in the state class: on a device where that gate is off,
@@ -207,7 +215,7 @@ struct LyricsDto {
             lyricsData.alternatives.append(
                 LyricsAlternative.with {
                     $0.language = language
-                    $0.lines = lyricsData.lines.map { $0.content }
+                    $0.lines = []
                 }
             )
         }
