@@ -32,7 +32,10 @@ import Foundation
 /// lyric lines with certainty — TTML translations keyed by line, or a
 /// timestamped translation whose timestamps match the lines exactly —
 /// it is revived into `LyricsDto.translation`; the display plumbing for
-/// it (LyricsDto.toSpotifyLyricsData) was never removed. Plain-text
+/// it (LyricsDto.toSpotifyLyricsData) was never removed. Every revival
+/// passes through LyricsTranslationVerification, which drops a
+/// "translation" that is the original lyrics again or is tagged with
+/// the lyrics' own language. Plain-text
 /// translations whose line count differs from the body (NetEase's, which
 /// skips untranslated credit lines) are deliberately not used: a shifted
 /// translation is worse than none.
@@ -578,10 +581,13 @@ class LrcRedLiriQoLyricsRepository: LyricsRepository {
         // gate in lrcRedSyncedTranslation; any doubt leaves the DTO
         // untranslated rather than risking a shifted translation.
         if dto.translation == nil {
-            dto.translation = lrcRedSyncedTranslation(
-                isrc: isrc,
-                track: track,
-                lineTexts: timedLines.map(\.text)
+            dto.translation = LyricsTranslationVerification.verified(
+                lrcRedSyncedTranslation(
+                    isrc: isrc,
+                    track: track,
+                    lineTexts: timedLines.map(\.text)
+                ),
+                originalLines: timedLines.map(\.text)
             )
         }
 
@@ -727,7 +733,10 @@ class LrcRedLiriQoLyricsRepository: LyricsRepository {
         // The plain lines come from this very document, so a translation
         // keyed to the same lines aligns exactly — the parser only
         // returns one when every line's key resolves (see its comment).
-        dto.translation = parserDelegate.translation(matchingLineKeys: parserDelegate.lineEntries.map(\.key))
+        dto.translation = LyricsTranslationVerification.verified(
+            parserDelegate.translation(matchingLineKeys: parserDelegate.lineEntries.map(\.key)),
+            originalLines: texts
+        )
 
         return dto
     }
@@ -1419,11 +1428,17 @@ class LrcRedLiriQoLyricsRepository: LyricsRepository {
             // `translation` string whose timestamps match the lines
             // exactly is the only other accepted form.
             if let ttml = track.ttml, !ttml.isEmpty {
-                dto.translation = ttmlTranslation(from: ttml, lineKeys: entries.map(\.key))
+                dto.translation = LyricsTranslationVerification.verified(
+                    ttmlTranslation(from: ttml, lineKeys: entries.map(\.key)),
+                    originalLines: lines.map(\.content)
+                )
             }
 
             if dto.translation == nil, let translationText = track.translation {
-                dto.translation = translationFromTimedLrc(translationText, dtoLines: lines)
+                dto.translation = LyricsTranslationVerification.verified(
+                    translationFromTimedLrc(translationText, dtoLines: lines),
+                    originalLines: lines.map(\.content)
+                )
             }
 
             // Handed to the caller instead of the karaoke store directly,
@@ -1476,7 +1491,10 @@ class LrcRedLiriQoLyricsRepository: LyricsRepository {
                 )
 
                 if let translationText = track.translation {
-                    dto.translation = translationFromTimedLrc(translationText, dtoLines: lines)
+                    dto.translation = LyricsTranslationVerification.verified(
+                        translationFromTimedLrc(translationText, dtoLines: lines),
+                        originalLines: lines.map(\.content)
+                    )
                 }
 
                 if options.romanization,
