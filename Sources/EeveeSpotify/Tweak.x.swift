@@ -379,16 +379,6 @@ struct EeveeSpotify: Tweak {
                     writeDebugLog("[INIT] Skipped V91LyricsGroup (NPVScrollViewController missing)")
                 }
 
-                if NativeOfflineLyrics.shared.isActive,
-                   let cls = NSClassFromString("SPTPlayerTrack"),
-                   class_getInstanceMethod(cls, NSSelectorFromString("metadata")) != nil,
-                   class_getInstanceMethod(cls, NSSelectorFromString("URI")) != nil {
-                    NativeLyricsAvailabilityGroup().activate()
-                    writeDebugLog("[INIT] Native lyrics availability: has_lyrics for tracks with saved provider lyrics")
-                } else {
-                    writeDebugLog("[INIT] Skipped NativeLyricsAvailabilityGroup (native offline lyrics inactive or SPTPlayerTrack metadata/URI missing)")
-                }
-
                 // Force has_lyrics in track metadata so the client also
                 // requests lyrics for tracks Spotify has none for — without
                 // the request there is nothing for the hooks above to
