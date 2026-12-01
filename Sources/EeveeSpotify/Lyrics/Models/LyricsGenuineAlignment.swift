@@ -56,6 +56,39 @@ enum LyricsGenuineAlignment {
         }
     }
 
+    /// The donor windows a translation fill may draw from: every
+    /// contiguous run of donor lines that IS the base's lines —
+    /// same count, every pair equal in comparison form — with the
+    /// donor's remaining lines confined to the two edges. This is
+    /// `sameLines` with the one relaxation real pairs earn: a
+    /// provider's extra lines sit at the head or tail of its answer
+    /// (LiriQo's word timings for Stand Out Fit In open with two
+    /// credit lines Spotify does not serve), never interleaved
+    /// with the song's lines, so a donor whose extras are edges
+    /// still proves the song's lines are the same lines in the
+    /// same order. An extra line in the middle — a verse the base
+    /// lacks, a merged or split line — breaks every window and
+    /// nothing fills, exactly as before. Starts play no part, as
+    /// in `sameLines`. Several windows can match when the song
+    /// repeats a passage verbatim; the caller decides whether the
+    /// candidates those windows select are interchangeable.
+    static func translationWindows(
+        base: [(startMs: Int, text: String)],
+        donor: [(startMs: Int, text: String)]
+    ) -> [Range<Int>] {
+        guard !base.isEmpty, donor.count >= base.count else { return [] }
+
+        let baseForms = base.map { comparisonForm($0.text) }
+        let donorForms = donor.map { comparisonForm($0.text) }
+
+        return (0...(donor.count - base.count)).compactMap { start in
+            let window = start..<(start + base.count)
+            return zip(window, baseForms).allSatisfy {
+                donorForms[$0.0] == $0.1
+            } ? window : nil
+        }
+    }
+
     /// Pairs base lines with donor lines for a syllable fill, in
     /// base order, each donor line claimed at most once. A pair
     /// forms only when the texts are EXACTLY equal — a syllable is

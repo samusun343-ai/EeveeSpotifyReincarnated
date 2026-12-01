@@ -182,6 +182,23 @@ struct LyricsLine {
   /// highlighting / seek); Eevee previously never sent it.
   var endTimeMs: Int64 = 0
 
+  /// Real schema field 5: `transliteratedWords` (string) — the line's
+  /// transliteration, carried alongside `words` rather than in place
+  /// of it; a syllable's span in it is `numCharsTransliterated`. The
+  /// binaries' LyricsLine traverse visits it as a singular string
+  /// field numbered 5, and Spotify's internal model mirrors it
+  /// (Lyrics_DataKit.LyricsLine.transliteratedText). Modelled so a
+  /// genuine response's transliteration is a named value rather
+  /// than unknown-field bytes. Eevee does not SERVE it: its
+  /// romanization option rewrites `words` itself (LyricsDto), which
+  /// is the behaviour verified on device, and a transliteration
+  /// whose per-syllable spans Eevee cannot state truthfully — its
+  /// romanizer works on whole lines, with context-dependent
+  /// readings — would leave numCharsTransliterated unfillable.
+  /// Serving field 5 is a separate, later step; see the design
+  /// notes (work-new-structure/design.md).
+  var transliteratedWords: String = String()
+
   var unknownFields = EeveeSwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -211,7 +228,7 @@ struct LyricsLineSyllable {
 
   /// Real schema field 4: `numCharsTransliterated` (int64) — this
   /// span's length in the line's transliterated text (schema field 5
-  /// of LyricsLine, which Eevee does not model or serve). Eevee
+  /// of LyricsLine, modelled there but not served). Eevee
   /// leaves this 0: it does not serve a transliteration whose length
   /// it could state.
   var numCharsTransliterated: Int64 = 0
@@ -312,6 +329,18 @@ struct LyricsData {
   /// emitted bytes.
   var previewLines: [LyricsLine] = []
 
+  /// Real schema field 19: `translationLanguages` (repeated string) —
+  /// the languages a translation alternative exists in. The field
+  /// number was long only inferred from the _StorageClass field
+  /// order; it is verified now (2026-12-01) from the 9.2.4 binary:
+  /// the storage decodeMessage jump table (table at 0x10b06b239 in
+  /// the 9.2.4 build) has a case for 19 whose helper applies the
+  /// repeated-string decoder to the _translationLanguages storage
+  /// slot (+0x118). Modelling it changes no emitted bytes by itself
+  /// — it was preserved as unknown fields before — and
+  /// toSpotifyLyricsData / applyLyricsCompletion now fill it.
+  var translationLanguages: [String] = []
+
   var unknownFields = EeveeSwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -396,6 +425,7 @@ extension LyricsLine: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
     2: .same(proto: "content"),
     3: .same(proto: "syllables"),
     4: .same(proto: "endTimeMs"),
+    5: .same(proto: "transliteratedWords"),
   ]
 
   mutating func decodeMessage<D: EeveeSwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -408,6 +438,7 @@ extension LyricsLine: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
       case 2: try { try decoder.decodeSingularStringField(value: &self.content) }()
       case 3: try { try decoder.decodeRepeatedMessageField(value: &self.syllables) }()
       case 4: try { try decoder.decodeSingularInt64Field(value: &self.endTimeMs) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.transliteratedWords) }()
       default: break
       }
     }
@@ -426,6 +457,9 @@ extension LyricsLine: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
     if self.endTimeMs != 0 {
       try visitor.visitSingularInt64Field(value: self.endTimeMs, fieldNumber: 4)
     }
+    if !self.transliteratedWords.isEmpty {
+      try visitor.visitSingularStringField(value: self.transliteratedWords, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -434,6 +468,7 @@ extension LyricsLine: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
     if lhs.content != rhs.content {return false}
     if lhs.syllables != rhs.syllables {return false}
     if lhs.endTimeMs != rhs.endTimeMs {return false}
+    if lhs.transliteratedWords != rhs.transliteratedWords {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -627,6 +662,7 @@ extension LyricsData: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
     10: .same(proto: "language"),
     14: .same(proto: "capStatus"),
     17: .same(proto: "previewLines"),
+    19: .same(proto: "translationLanguages"),
   ]
 
   mutating func decodeMessage<D: EeveeSwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -644,6 +680,7 @@ extension LyricsData: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
       case 10: try { try decoder.decodeSingularStringField(value: &self.language) }()
       case 14: try { try decoder.decodeSingularEnumField(value: &self.capStatus) }()
       case 17: try { try decoder.decodeRepeatedMessageField(value: &self.previewLines) }()
+      case 19: try { try decoder.decodeRepeatedStringField(value: &self.translationLanguages) }()
       default: break
       }
     }
@@ -681,6 +718,9 @@ extension LyricsData: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
     if !self.previewLines.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.previewLines, fieldNumber: 17)
     }
+    if !self.translationLanguages.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.translationLanguages, fieldNumber: 19)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -694,6 +734,7 @@ extension LyricsData: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
     if lhs.language != rhs.language {return false}
     if lhs.capStatus != rhs.capStatus {return false}
     if lhs.previewLines != rhs.previewLines {return false}
+    if lhs.translationLanguages != rhs.translationLanguages {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

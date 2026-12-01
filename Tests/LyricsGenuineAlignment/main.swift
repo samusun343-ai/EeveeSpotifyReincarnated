@@ -78,6 +78,34 @@ let tidy = lines([(1000, "First line"), (3000, ""), (5000, "Third line")])
 check(LyricsGenuineAlignment.sameLines(base: sloppy, donor: tidy), "comparison form equates case, spacing and the placeholder")
 check(LyricsGenuineAlignment.syllablePairings(base: sloppy, donor: tidy).map { $0.baseIndex } == [2], "syllable pairing demands the exact text")
 
+// Translation windows: the donor's extra lines are tolerated only
+// at the edges — the shape LiriQo's Stand Out Fit In timings take
+// (two credit lines Spotify does not serve, at the head).
+check(LyricsGenuineAlignment.translationWindows(base: base, donor: withCredits) == [2..<5],
+      "head credit lines leave one window after them")
+let tailCredits = lines(base.map { ($0.startMs, $0.text) } + [(9000, "Lyrics by: Someone")])
+check(LyricsGenuineAlignment.translationWindows(base: base, donor: tailCredits) == [0..<3],
+      "a tail credit line leaves the window at the head")
+let middleCredit = lines([(1000, "First line"), (2000, "Lyrics by: Someone"), (3000, "Second line"), (5000, "Third line")])
+check(LyricsGenuineAlignment.translationWindows(base: base, donor: middleCredit).isEmpty,
+      "an extra line in the middle leaves no window")
+check(LyricsGenuineAlignment.translationWindows(base: base, donor: base) == [0..<3],
+      "identical lists window at zero")
+check(LyricsGenuineAlignment.translationWindows(base: base, donor: edited).isEmpty,
+      "one differing line leaves no window")
+check(LyricsGenuineAlignment.translationWindows(base: base, donor: merged).isEmpty,
+      "merged lines leave no window")
+check(LyricsGenuineAlignment.translationWindows(base: withCredits, donor: base).isEmpty,
+      "a donor shorter than the base has no window")
+
+// A passage repeated verbatim matches at both of its positions:
+// both windows are reported, and the caller decides whether the
+// translation lines they select are interchangeable.
+let chorus = lines([(1000, "Chorus"), (3000, "Verse"), (5000, "Chorus")])
+let chorusDonor = lines([(0, "Chorus"), (2000, "Verse"), (4000, "Chorus"), (6000, "Chorus"), (8000, "Verse"), (10000, "Chorus")])
+check(LyricsGenuineAlignment.translationWindows(base: chorus, donor: chorusDonor) == [0..<3, 3..<6],
+      "a repeated passage windows at both positions")
+
 if failures > 0 {
     print("\(failures) check(s) failed")
     exit(1)
