@@ -30,7 +30,8 @@ import Foundation
 ///
 /// Where an upstream supplies a translation that can be aligned to the
 /// lyric lines with certainty — TTML translations keyed by line, or a
-/// timestamped translation whose timestamps match the lines exactly —
+/// timestamped translation whose timestamps pair with the lines'
+/// offsets within a few milliseconds (LyricsTranslationAlignment) —
 /// it is revived into `LyricsDto.translation`; the display plumbing for
 /// it (LyricsDto.toSpotifyLyricsData) was never removed. Every revival
 /// passes through LyricsTranslationVerification, which drops a
@@ -1425,8 +1426,9 @@ class LrcRedLiriQoLyricsRepository: LyricsRepository {
             // certainty: the track's TTML holds translations keyed by the
             // same line keys its timed lines carry (verified live with
             // YOASOBI "アイドル": 74/74 keys covered). A timestamped
-            // `translation` string whose timestamps match the lines
-            // exactly is the only other accepted form.
+            // `translation` string whose timestamps pair with the
+            // lines' offsets within tolerance is the only other
+            // accepted form.
             if let ttml = track.ttml, !ttml.isEmpty {
                 dto.translation = LyricsTranslationVerification.verified(
                     ttmlTranslation(from: ttml, lineKeys: entries.map(\.key)),
@@ -1624,39 +1626,28 @@ class LrcRedLiriQoLyricsRepository: LyricsRepository {
     }
 
     /// Accepts a track's `translation` string only in its timestamped
-    /// (LRC) form, and only when alignment is provable: same line count
-    /// as the body, unique timestamps, and every body line's offset
-    /// present among them. The plain-text form LiriQo currently serves
-    /// for NetEase tracks fails this on real songs (米津玄師 "Lemon":
+    /// (LRC) form, and only when LyricsTranslationAlignment can pair
+    /// it with the body with certainty: same line count, unique
+    /// timestamps, and every pair agreeing within a small tolerance —
+    /// the translation's centisecond stamps and the body's
+    /// word-timing offsets are two roundings of the same performance
+    /// and routinely differ by a few milliseconds (measured 0–9ms on
+    /// 米津玄師 "Lemon" via qq_portato), so the verbatim-offset rule
+    /// this replaces discarded genuine translations over 1ms. The
+    /// plain-text form LiriQo currently serves for NetEase tracks
+    /// fails the count check on real songs (米津玄師 "Lemon":
     /// 42 translation lines vs 43 body lines — the untranslated credit
-    /// line is simply omitted), so it is not used. The language code is
-    /// detected from the text itself rather than guessed.
+    /// line is simply omitted) and carries no timestamps to pair by,
+    /// so it is not used. The language code is detected from the text
+    /// itself rather than guessed.
     private func translationFromTimedLrc(_ translationText: String, dtoLines: [LyricsLineDto]) -> LyricsTranslationDto? {
         let parsed = Self.parseLrc(translationText)
 
-        guard !parsed.timed.isEmpty, parsed.timed.count == dtoLines.count else {
+        guard let lines = LyricsTranslationAlignment.alignedLines(
+            translationTimed: parsed.timed,
+            bodyOffsetsMs: dtoLines.map(\.offsetMs)
+        ) else {
             return nil
-        }
-
-        var textByTimestamp: [Int: String] = [:]
-
-        for entry in parsed.timed {
-            // A repeated timestamp would make the mapping ambiguous.
-            guard textByTimestamp[entry.startMs] == nil else {
-                return nil
-            }
-
-            textByTimestamp[entry.startMs] = entry.text
-        }
-
-        var lines: [String] = []
-
-        for line in dtoLines {
-            guard let offsetMs = line.offsetMs, let text = textByTimestamp[offsetMs] else {
-                return nil
-            }
-
-            lines.append(text)
         }
 
         guard let languageCode = NSLinguisticTagger.dominantLanguage(for: lines.joined(separator: "\n")) else {
