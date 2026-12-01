@@ -198,7 +198,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
             // carried gains them here; a stored DTO already has them).
             lyricsDto = lyricsDto.attachingSyllables(from: karaoke)
         }
-        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: lyricsState.fallbackError)
+        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
 
         writeDebugLog("[Lyrics] \(trackId): offline cache hit, \(lyricsDto.lines.count) lines")
     } else {
@@ -251,7 +251,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
                 throw error
             }
         }
-        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: lyricsState.fallbackError)
+        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
 
         repositoryKaraoke = KaraokeLyricsStore.shared.lyrics(forTrackId: searchQuery.spotifyTrackId)
         if repositoryKaraoke == nil {
@@ -261,7 +261,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
             // below instead of leaving the previous one in place.
             KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
         }
-        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: lyricsState.fallbackError)
+        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
 
         // The fetch's own word timing also rides the DTO as syllables,
         // so the native response can be syllable-synced, not just the
