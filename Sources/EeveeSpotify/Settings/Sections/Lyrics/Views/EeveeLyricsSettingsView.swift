@@ -33,7 +33,12 @@ struct EeveeLyricsSettingsView: View {
         }
         .eeveeSettingsStyle()
         .animation(.default, value: viewModel.animationValues)
-        .onChange(of: karaokeOptions) { UserDefaults.karaokeOptions = $0 }
+        .onChange(of: karaokeOptions) {
+            UserDefaults.karaokeOptions = $0
+            // The playing track's karaoke affordances re-evaluate now,
+            // not at the next track change (see the function).
+            invalidateKaraokeOptionsChange()
+        }
         .onChange(of: timingOffsets) { UserDefaults.lyricsTimingOffsets = $0 }
         .onChange(of: spicyLyricsApiKey) { UserDefaults.spicyLyricsApiKey = $0 }
         .onChange(of: lyricsOfflineCacheEnabled) { UserDefaults.lyricsOfflineCacheEnabled = $0 }
