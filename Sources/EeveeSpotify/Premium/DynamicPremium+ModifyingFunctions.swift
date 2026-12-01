@@ -82,6 +82,7 @@ private let propertyReplacements = [
     EeveePropertyReplacement(name: "enable_pick_and_shuffle_dynamic_cap", modification: .remove),
     EeveePropertyReplacement(name: "pick_and_shuffle_timecap", modification: .remove),
     EeveePropertyReplacement(scope: "ios-feature-queue", modification: .remove),
+    EeveePropertyReplacement(name: "enable_queue_expiration", scope: "core-player", modification: .forceBool(false)),
     
     // also capping idk
     EeveePropertyReplacement(name: "enable_free_on_demand_experiment", modification: .remove),
@@ -547,7 +548,11 @@ func rewriteRemoteConfigurationData(_ data: Data) -> Data? {
     guard var response = try? ResolveResponse(serializedBytes: data),
           !response.configuration.assignedValues.isEmpty else { return nil }
 
-    let replacements = EeveeCrossfade.replacements + [lyricsHasLyricsCheckBypass] + v3PropertyReplacements
+    let replacements = EeveeCrossfade.replacements + [lyricsHasLyricsCheckBypass] + v3PropertyReplacements + [
+        // 9.2's remote config can flip automix off even though ios-feature-settings.
+        // automix_enabled is forced above; keep the Playback settings row visible.
+        EeveePropertyReplacement(name: "automix_enabled", scope: "ios-feature-settings", modification: .forceBool(true))
+    ]
     func summary() -> String {
         replacements.compactMap { replacement in
             guard let scope = replacement.scope, let name = replacement.name else { return nil }

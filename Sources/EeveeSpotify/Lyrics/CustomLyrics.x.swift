@@ -261,6 +261,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
             // below instead of leaving the previous one in place.
             KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
         }
+        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: lyricsState.fallbackError)
 
         // The fetch's own word timing also rides the DTO as syllables,
         // so the native response can be syllable-synced, not just the
