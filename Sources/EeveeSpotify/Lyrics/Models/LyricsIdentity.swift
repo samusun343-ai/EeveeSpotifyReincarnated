@@ -1,8 +1,8 @@
 import Foundation
 
 /// Recording identity for lyrics storage: the answer to "these two
-/// Spotify track IDs are the same song" that the offline cache and the
-/// timing offsets key on (see LyricsOfflineCache, format v3).
+/// Spotify track IDs are the same song", and the title/artist
+/// fingerprint the match verification's title check is built on.
 ///
 /// Spotify routinely lists one recording under several track IDs —
 /// album cut, single, deluxe reissue, regional variant — and the lyrics

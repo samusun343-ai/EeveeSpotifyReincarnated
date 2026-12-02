@@ -82,6 +82,10 @@ for main_swift in Tests/*/main.swift; do
             extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto+Lyricsfile.swift")
             ;;
+        LyricsMatchVerification)
+            extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/LyricsIdentity.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsMatchVerification.swift")
+            ;;
         LyricsGenuineAlignment)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/LyricsGenuineAlignment.swift")
             ;;
