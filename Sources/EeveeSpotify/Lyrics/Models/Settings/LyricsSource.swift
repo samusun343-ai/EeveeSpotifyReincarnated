@@ -2,9 +2,10 @@ import Foundation
 
 enum LyricsSource: Int, CaseIterable, CustomStringConvertible {
     // Raw values are persisted in UserDefaults; keep them stable.
-    // 6 was the retired combined lrc.red + LRCLIB + LiriQo source and
-    // is never reused: a persisted 6 no longer resolves, and the
-    // source falls back to the default.
+    // 6 was the combined lrcRedLiriQo source, retired when lrc.red and
+    // LiriQo became separate sources (7 and 8 below). A stored 6 no
+    // longer resolves to a case, so it falls back to the default source
+    // (see LyricsSource+UserDefaults); the value must not be reused.
     case genius = 0
     case lrclib = 1
     case petit = 3
