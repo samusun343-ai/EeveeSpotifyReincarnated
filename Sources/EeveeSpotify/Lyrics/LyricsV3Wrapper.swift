@@ -370,7 +370,7 @@ private func v3SyllablesMissing(_ fields: [ProtoField], lines: [V3GenuineLine]) 
 /// when nothing was filled.
 private func completedV3ResponseData(
     _ response: Data,
-    donors: [Lyrics],
+    donors: [() -> Lyrics?],
     selectedLanguage: String?
 ) -> Data? {
     let fields = protoFields(response)
@@ -394,8 +394,9 @@ private func completedV3ResponseData(
     var appendedFields = Data()
     var filledAny = false
 
-    for donor in donors {
+    for fetchDonor in donors {
         if !translationMissing && !syllablesMissing { break }
+        guard let donor = fetchDonor() else { continue }
         let donorData = donor.data
         guard !donorData.lines.isEmpty else { continue }
 
@@ -510,33 +511,37 @@ private func completedV3ResponseData(
     return result
 }
 
-/// The donor answers for a genuine V3 base, in the cascade's layer
+/// The donor layers for a genuine V3 base, in the cascade's layer
 /// order — the selected source's saved answer, the selected source
 /// online, other providers' saved answers — the same layers, under
 /// the same gates, as completedGenuineLyricsData consults for v2.
-private func v3DonorLyrics(_ path: String) -> [Lyrics] {
-    var donors: [Lyrics] = []
-
-    if UserDefaults.offlineLyricsEnabled,
-       let trackId = extractTrackId(from: path),
-       let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: false),
-       let donor = savedDisplayLyrics(entry) {
-        donors.append(donor)
-    }
-
-    if let donorData = try? getLyricsDataForCurrentTrack(path, originalLyrics: nil),
-       let donor = try? Lyrics(serializedBytes: donorData) {
-        donors.append(donor)
-    }
-
-    if UserDefaults.offlineLyricsEnabled,
-       let trackId = extractTrackId(from: path),
-       let entry = otherProviderLyricsEntry(trackId: trackId, source: UserDefaults.lyricsSource),
-       let donor = savedDisplayLyrics(entry) {
-        donors.append(donor)
-    }
-
-    return donors
+/// The layers are lazy: each closure fetches its layer only when
+/// the completion loop reaches it, and the loop stops reaching
+/// once nothing fillable is missing — the same cutoff shape as
+/// v2, where a saved answer that fills the lack means the online
+/// fetch never runs.
+private func v3DonorLyrics(_ path: String) -> [() -> Lyrics?] {
+    [
+        {
+            guard UserDefaults.offlineLyricsEnabled,
+                  let trackId = extractTrackId(from: path),
+                  let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: false)
+            else { return nil }
+            return savedDisplayLyrics(entry)
+        },
+        {
+            guard let donorData = try? getLyricsDataForCurrentTrack(path, originalLyrics: nil)
+            else { return nil }
+            return try? Lyrics(serializedBytes: donorData)
+        },
+        {
+            guard UserDefaults.offlineLyricsEnabled,
+                  let trackId = extractTrackId(from: path),
+                  let entry = otherProviderLyricsEntry(trackId: trackId, source: UserDefaults.lyricsSource)
+            else { return nil }
+            return savedDisplayLyrics(entry)
+        }
+    ]
 }
 
 /// Lyrics hook entry point for v3 requests. Spotify's own answer is
