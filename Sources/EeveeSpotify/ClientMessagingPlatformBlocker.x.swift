@@ -98,44 +98,14 @@ class CMPBannerViewHook: ClassHook<UIView> {
     }
 }
 
-// Upsell "element" views rendered from Hub/queue component trees. Named
-// targets (UpsellBanner/PremiumUpsell in the class name), so no DSA or status
-// UI can match. Like the banner hook above, these hide in place and never
-// detach: the component host may activate constraints or re-layout against
-// the element after attach, and a detached view turns that into the same
-// "no common ancestor" exception.
-class UpsellBannerElementUIHook: ClassHook<NSObject> {
-    typealias Group = UpsellElementViewGroup
-    static let targetName =
-        "_TtC18Upsells_ElementKitP33_11E507536F1F78CA735FB7F17658749321UpsellBannerElementUI"
-
-    func didMoveToSuperview() {
-        orig.didMoveToSuperview()
-        guard let view = target as? UIView else { return }
-        view.isHidden = true
-        view.isUserInteractionEnabled = false
-        if view.superview != nil {
-            cmpLog("suppressed UpsellBannerElementUI")
-        }
-    }
-}
-
-class PremiumUpsellBannerElementUIHook: ClassHook<NSObject> {
-    typealias Group = UpsellElementViewGroup
-    static let targetName =
-        "_TtC24Jam_QueueIntegrationImpl28PremiumUpsellBannerElementUI"
-
-    func didMoveToSuperview() {
-        orig.didMoveToSuperview()
-        guard let view = target as? UIView else { return }
-        view.isHidden = true
-        view.isUserInteractionEnabled = false
-        if view.superview != nil {
-            cmpLog("suppressed PremiumUpsellBannerElementUI")
-        }
-    }
-}
-
+// Upsell surfaces rendered from Hub/queue component trees. The banner
+// "elements" (UpsellBannerElementUI, PremiumUpsellBannerElementUI) are
+// Element-framework objects, not views: they do not derive from NSObject
+// (Orion rejects them with targetHasIncompatibleType) and have no
+// didMoveToSuperview to hook, so the view-level hooks that used to target
+// them could never activate on any build and were removed. What remains
+// hookable at the view level is the control panel below, a real UIView;
+// the elements themselves are covered by the service-level blockers.
 class PremiumUpsellControlPanelHook: ClassHook<UIView> {
     typealias Group = UpsellElementViewGroup
     static let targetName =
@@ -163,8 +133,6 @@ func activateClientMessagingPlatformBlocker() {
 
     let viewHooks: [(String, String, () -> Void)] = [
         (CMPBannerViewHook.targetName, "CMPBannerView", { CMPBannerViewGroup().activate() }),
-        (UpsellBannerElementUIHook.targetName, "UpsellBannerElementUI", { UpsellElementViewGroup().activate() }),
-        (PremiumUpsellBannerElementUIHook.targetName, "PremiumUpsellBannerElementUI", { UpsellElementViewGroup().activate() }),
         (PremiumUpsellControlPanelHook.targetName, "PremiumUpsellControlPanel", { UpsellElementViewGroup().activate() }),
     ]
 
