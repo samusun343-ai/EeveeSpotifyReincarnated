@@ -476,7 +476,7 @@ enum GlassTabBar {
                         lastStockOrdinal = ordinal
                         return true
                     case .actionItem:
-                        return triggerCreateMenu(ordinal: ordinal)
+                        return triggerCreateMenu(ordinal: ordinal, itemView: source)
                     case .unmappable:
                         break
                     }
@@ -642,8 +642,21 @@ enum GlassTabBar {
     // dispatch (there are no ObjC call sites), so the instance cannot be
     // looked up from the bar; CreateMenuStateManagerHook captures it during
     // feature setup instead.
-    private static func triggerCreateMenu(ordinal: Int) -> Bool {
+    private static func triggerCreateMenu(ordinal: Int, itemView: UIView? = nil) -> Bool {
         guard let manager = createMenuManager else {
+            // The state manager is a pure Swift class with no ObjC
+            // registration (verified against the 9.2.2 and 9.2.4 binaries:
+            // it is absent from __objc_classlist), so CreateMenuStateManagerHook
+            // can never activate and the manager is never captured — on any
+            // installation, not just this one. Drive the item the way the
+            // system itself activates it without touch delivery: the stock
+            // item is an accessibility element whose activation performs
+            // the item's own action, which reaches the manager through
+            // Spotify's Swift dispatch.
+            if let itemView, accessibilityActivate(itemView) {
+                eeveeLog("[EeveeSpotify][Glass] selectStockTab: ordinal %d create item activated via accessibility", ordinal)
+                return true
+            }
             // Capture runs during create-feature setup, which normally
             // precedes any tap on the item; if a tap lands first, retry the
             // drive briefly instead of dropping the tap outright. The tap
@@ -653,7 +666,7 @@ enum GlassTabBar {
                 createDriveAttempts += 1
                 eeveeLog("[EeveeSpotify][Glass] selectStockTab: ordinal %d is the create item; state manager not captured yet, retry %d scheduled", ordinal, createDriveAttempts)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    _ = triggerCreateMenu(ordinal: ordinal)
+                    _ = triggerCreateMenu(ordinal: ordinal, itemView: itemView)
                 }
                 return true
             }
@@ -671,6 +684,16 @@ enum GlassTabBar {
         unsafeBitCast(manager.method(for: selector), to: SetCreateMenuOpen.self)(manager, selector, !isOpen)
         eeveeLog("[EeveeSpotify][Glass] selectStockTab: ordinal %d create item; menu %@ via state manager", ordinal, isOpen ? "closed" : "opened")
         return true
+    }
+
+    // Activates a stock item the way VoiceOver activation does: the item
+    // itself first, then its descendants (in the SwiftUI Element
+    // realization the accessibility element can sit on a child view).
+    // Returns whether any element accepted the activation.
+    private static func accessibilityActivate(_ view: UIView) -> Bool {
+        view.eeveeFirst(UIView.self) {
+            $0.isAccessibilityElement && $0.accessibilityActivate()
+        } != nil
     }
 
     // One line per stock item with the properties the mapping layers consult,
