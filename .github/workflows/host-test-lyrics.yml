@@ -10,7 +10,12 @@ on:
 
 jobs:
   lyrics-providers:
-    runs-on: macos-26
+    name: LyricsProviders (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel, xcode-27]
     steps:
       - uses: actions/checkout@v4
         with:
