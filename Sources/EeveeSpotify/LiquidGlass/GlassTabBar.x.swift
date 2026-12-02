@@ -20,6 +20,15 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
     // touches keep the normal glass handling.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         if let stock, let hit = GlassTabBar.stockItemHit(from: self, at: point, in: stock, event: event) {
+            // The touch now belongs to Spotify's flow; this bar's display
+            // gets no callback from it, so re-sync shortly after the menu
+            // has had time to open (or close) and the item's open state
+            // has settled — the display reads that state in sync.
+            for delay in [0.3, 0.8] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                    if let stock = self?.stock { GlassTabBar.sync(stock) }
+                }
+            }
             return hit
         }
         return super.hitTest(point, with: event)
@@ -311,16 +320,47 @@ enum GlassTabBar {
     // the item itself is found by the create-specific signals, independent
     // of the full action-item identification.
     private static func openCreateMenuOrdinal(in stockViews: [UIView]) -> Int? {
-        guard let manager = createMenuManager, createMenuIsOpen(manager) == true else { return nil }
+        let managerSaysOpen = createMenuManager.flatMap { createMenuIsOpen($0) } == true
         for (ordinal, view) in stockViews.enumerated() {
-            if let button = createButtonView, button === view || button.isDescendant(of: view) { return ordinal }
             let hasCreateItemView = view.eeveeFirst(UIView.self) {
                 NSStringFromClass(type(of: $0)).hasSuffix("CreateMenuTabBarItemView")
             } != nil
-            if hasCreateItemView { return ordinal }
-            if let identity = itemIdentity(view), UserDefaults.knownCreateTabIdentities.contains(identity) { return ordinal }
+            let isCreateItem: Bool
+            if let button = createButtonView, button === view || button.isDescendant(of: view) {
+                isCreateItem = true
+            } else if hasCreateItemView {
+                isCreateItem = true
+            } else if let identity = itemIdentity(view), UserDefaults.knownCreateTabIdentities.contains(identity) {
+                isCreateItem = true
+            } else {
+                isCreateItem = false
+            }
+            guard isCreateItem else { continue }
+            // The menu's open state, read from the item itself: the state
+            // manager is unreachable (see createMenuManager), but the item
+            // view keeps its own isCurrentlyOpen — the very flag Spotify's
+            // rendering of this item follows — updated by the selection
+            // controller as the menu opens and closes. The manager's word
+            // is still honored where a capture exists.
+            if managerSaysOpen || createItemIsOpen(view) { return ordinal }
+            return nil
         }
         return nil
+    }
+
+    // Reads the create item view's isCurrentlyOpen ivar (a stored Bool
+    // with no ObjC accessor) through the runtime's ivar table. Any
+    // missing piece — no such item view, no such ivar on this build —
+    // reads as closed, which is the pre-existing behavior.
+    private static func createItemIsOpen(_ itemView: UIView) -> Bool {
+        let createView = itemView.eeveeFirst(UIView.self) {
+            NSStringFromClass(type(of: $0)).hasSuffix("CreateMenuTabBarItemView")
+        }
+        guard let createView,
+              let cls = object_getClass(createView),
+              let ivar = class_getInstanceVariable(cls, "isCurrentlyOpen") else { return false }
+        let address = Unmanaged.passUnretained(createView).toOpaque().advanced(by: ivar_getOffset(ivar))
+        return address.load(as: Bool.self)
     }
 
     // Spotify's own bar stays up until ours has every icon, so launch never shows an empty glass bar.
