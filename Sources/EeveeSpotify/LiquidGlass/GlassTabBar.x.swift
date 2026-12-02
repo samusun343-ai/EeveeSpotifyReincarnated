@@ -26,6 +26,7 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
                 eeveeLog("[EeveeSpotify][Glass] Tab %d '%@' tap FAILED", index, item.title ?? "")
             }
         case .custom(let tab):
+            GlassTabBar.createMenuDrivenOpen = false
             CustomTabs.open(tab)
             if let stock { GlassTabBar.sync(stock) }
         }
@@ -60,6 +61,14 @@ enum GlassTabBar {
         if createButtonView !== view { createButtonView = view }
     }
     private static var createDriveAttempts = 0
+    // Our own record of the create menu's open state, for the (normal)
+    // case where the state manager was never captured and its
+    // isCreateMenuOpen cannot be read: set when a drive through this
+    // class opens or closes the menu, cleared when a page is selected,
+    // and self-corrected in sync when no create menu UI is present in
+    // the window anymore (see openCreateMenuOrdinal).
+    static var createMenuDrivenOpen = false
+    private static var createMenuDrivenAt: Date?
     // The last stock ordinal known to be the container's actual selection,
     // recorded whenever a selection is resolved exactly (a container
     // read-back in displayIndex, or a stock selection selectStockTab drove
@@ -182,6 +191,20 @@ enum GlassTabBar {
             }
             missing = missing || item.image == nil
         }
+        // Self-correct the driven-open record: if we believe the create
+        // menu is open but, past a short grace period for its UI to
+        // materialize, no create menu UI exists in the window outside
+        // the stock bar, the menu was dismissed by other means (a tap
+        // outside it, a deep link) and the record is stale.
+        if createMenuDrivenOpen,
+           createMenuManager == nil,
+           let drivenAt = createMenuDrivenAt, Date().timeIntervalSince(drivenAt) > 1.0,
+           let window = stock.window {
+            let menuUI = window.eeveeFirst(UIView.self) {
+                NSStringFromClass(type(of: $0)).contains("CreateMenu") && !$0.isDescendant(of: stock)
+            }
+            if menuUI == nil { createMenuDrivenOpen = false }
+        }
         let custom = CustomTabs.selectedKey.flatMap { key in sources.firstIndex { if case .custom(let tab) = $0 { return tab.key == key } else { return false } } }
         let active = custom ?? displayIndex(sources: sources, tabs: tabs, stock: stock, activeFlags: activeFlags)
         if let active, active < items.count, bar.selectedItem !== items[active] {
@@ -293,8 +316,8 @@ enum GlassTabBar {
     // the item itself is found by the create-specific signals, independent
     // of the full action-item identification.
     private static func openCreateMenuOrdinal(in stockViews: [UIView]) -> Int? {
-        guard let manager = createMenuManager,
-              (manager.value(forKey: "isCreateMenuOpen") as? Bool) == true else { return nil }
+        let managerSaysOpen = createMenuManager.flatMap { $0.value(forKey: "isCreateMenuOpen") as? Bool } == true
+        guard managerSaysOpen || createMenuDrivenOpen else { return nil }
         for (ordinal, view) in stockViews.enumerated() {
             if let button = createButtonView, button === view || button.isDescendant(of: view) { return ordinal }
             let hasCreateItemView = view.eeveeFirst(UIView.self) {
@@ -474,6 +497,7 @@ enum GlassTabBar {
                     case .controller(let target):
                         container.setValue(target, forKey: "selectedViewController")
                         lastStockOrdinal = ordinal
+                        createMenuDrivenOpen = false
                         return true
                     case .actionItem:
                         return triggerCreateMenu(ordinal: ordinal, itemView: source)
@@ -493,6 +517,7 @@ enum GlassTabBar {
         if let uri = stockTabURI(for: source), CustomTabs.navigateStockURI(uri) {
             eeveeLog("[EeveeSpotify][Glass] selectStockTab: ordinal %d opened via URI %@", ordinal, uri)
             lastStockOrdinal = ordinal
+            createMenuDrivenOpen = false
             return true
         }
         if let fallbackCount {
@@ -654,7 +679,9 @@ enum GlassTabBar {
             // the item's own action, which reaches the manager through
             // Spotify's Swift dispatch.
             if let itemView, accessibilityActivate(itemView) {
-                eeveeLog("[EeveeSpotify][Glass] selectStockTab: ordinal %d create item activated via accessibility", ordinal)
+                createMenuDrivenOpen.toggle()
+                createMenuDrivenAt = Date()
+                eeveeLog("[EeveeSpotify][Glass] selectStockTab: ordinal %d create item activated via accessibility (menu now %@)", ordinal, createMenuDrivenOpen ? "open" : "closed")
                 return true
             }
             // Capture runs during create-feature setup, which normally
@@ -682,6 +709,8 @@ enum GlassTabBar {
         let isOpen = (manager.value(forKey: "isCreateMenuOpen") as? Bool) ?? false
         typealias SetCreateMenuOpen = @convention(c) (AnyObject, Selector, Bool) -> Void
         unsafeBitCast(manager.method(for: selector), to: SetCreateMenuOpen.self)(manager, selector, !isOpen)
+        createMenuDrivenOpen = !isOpen
+        createMenuDrivenAt = Date()
         eeveeLog("[EeveeSpotify][Glass] selectStockTab: ordinal %d create item; menu %@ via state manager", ordinal, isOpen ? "closed" : "opened")
         return true
     }
