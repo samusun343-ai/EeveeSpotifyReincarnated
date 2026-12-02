@@ -35,7 +35,8 @@ jobs:
             Sources/EeveeSpotify/Lyrics/Repositories/LyricsProviderSupport.swift \
             Sources/EeveeSpotify/Lyrics/Protocols/LyricsRepository.swift \
             Sources/EeveeSpotify/Lyrics/Models/LyricsError.swift \
-            Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsStore.swift \
+            Sources/EeveeSpotify/Lyrics/Models/LyricsLineDto.swift \
+            Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto.swift \
             Sources/EeveeSpotify/Lyrics/Models/LyricsRomanizationStatus.swift \
             Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsOptions.swift \
             Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsSource.swift \
