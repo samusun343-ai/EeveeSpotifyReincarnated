@@ -42,8 +42,8 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
                 names.append(NSStringFromClass(type(of: next)))
                 queue += next.subviews
             }
-            eeveeLog("[EeveeSpotify][Glass] hit structure: %d subtree views, buttons: %@",
-                     names.count, names.filter { $0.hasSuffix("UITabBarButton") }.description)
+            eeveeLog("[EeveeSpotify][Glass] hit structure: %@",
+                     names.joined(separator: " | "))
         }
         let tapped = glassItemIndex(glassHit, at: point)
         let tappedIsCreate = tapped.map { index in
@@ -53,7 +53,7 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
             if tappedIsCreate {
                 // Tapping create again closes the menu, through the same
                 // genuine handoff as opening it.
-                if let hit = GlassTabBar.stockItemHit(from: self, at: point, in: stock, event: event) {
+                if let hit = GlassTabBar.createItemHit(in: stock, event: event) {
                     scheduleResync()
                     return hit
                 }
@@ -87,7 +87,7 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
             return glassHit
         }
         if tappedIsCreate,
-           let hit = GlassTabBar.stockItemHit(from: self, at: point, in: stock, event: event) {
+           let hit = GlassTabBar.createItemHit(in: stock, event: event) {
             scheduleResync()
             return hit
         }
@@ -1038,22 +1038,6 @@ enum GlassTabBar {
         return row
     }
 
-    // The stock view that should receive a touch landing on the glass
-    // bar's create item, or nil when the touch is not on the create item
-    // (or the create item cannot be identified, in which case the glass
-    // bar keeps the touch and behaves as before). The item views are the
-    // tab row's arranged subviews, filtered as in sync; the point is
-    // converted through the row so the taller glass frame (which grows
-    // above the stock strip) maps only where a stock item actually is.
-    static func stockItemHit(from bar: UIView, at point: CGPoint, in stock: UIView, event: UIEvent?) -> UIView? {
-        guard let row = tabRow(in: stock) else { return nil }
-        let tabs = row.arrangedSubviews.filter { !$0.isHidden && $0.bounds.width >= 20 }
-        let rowPoint = bar.convert(point, to: row)
-        guard let item = tabs.first(where: { $0.frame.contains(rowPoint) }),
-              isActionItem(item) else { return nil }
-        return item.hitTest(row.convert(rowPoint, to: item), with: event)
-    }
-
     // The stock create item itself, for touches that belong to it
     // regardless of where they land (closing the menu from a tap on
     // another item): the hit is taken at the item's center.
@@ -1411,8 +1395,10 @@ func activateGlassCustomTabs() {
     // first call's inputs so the next log settles it.
     if !CustomTabs.didLogFirstActivationCheck {
         CustomTabs.didLogFirstActivationCheck = true
-        eeveeLog("[EeveeSpotify][CustomTabs] first activation check: glass enabled=%d tabBar=%d tabs=%d",
-                 glass.enabled ? 1 : 0, glass.tabBar ? 1 : 0, count)
+        let raw = UserDefaults.standard.data(forKey: "eeveeTabBarOptions")
+        eeveeLog("[EeveeSpotify][CustomTabs] first activation check: glass enabled=%d tabBar=%d tabs=%d storedBlobPresent=%d storedBlobBytes=%d",
+                 glass.enabled ? 1 : 0, glass.tabBar ? 1 : 0, count,
+                 raw != nil ? 1 : 0, raw?.count ?? -1)
     }
     guard glass.enabled, glass.tabBar else { return }
     guard count > 0 else {
