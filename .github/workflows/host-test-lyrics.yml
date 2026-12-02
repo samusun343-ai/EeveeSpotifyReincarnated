@@ -40,5 +40,9 @@ jobs:
             Sources/EeveeSpotify/Lyrics/Models/LyricsRomanizationStatus.swift \
             Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsOptions.swift \
             Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsSource.swift \
+            Sources/EeveeSpotify/Lyrics/Models/LyricsSearchQuery.swift \
+            Sources/EeveeSpotify/Lyrics/Models/Genius/GeniusSong.swift \
+            Sources/EeveeSpotify/Lyrics/Models/Lrclib/LrclibSong.swift \
+            Sources/EeveeSpotify/Lyrics/Models/Petit/PetitSong.swift \
             Sources/EeveeSpotify/Lyrics/LyricsDownloadHTTP.swift
           /tmp/lyrics-providers-test
