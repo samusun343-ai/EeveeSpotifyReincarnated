@@ -46,6 +46,11 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
                      names.joined(separator: " | "))
         }
         let tapped = glassItemIndex(glassHit, at: point)
+        if !Self.didLogGateResolution, glassHit != nil {
+            Self.didLogGateResolution = true
+            eeveeLog("[EeveeSpotify][Glass] gate: resolved index %d via %@ (item views %d)",
+                     tapped ?? -1, Self.gateResolution, Self.gateItemViewCount)
+        }
         let tappedIsCreate = tapped.map { index in
             index < sources.count && isCreateSource(sources[index])
         } ?? false
@@ -121,29 +126,47 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
     // create stopped opening). If no button is found anywhere, fall
     // back to the bar's equal division of its own width — the layout
     // UITabBar's fill positioning produces — rather than giving up.
+    private static var gateResolution = ""
+    private static var gateItemViewCount = -1
+    private static var didLogGateResolution = false
+
     private func glassItemIndex(_ glassHit: UIView?, at point: CGPoint) -> Int? {
-        // Identity first: walk the hit view's ancestors to whichever
-        // item's own view contains it. Each UITabBarItem vends its
-        // button view, so this does not depend on the button's class
-        // name — which is not UITabBarButton anywhere in this bar on
-        // this iOS (device log 2026-12-02: zero in the whole subtree),
-        // the miss that silently disabled the handoff two builds ago.
-        if let glassHit, glassHit !== self, let items, !items.isEmpty {
-            let itemViews = items.map { $0.value(forKey: "view") as? UIView }
-            if itemViews.contains(where: { $0 != nil }) {
-                var node: UIView? = glassHit
-                while let current = node, current !== self {
-                    if let index = itemViews.firstIndex(where: { $0 === current }) {
+        // Identity first: walk the hit view's ancestors looking for
+        // (a) an item's own view — each UITabBarItem vends its button
+        // view — or (b) the item button itself. The buttons in this
+        // bar are _UITabButton on this iOS (device log 2026-12-02:
+        // the full subtree listing shows two mirrored sets of five,
+        // and no UITabBarButton anywhere — the class-name miss that
+        // silently disabled the handoff two builds ago). A button is
+        // ranked among the buttons sharing its own parent, so the
+        // mirrored set cannot shift the answer.
+        if let glassHit, glassHit !== self {
+            let itemViews = items?.map { $0.value(forKey: "view") as? UIView } ?? []
+            Self.gateItemViewCount = itemViews.compactMap { $0 }.count
+            var node: UIView? = glassHit
+            while let current = node, current !== self {
+                if let index = itemViews.firstIndex(where: { $0 === current }) {
+                    Self.gateResolution = "item-view"
+                    return index
+                }
+                if NSStringFromClass(type(of: current)) == "_UITabButton",
+                   let parent = current.superview {
+                    let siblings = parent.subviews
+                        .filter { NSStringFromClass(type(of: $0)) == "_UITabButton" }
+                        .sorted { $0.frame.minX < $1.frame.minX }
+                    if siblings.count == items?.count,
+                       let index = siblings.firstIndex(where: { $0 === current }) {
+                        Self.gateResolution = "tab-button"
                         return index
                     }
-                    node = current.superview
                 }
-                return nil
+                node = current.superview
             }
         }
         // Fallback: the bar's equal division of its own width — the
         // layout UITabBar's fill positioning produces.
         guard bounds.width > 0, !sources.isEmpty else { return nil }
+        Self.gateResolution = "geometry"
         let count = CGFloat(sources.count)
         let index = Int(point.x / (bounds.width / count))
         return min(max(index, 0), sources.count - 1)
@@ -1403,13 +1426,14 @@ func activateGlassCustomTabs() {
     }
     guard glass.enabled, glass.tabBar else { return }
     guard count > 0 else {
-        // The saved tab list can read empty on the earliest checks even
-        // with tabs configured — the tweak-init check in the 2026-12-02
-        // device log read 0 with one configured, and a check ~30 s
-        // later read it correctly (the preferences read lags at
-        // constructor time). A lagging first read must not decide for
-        // the whole session: re-check a few times over the first
-        // seconds. Nothing is armed while the list reads empty, so the
+        // An empty read is not necessarily a lagging one: a later
+        // 2026-12-02 device log showed the stored blob itself was
+        // 43 bytes with zero tabs (an install whose data had not
+        // carried over) until a settings save rewrote it at 135 bytes
+        // with one tab, which the options-change observer then armed
+        // on. These re-checks only cover the first seconds after
+        // launch as insurance; saves are covered by the observer.
+        // Nothing is armed while the list reads empty, so the
         // zero-tab contract is unchanged.
         if CustomTabs.activationRetries < 3, !CustomTabs.activationRetryPending {
             CustomTabs.activationRetries += 1
