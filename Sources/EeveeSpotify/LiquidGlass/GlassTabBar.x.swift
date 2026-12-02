@@ -28,10 +28,24 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
     // every tap on it open the create menu instead (device report
     // 2026-12-02; only the long-press slide, whose touch starts
     // elsewhere, still reached the tab).
+    private static var didLogHitStructure = false
+
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let glassHit = super.hitTest(point, with: event)
         guard let stock else { return glassHit }
-        let tapped = glassItemIndex(glassHit)
+        if !Self.didLogHitStructure {
+            Self.didLogHitStructure = true
+            var names: [String] = []
+            var queue = subviews
+            while !queue.isEmpty {
+                let next = queue.removeFirst()
+                names.append(NSStringFromClass(type(of: next)))
+                queue += next.subviews
+            }
+            eeveeLog("[EeveeSpotify][Glass] hit structure: %d subtree views, buttons: %@",
+                     names.count, names.filter { $0.hasSuffix("UITabBarButton") }.description)
+        }
+        let tapped = glassItemIndex(glassHit, at: point)
         let tappedIsCreate = tapped.map { index in
             index < sources.count && isCreateSource(sources[index])
         } ?? false
@@ -99,16 +113,39 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
 
     // The glass item the touch lands on: resolve the hit to the bar's
     // own item button and take its position among the item buttons —
-    // the same identity the tap delegate dispatches on.
-    private func glassItemIndex(_ glassHit: UIView?) -> Int? {
-        guard let glassHit, glassHit !== self else { return nil }
-        var button = glassHit
-        while let parent = button.superview, parent !== self { button = parent }
-        guard button.superview === self else { return nil }
-        let buttons = subviews
-            .filter { NSStringFromClass(type(of: $0)).hasSuffix("UITabBarButton") }
-            .sorted { $0.frame.minX < $1.frame.minX }
-        return buttons.firstIndex(where: { $0 === button })
+    // the same identity the tap delegate dispatches on. The buttons
+    // are collected from the whole subtree, not just the direct
+    // subviews: on this iOS they sit inside an intermediate container,
+    // and resolving only direct subviews found no button at all, which
+    // silently disabled the create handoff (device report 2026-12-02:
+    // create stopped opening). If no button is found anywhere, fall
+    // back to the bar's equal division of its own width — the layout
+    // UITabBar's fill positioning produces — rather than giving up.
+    private func glassItemIndex(_ glassHit: UIView?, at point: CGPoint) -> Int? {
+        var buttons: [UIView] = []
+        var queue = subviews
+        while !queue.isEmpty {
+            let next = queue.removeFirst()
+            if NSStringFromClass(type(of: next)).hasSuffix("UITabBarButton") { buttons.append(next) }
+            queue += next.subviews
+        }
+        if let glassHit, glassHit !== self, !buttons.isEmpty {
+            var node: UIView? = glassHit
+            while let current = node, current !== self {
+                if buttons.contains(where: { $0 === current }) {
+                    let ordered = buttons.sorted {
+                        $0.convert($0.bounds, to: self).minX < $1.convert($1.bounds, to: self).minX
+                    }
+                    return ordered.firstIndex(where: { $0 === current })
+                }
+                node = current.superview
+            }
+            return nil
+        }
+        guard bounds.width > 0, !sources.isEmpty else { return nil }
+        let count = CGFloat(sources.count)
+        let index = Int(point.x / (bounds.width / count))
+        return min(max(index, 0), sources.count - 1)
     }
 
     func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
@@ -1157,6 +1194,8 @@ enum CustomTabs {
     static weak var dispatcher: NSObject?
     fileprivate(set) static var available = false
     fileprivate(set) static var didLogFirstActivationCheck = false
+    fileprivate(set) static var activationRetries = 0
+    fileprivate(set) static var activationRetryPending = false
     private(set) static var selectedKey: String?
     private static weak var page: UIViewController?
     private static var watch: Timer?
@@ -1375,7 +1414,26 @@ func activateGlassCustomTabs() {
         eeveeLog("[EeveeSpotify][CustomTabs] first activation check: glass enabled=%d tabBar=%d tabs=%d",
                  glass.enabled ? 1 : 0, glass.tabBar ? 1 : 0, count)
     }
-    guard glass.enabled, glass.tabBar, count > 0 else { return }
+    guard glass.enabled, glass.tabBar else { return }
+    guard count > 0 else {
+        // The saved tab list can read empty on the earliest checks even
+        // with tabs configured — the tweak-init check in the 2026-12-02
+        // device log read 0 with one configured, and a check ~30 s
+        // later read it correctly (the preferences read lags at
+        // constructor time). A lagging first read must not decide for
+        // the whole session: re-check a few times over the first
+        // seconds. Nothing is armed while the list reads empty, so the
+        // zero-tab contract is unchanged.
+        if CustomTabs.activationRetries < 3, !CustomTabs.activationRetryPending {
+            CustomTabs.activationRetries += 1
+            CustomTabs.activationRetryPending = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                CustomTabs.activationRetryPending = false
+                activateGlassCustomTabs()
+            }
+        }
+        return
+    }
     guard #available(iOS 26.0, *) else { return }
     let start = CFAbsoluteTimeGetCurrent()
     let found = NSClassFromString(LinkDispatcherHook.targetName) != nil
