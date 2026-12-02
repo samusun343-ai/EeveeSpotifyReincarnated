@@ -11,6 +11,20 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
     weak var stock: UIView?
     var sources: [GlassTabSource] = []
 
+    // The create item is an action, not a page, and this bar cannot drive
+    // it: its state manager is reachable only through Spotify's own Swift
+    // dispatch (see CreateMenuStateManagerHook). Where the stock item
+    // under the touch is the create item, hand the touch itself to the
+    // stock item's subtree and let Spotify's own tap handling run — the
+    // real touch through UIKit's delivery, not a replayed one. All other
+    // touches keep the normal glass handling.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if let stock, let hit = GlassTabBar.stockItemHit(from: self, at: point, in: stock, event: event) {
+            return hit
+        }
+        return super.hitTest(point, with: event)
+    }
+
     func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
         guard let index = items?.firstIndex(of: item), index < sources.count else { return }
         switch sources[index] {
@@ -44,8 +58,12 @@ enum GlassTabSource: Equatable {
 enum GlassTabBar {
     static let meter = PerfMeter("Glass][TabBar")
     static weak var stock: UIView?
-    // The create menu's state manager, captured by CreateMenuStateManagerHook:
-    // a DI-owned service with no other runtime handle from the tab bar.
+    // The create menu's state manager, captured by CreateMenuStateManagerHook
+    // if Spotify ever calls its methods through ObjC. In 9.2.4 those call
+    // sites are Swift-internal, so the capture does not fire and the menu
+    // is driven by handing the touch to the stock item instead (see
+    // GlassSystemTabBar.hitTest). The capture and the IMP drive below stay
+    // for builds where the methods are ObjC-called.
     static weak var createMenuManager: AnyObject?
 
     static func noteCreateMenuManager(_ manager: AnyObject) {
@@ -822,6 +840,22 @@ enum GlassTabBar {
         if let row, row.isDescendant(of: stock), row.arrangedSubviews.count >= 3 { return row }
         row = firstRow(in: stock)
         return row
+    }
+
+    // The stock view that should receive a touch landing on the glass
+    // bar's create item, or nil when the touch is not on the create item
+    // (or the create item cannot be identified, in which case the glass
+    // bar keeps the touch and behaves as before). The item views are the
+    // tab row's arranged subviews, filtered as in sync; the point is
+    // converted through the row so the taller glass frame (which grows
+    // above the stock strip) maps only where a stock item actually is.
+    static func stockItemHit(from bar: UIView, at point: CGPoint, in stock: UIView, event: UIEvent?) -> UIView? {
+        guard let row = tabRow(in: stock) else { return nil }
+        let tabs = row.arrangedSubviews.filter { !$0.isHidden && $0.bounds.width >= 20 }
+        let rowPoint = bar.convert(point, to: row)
+        guard let item = tabs.first(where: { $0.frame.contains(rowPoint) }),
+              isActionItem(item) else { return nil }
+        return item.hitTest(row.convert(rowPoint, to: item), with: event)
     }
 
     private static func firstRow(in view: UIView) -> UIStackView? {
