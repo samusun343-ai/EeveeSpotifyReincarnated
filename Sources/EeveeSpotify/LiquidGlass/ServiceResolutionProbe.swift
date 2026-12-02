@@ -95,6 +95,61 @@ enum ServiceResolutionProbe {
         return text.count > limit ? String(text.prefix(limit)) + "…" : text
     }
 
+    // All leaf descriptions in a value's Mirror tree — used to pull
+    // identifiers (type names, ObjectIdentifier strings) out of the
+    // opaque _apiType token so registration records can be matched
+    // against it exactly instead of by substring luck.
+    private static func mirrorIdentifiers(of value: Any, depth: Int = 3) -> [String] {
+        var out: [String] = []
+        func walk(_ current: Any, _ depth: Int) {
+            let text = String(describing: current)
+            if text.count <= 160 { out.append(text) }
+            guard depth > 0 else { return }
+            let mirror = Mirror(reflecting: current)
+            for child in mirror.children {
+                walk(child.value, depth - 1)
+            }
+            if let superclass = mirror.superclassMirror {
+                for child in superclass.children { walk(child.value, depth - 1) }
+            }
+        }
+        walk(value, depth)
+        return out
+    }
+
+    private static func mirrorDump(of value: Any, depth: Int = 3) -> String {
+        var lines: [String] = []
+        func walk(_ current: Any, _ label: String, _ depth: Int) {
+            let typeName = String(describing: type(of: current))
+            let text = String(describing: current)
+            lines.append("\(label): \(typeName) = \(text.count > 120 ? String(text.prefix(120)) + "…" : text)")
+            guard depth > 0 else { return }
+            for child in Mirror(reflecting: current).children {
+                walk(child.value, label + "." + (child.label ?? "?"), depth - 1)
+            }
+        }
+        walk(value, "token", depth)
+        return lines.joined(separator: " | ")
+    }
+
+    // The (apiType, id) pairs keying a scope manager's records.
+    // servicesInfo wraps its map in a `serviceTypesMap` child;
+    // serviceInstances is the dictionary itself.
+    private static func apiKeys(in records: Any?, mapLabel: String?) -> [(api: String, id: String)] {
+        guard let records else { return [] }
+        let container = mapLabel.flatMap { storedValue($0, of: records) } ?? records
+        var out: [(String, String)] = []
+        for child in Mirror(reflecting: container).children {
+            let pair = Mirror(reflecting: child.value)
+            guard let keyChild = pair.children.first else { continue }
+            let key = keyChild.value
+            let api = storedValue("apiType", of: key).map { String(describing: $0) } ?? String(describing: key)
+            let id = storedValue("id", of: key).map { String(describing: $0) } ?? ""
+            out.append((api, id))
+        }
+        return out
+    }
+
     private static func log(_ message: String) {
         eeveeLog("[EeveeSpotify][ServiceProbe] %@", message)
     }
@@ -149,29 +204,36 @@ enum ServiceResolutionProbe {
         let platformToken = classSend0(platformClass, "_apiType")
         let dispatchToken = classSend0(dispatchClass, "_apiType")
         log("run \(run): tokens: platform=\(className(of: platformToken)) dispatch=\(className(of: dispatchToken))")
-        guard platformToken != nil else { return }
+        guard let platformToken else { return }
+        let platformIDs = mirrorIdentifiers(of: platformToken)
+        let dispatchIDs = dispatchToken.map { mirrorIdentifiers(of: $0) } ?? []
+        log("run \(run): platform token structure: \(truncated(mirrorDump(of: platformToken), limit: 900))")
 
         for entry in namedScopes where entry.active {
             guard let scopeManager = send1(orchestrator, "serviceProviderForScope:", entry.scope) else {
                 log("run \(run): scope \(entry.name): no scope manager")
                 continue
             }
-            // Safe pre-check (spec step 5): read the manager's own
-            // registration/instance records and only provide APIs they
-            // affirmatively show. Never brute-force scopes.
+            // Safe pre-check (spec step 5): enumerate the manager's
+            // own registration/instance keys in full and match them
+            // against the token's identifiers. (The first probe run
+            // searched only a 280-character prefix of the records'
+            // descriptions and found nothing — the dictionaries are
+            // far longer than that.) Only an affirmative match may
+            // proceed to provide; never brute-force scopes.
             let info = storedValue("servicesInfo", of: scopeManager)
             let instances = storedValue("serviceInstances", of: scopeManager)
-            let infoText = truncated(info)
-            let instancesText = truncated(instances)
-            log("run \(run): scope \(entry.name) manager \(className(of: scopeManager)) servicesInfo=\(infoText)")
-            log("run \(run): scope \(entry.name) serviceInstances=\(instancesText)")
-            let haystack = infoText + " " + instancesText
-            if haystack.contains("PlatformService") {
-                probePlatformService(scopeManager: scopeManager, token: platformToken!, scopeName: entry.name, run: run)
+            let keys = apiKeys(in: info, mapLabel: "serviceTypesMap") + apiKeys(in: instances, mapLabel: nil)
+            log("run \(run): scope \(entry.name) manager \(className(of: scopeManager)) keys=\(keys.count): \(truncated(keys.map { $0.api }.joined(separator: "; "), limit: 1500))")
+            func matched(_ needle: String, _ identifiers: [String]) -> Bool {
+                keys.contains { $0.api.contains(needle) || identifiers.contains($0.id) || identifiers.contains($0.api) }
+            }
+            if matched("PlatformService", platformIDs) {
+                probePlatformService(scopeManager: scopeManager, token: platformToken, scopeName: entry.name, run: run)
             } else {
                 log("run \(run): scope \(entry.name): PlatformService not affirmatively registered here; provide skipped (stage 1)")
             }
-            if haystack.contains("URIDispatch"), let dispatchToken {
+            if let dispatchToken, matched("URIDispatch", dispatchIDs) {
                 probeDispatchService(scopeManager: scopeManager, token: dispatchToken, scopeName: entry.name, run: run)
             }
         }
