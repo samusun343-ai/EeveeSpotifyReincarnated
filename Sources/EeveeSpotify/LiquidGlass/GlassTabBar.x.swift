@@ -26,7 +26,6 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
                 eeveeLog("[EeveeSpotify][Glass] Tab %d '%@' tap FAILED", index, item.title ?? "")
             }
         case .custom(let tab):
-            GlassTabBar.createMenuDrivenOpen = false
             CustomTabs.open(tab)
             if let stock { GlassTabBar.sync(stock) }
         }
@@ -47,9 +46,9 @@ enum GlassTabBar {
     static weak var stock: UIView?
     // The create menu's state manager, captured by CreateMenuStateManagerHook:
     // a DI-owned service with no other runtime handle from the tab bar.
-    static weak var createMenuManager: NSObject?
+    static weak var createMenuManager: AnyObject?
 
-    static func noteCreateMenuManager(_ manager: NSObject) {
+    static func noteCreateMenuManager(_ manager: AnyObject) {
         if createMenuManager !== manager { createMenuManager = manager }
     }
     // The create item's own button view, assigned to the state manager by
@@ -61,14 +60,6 @@ enum GlassTabBar {
         if createButtonView !== view { createButtonView = view }
     }
     private static var createDriveAttempts = 0
-    // Our own record of the create menu's open state, for the (normal)
-    // case where the state manager was never captured and its
-    // isCreateMenuOpen cannot be read: set when a drive through this
-    // class opens or closes the menu, cleared when a page is selected,
-    // and self-corrected in sync when no create menu UI is present in
-    // the window anymore (see openCreateMenuOrdinal).
-    static var createMenuDrivenOpen = false
-    private static var createMenuDrivenAt: Date?
     // The last stock ordinal known to be the container's actual selection,
     // recorded whenever a selection is resolved exactly (a container
     // read-back in displayIndex, or a stock selection selectStockTab drove
@@ -191,20 +182,6 @@ enum GlassTabBar {
             }
             missing = missing || item.image == nil
         }
-        // Self-correct the driven-open record: if we believe the create
-        // menu is open but, past a short grace period for its UI to
-        // materialize, no create menu UI exists in the window outside
-        // the stock bar, the menu was dismissed by other means (a tap
-        // outside it, a deep link) and the record is stale.
-        if createMenuDrivenOpen,
-           createMenuManager == nil,
-           let drivenAt = createMenuDrivenAt, Date().timeIntervalSince(drivenAt) > 1.0,
-           let window = stock.window {
-            let menuUI = window.eeveeFirst(UIView.self) {
-                NSStringFromClass(type(of: $0)).contains("CreateMenu") && !$0.isDescendant(of: stock)
-            }
-            if menuUI == nil { createMenuDrivenOpen = false }
-        }
         let custom = CustomTabs.selectedKey.flatMap { key in sources.firstIndex { if case .custom(let tab) = $0 { return tab.key == key } else { return false } } }
         let active = custom ?? displayIndex(sources: sources, tabs: tabs, stock: stock, activeFlags: activeFlags)
         if let active, active < items.count, bar.selectedItem !== items[active] {
@@ -316,8 +293,7 @@ enum GlassTabBar {
     // the item itself is found by the create-specific signals, independent
     // of the full action-item identification.
     private static func openCreateMenuOrdinal(in stockViews: [UIView]) -> Int? {
-        let managerSaysOpen = createMenuManager.flatMap { $0.value(forKey: "isCreateMenuOpen") as? Bool } == true
-        guard managerSaysOpen || createMenuDrivenOpen else { return nil }
+        guard let manager = createMenuManager, createMenuIsOpen(manager) == true else { return nil }
         for (ordinal, view) in stockViews.enumerated() {
             if let button = createButtonView, button === view || button.isDescendant(of: view) { return ordinal }
             let hasCreateItemView = view.eeveeFirst(UIView.self) {
@@ -476,11 +452,17 @@ enum GlassTabBar {
     static func selectStockTab(_ source: UIView, among stockViews: [UIView]) -> Bool {
         guard let ordinal = stockViews.firstIndex(where: { $0 === source }) else { return false }
         let stockCount = stockViews.count
-        // The anchor for layer 2b is only trusted when exactly one stock item
-        // reads as active; zero or several matches mean the heuristic state is
-        // not reliable enough to arithmetic on.
-        let activeViews = stockViews.indices.filter { isActive(stockViews[$0], label: label(in: stockViews[$0])) }
-        let activeOrdinal = activeViews.count == 1 ? activeViews[0] : nil
+        // The anchor for layer 2b is this bar's own record of the current
+        // selection (lastStockOrdinal, updated by every selection made
+        // through the bar). It used to be the items' active appearance,
+        // but that reading does not track programmatic selection in the
+        // SwiftUI Element realization — it stays on the launch tab — so
+        // arithmetic anchored on it could pin the gaps against the wrong
+        // tab and select the wrong page. The record is exact for anything
+        // selected through this bar; navigation that bypasses the bar
+        // (deep links) can leave it stale, which layer 2b's consistency
+        // checks against the identified action items are there to catch.
+        let anchorOrdinal = lastStockOrdinal
         let actionOrdinals = actionOrdinals(in: stockViews)
 
         var fallbackCount: Int?
@@ -492,15 +474,14 @@ enum GlassTabBar {
                    let controllers = tabControllers(of: container) {
                     if fallbackCount == nil { fallbackCount = controllers.count }
                     switch tabTarget(in: controllers, ordinal: ordinal, stockCount: stockCount,
-                                     activeOrdinal: activeOrdinal, actionOrdinals: actionOrdinals,
+                                     anchorOrdinal: anchorOrdinal, actionOrdinals: actionOrdinals,
                                      container: container) {
                     case .controller(let target):
                         container.setValue(target, forKey: "selectedViewController")
                         lastStockOrdinal = ordinal
-                        createMenuDrivenOpen = false
                         return true
                     case .actionItem:
-                        return triggerCreateMenu(ordinal: ordinal, itemView: source)
+                        return triggerCreateMenu(ordinal: ordinal)
                     case .unmappable:
                         break
                     }
@@ -517,7 +498,6 @@ enum GlassTabBar {
         if let uri = stockTabURI(for: source), CustomTabs.navigateStockURI(uri) {
             eeveeLog("[EeveeSpotify][Glass] selectStockTab: ordinal %d opened via URI %@", ordinal, uri)
             lastStockOrdinal = ordinal
-            createMenuDrivenOpen = false
             return true
         }
         if let fallbackCount {
@@ -543,7 +523,7 @@ enum GlassTabBar {
     // cannot be determined without guessing. See the layer discussion above
     // selectStockTab.
     private static func tabTarget(in controllers: [UIViewController], ordinal: Int, stockCount: Int,
-                                  activeOrdinal: Int?, actionOrdinals: Set<Int>,
+                                  anchorOrdinal: Int?, actionOrdinals: Set<Int>,
                                   container: UIViewController) -> TabTarget {
         // No gaps: the array is in tab order and the ordinal is the index.
         if controllers.count == stockCount {
@@ -573,26 +553,37 @@ enum GlassTabBar {
 
         // Layer 2b: with gaps in unknown positions, the target's position
         // shifts by the number of gap items before it. The one measurable
-        // quantity is the gaps before the active tab: its ordinal minus the
-        // selected controller's position in the compacted array. That
-        // determines the target's position only when all gaps are known to
-        // sit on one side of the active tab.
+        // quantity is the gaps before the currently selected tab: its
+        // ordinal (the anchor — this bar's own selection record, see
+        // selectStockTab) minus the selected controller's position in the
+        // compacted array. That determines the target's position only when
+        // all gaps are known to sit on one side of the selected tab. The
+        // anchor must also agree with the identified action items: it
+        // cannot be one itself, the identified gaps before it cannot
+        // outnumber the gaps the arithmetic places there, and likewise
+        // after it — a stale anchor (selection moved by a deep link) is
+        // rejected by these checks in the configurations where it would
+        // otherwise mis-map.
         guard gap <= 2,
-              let activeOrdinal,
+              let anchorOrdinal,
+              !actionOrdinals.contains(anchorOrdinal),
               container.responds(to: NSSelectorFromString("selectedViewController")),
               let selected = container.value(forKey: "selectedViewController") as? UIViewController,
               let selectedPos = controllers.firstIndex(of: selected) else { return .unmappable }
-        let gapsBeforeActive = activeOrdinal - selectedPos
-        guard gapsBeforeActive >= 0, gapsBeforeActive <= gap else { return .unmappable }
-        if ordinal == activeOrdinal { return .controller(selected) }
-        if ordinal > activeOrdinal, gapsBeforeActive == gap {
-            // Every gap is at or before the active tab, so all later tabs
-            // shift by the full gap count.
+        let gapsBeforeActive = anchorOrdinal - selectedPos
+        guard gapsBeforeActive >= 0, gapsBeforeActive <= gap,
+              actionOrdinals.filter({ $0 < anchorOrdinal }).count <= gapsBeforeActive,
+              actionOrdinals.filter({ $0 > anchorOrdinal }).count <= gap - gapsBeforeActive
+        else { return .unmappable }
+        if ordinal == anchorOrdinal { return .controller(selected) }
+        if ordinal > anchorOrdinal, gapsBeforeActive == gap {
+            // Every gap is at or before the selected tab, so all later
+            // tabs shift by the full gap count.
             let pos = ordinal - gap
             return pos > selectedPos && pos < controllers.count ? .controller(controllers[pos]) : .unmappable
         }
-        if ordinal < activeOrdinal, gapsBeforeActive == 0 {
-            // No gap at or before the active tab, so earlier tabs are
+        if ordinal < anchorOrdinal, gapsBeforeActive == 0 {
+            // No gap at or before the selected tab, so earlier tabs are
             // unshifted.
             return ordinal < selectedPos ? .controller(controllers[ordinal]) : .unmappable
         }
@@ -667,23 +658,21 @@ enum GlassTabBar {
     // dispatch (there are no ObjC call sites), so the instance cannot be
     // looked up from the bar; CreateMenuStateManagerHook captures it during
     // feature setup instead.
-    private static func triggerCreateMenu(ordinal: Int, itemView: UIView? = nil) -> Bool {
+    // The state manager is a Swift-native class: it is registered with
+    // the ObjC runtime and its methods are @objc, but it does not derive
+    // from NSObject, so it offers no KVC and no NSObject methods. Its
+    // state is read and driven through the runtime's method tables
+    // instead — the same entry points its own callers use.
+    private static func createMenuIsOpen(_ manager: AnyObject) -> Bool? {
+        let selector = NSSelectorFromString("isCreateMenuOpen")
+        guard let cls = object_getClass(manager),
+              let method = class_getInstanceMethod(cls, selector) else { return nil }
+        typealias IsOpen = @convention(c) (AnyObject, Selector) -> Bool
+        return unsafeBitCast(method_getImplementation(method), to: IsOpen.self)(manager, selector)
+    }
+
+    private static func triggerCreateMenu(ordinal: Int) -> Bool {
         guard let manager = createMenuManager else {
-            // The state manager is a pure Swift class with no ObjC
-            // registration (verified against the 9.2.2 and 9.2.4 binaries:
-            // it is absent from __objc_classlist), so CreateMenuStateManagerHook
-            // can never activate and the manager is never captured — on any
-            // installation, not just this one. Drive the item the way the
-            // system itself activates it without touch delivery: the stock
-            // item is an accessibility element whose activation performs
-            // the item's own action, which reaches the manager through
-            // Spotify's Swift dispatch.
-            if let itemView, accessibilityActivate(itemView) {
-                createMenuDrivenOpen.toggle()
-                createMenuDrivenAt = Date()
-                eeveeLog("[EeveeSpotify][Glass] selectStockTab: ordinal %d create item activated via accessibility (menu now %@)", ordinal, createMenuDrivenOpen ? "open" : "closed")
-                return true
-            }
             // Capture runs during create-feature setup, which normally
             // precedes any tap on the item; if a tap lands first, retry the
             // drive briefly instead of dropping the tap outright. The tap
@@ -693,7 +682,7 @@ enum GlassTabBar {
                 createDriveAttempts += 1
                 eeveeLog("[EeveeSpotify][Glass] selectStockTab: ordinal %d is the create item; state manager not captured yet, retry %d scheduled", ordinal, createDriveAttempts)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    _ = triggerCreateMenu(ordinal: ordinal, itemView: itemView)
+                    _ = triggerCreateMenu(ordinal: ordinal)
                 }
                 return true
             }
@@ -702,27 +691,16 @@ enum GlassTabBar {
         }
         createDriveAttempts = 0
         let selector = NSSelectorFromString("setCreateMenuOpenWithIsOpen:")
-        guard manager.responds(to: selector) else {
-            eeveeLog("[EeveeSpotify][Glass] selectStockTab: captured create menu state manager does not respond to setCreateMenuOpenWithIsOpen:")
+        guard let cls = object_getClass(manager),
+              let method = class_getInstanceMethod(cls, selector),
+              let isOpen = createMenuIsOpen(manager) else {
+            eeveeLog("[EeveeSpotify][Glass] selectStockTab: captured create menu state manager lacks the expected methods")
             return false
         }
-        let isOpen = (manager.value(forKey: "isCreateMenuOpen") as? Bool) ?? false
         typealias SetCreateMenuOpen = @convention(c) (AnyObject, Selector, Bool) -> Void
-        unsafeBitCast(manager.method(for: selector), to: SetCreateMenuOpen.self)(manager, selector, !isOpen)
-        createMenuDrivenOpen = !isOpen
-        createMenuDrivenAt = Date()
+        unsafeBitCast(method_getImplementation(method), to: SetCreateMenuOpen.self)(manager, selector, !isOpen)
         eeveeLog("[EeveeSpotify][Glass] selectStockTab: ordinal %d create item; menu %@ via state manager", ordinal, isOpen ? "closed" : "opened")
         return true
-    }
-
-    // Activates a stock item the way VoiceOver activation does: the item
-    // itself first, then its descendants (in the SwiftUI Element
-    // realization the accessibility element can sit on a child view).
-    // Returns whether any element accepted the activation.
-    private static func accessibilityActivate(_ view: UIView) -> Bool {
-        view.eeveeFirst(UIView.self) {
-            $0.isAccessibilityElement && $0.accessibilityActivate()
-        } != nil
     }
 
     // One line per stock item with the properties the mapping layers consult,
@@ -925,7 +903,12 @@ class GlassTabBarContainerHook: ClassHook<UIViewController> {
 // observer registration, button-view assignment and state changes all run
 // during create-feature setup, before a glass tap on the item can happen.
 // The hooks only record the instance and call through unchanged.
-class CreateMenuStateManagerHook: ClassHook<NSObject> {
+// AnyObject, not NSObject: CreateMenuStateManagerImpl is a Swift-native
+// class that does not derive from NSObject, and Orion computes the target
+// by casting the looked-up class to the declared type — an NSObject
+// declaration can never match it, so the hook failed activation with
+// targetHasIncompatibleType and the manager was never captured.
+class CreateMenuStateManagerHook: ClassHook<AnyObject> {
     typealias Group = GlassTabBarGroup
     static let targetName = "_TtC23CreateMenu_PlatformImpl26CreateMenuStateManagerImpl"
 
