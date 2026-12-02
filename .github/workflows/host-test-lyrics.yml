@@ -1,0 +1,38 @@
+name: Host test — LyricsProviders
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch whose lyrics code to test
+        required: true
+        default: pr/lyrics-sources
+
+jobs:
+  lyrics-providers:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+      - name: Build and run LyricsProviders host test
+        run: |
+          set -e
+          swiftc -o /tmp/lyrics-providers-test \
+            Tests/LyricsProviders/main.swift \
+            Sources/EeveeSpotify/Lyrics/Repositories/LrcRedLyricsRepository.swift \
+            Sources/EeveeSpotify/Lyrics/Repositories/LiriQoLyricsRepository.swift \
+            Sources/EeveeSpotify/Lyrics/Repositories/LrclibLyricsRepository.swift \
+            Sources/EeveeSpotify/Lyrics/Repositories/PetitLyricsRepository.swift \
+            Sources/EeveeSpotify/Lyrics/Repositories/GeniusLyricsRepository.swift \
+            Sources/EeveeSpotify/Lyrics/Repositories/SpicyLyricsRepository.swift \
+            Sources/EeveeSpotify/Lyrics/Repositories/SpicyLyricsJSON.swift \
+            Sources/EeveeSpotify/Lyrics/Repositories/LyricsProviderSupport.swift \
+            Sources/EeveeSpotify/Lyrics/Protocols/LyricsRepository.swift \
+            Sources/EeveeSpotify/Lyrics/Models/LyricsError.swift \
+            Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsStore.swift \
+            Sources/EeveeSpotify/Lyrics/Models/LyricsRomanizationStatus.swift \
+            Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsOptions.swift \
+            Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsSource.swift \
+            Sources/EeveeSpotify/Lyrics/LyricsDownloadHTTP.swift
+          /tmp/lyrics-providers-test
