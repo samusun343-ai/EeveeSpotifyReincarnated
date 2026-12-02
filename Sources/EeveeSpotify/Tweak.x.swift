@@ -57,8 +57,11 @@ func activatePremiumPatchingGroup() {
         // The statefulPlayer capture hook moved to its own group so the
         // 9.1.x path can activate it too; it is activated here (and in the
         // else branch below) under exactly the conditions its old
-        // NonIOS14PremiumPatchingGroup membership implied.
-        StatefulPlayerCaptureGroup().activate()
+        // NonIOS14PremiumPatchingGroup membership implied, and only where
+        // its hook point still exists (gone in 9.2.4).
+        if statefulPlayerCaptureAvailable() {
+            StatefulPlayerCaptureGroup().activate()
+        }
         activateV91ServerSidedReminderIfAvailable()
         // Removed in 9.1.28; hooking a missing method is fatal.
         let trackRowsSel = Selector(("initWithViewURI:onDemandSet:onDemandTrialService:trackRowsEnabled:productState:"))
@@ -68,7 +71,9 @@ func activatePremiumPatchingGroup() {
     }
     else {
         NonIOS14PremiumPatchingGroup().activate()
-        StatefulPlayerCaptureGroup().activate()
+        if statefulPlayerCaptureAvailable() {
+            StatefulPlayerCaptureGroup().activate()
+        }
 
         if EeveeSpotify.hookTarget == .lastAvailableiOS15 {
             IOS14And15PremiumPatchingGroup().activate()
@@ -369,6 +374,7 @@ struct EeveeSpotify: Tweak {
 
                 if fullscreenOK {
                     BaseLyricsGroup().activate()
+                    activateNowPlayingScrollCaptureIfAvailable()
                 } else {
                     writeDebugLog("[INIT] Skipped BaseLyricsGroup (fullscreen VC missing)")
                 }
@@ -397,10 +403,10 @@ struct EeveeSpotify: Tweak {
                 // step 2 was permanently dead on 9.1.x even though the
                 // class and provideStatefulPlayerWithFeatureIdentifier:
                 // both exist in 9.2.2 (audit A-2-1).
-                if NSClassFromString("NowPlaying_PlatformImpl.NowPlayingPlatformSwiftServiceImplementation") != nil {
+                if statefulPlayerCaptureAvailable() {
                     StatefulPlayerCaptureGroup().activate()
                 } else {
-                    writeDebugLog("[INIT] Skipped StatefulPlayerCaptureGroup (NowPlayingPlatformSwiftServiceImplementation missing)")
+                    writeDebugLog("[INIT] Skipped StatefulPlayerCaptureGroup (provideStatefulPlayerWithFeatureIdentifier: unavailable on this build)")
                 }
 
                 if NativeOfflineLyrics.shared.isActive,
@@ -475,6 +481,7 @@ struct EeveeSpotify: Tweak {
         
         if UserDefaults.lyricsSource.isReplacingLyrics {
             BaseLyricsGroup().activate()
+            activateNowPlayingScrollCaptureIfAvailable()
             LyricsErrorHandlingGroup().activate()
             
             if EeveeSpotify.hookTarget == .v90 {

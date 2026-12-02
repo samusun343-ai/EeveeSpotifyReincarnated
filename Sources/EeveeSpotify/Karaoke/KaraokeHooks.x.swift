@@ -53,11 +53,14 @@ private let karaokeObserver = EeveeKaraokeObserver()
 // SPTPlayerServiceImplementation itself might still have addPlayerObserver:
 // directly (the shape this hook was originally written against). On the
 // 9.1.78 IPA I inspected it doesn't — see KaraokeStateObservableProbeHook
-// below for what actually replaced it on this build — so on that build this
-// hook now just fails to attach (logged, harmless), the same outcome as
-// before this was diagnosed.
+// below for what actually replaced it on this build. It lives in its own
+// group so activateKaraokeHooks can activate it only where the method
+// actually exists, instead of failing to attach (and logging an Orion
+// error) on every launch of a build that no longer has it.
+struct KaraokeLegacyObserverGroup: HookGroup {}
+
 class KaraokePlayerServiceObserverHook: ClassHook<NSObject> {
-    typealias Group = KaraokeGroup
+    typealias Group = KaraokeLegacyObserverGroup
 
     // The two-name fallback (plain name stopped resolving as of 9.1.78; the
     // class is only registered under its mangled Swift name now) lives in
@@ -122,6 +125,11 @@ func activateKaraokeHooks() {
     let resolvedName = resolvedClass.map { NSStringFromClass($0) }
     writeDebugLog("[Karaoke] activate: class=\(resolvedName ?? "<missing>")")
     KaraokeGroup().activate()
+    if let resolvedClass,
+       class_getInstanceMethod(resolvedClass, NSSelectorFromString("addPlayerObserver:")) != nil {
+        KaraokeLegacyObserverGroup().activate()
+        writeDebugLog("[Karaoke] legacy addPlayerObserver fallback activated")
+    }
     writeDebugLog("[Karaoke] hook group activated")
 
     // -addPlayerObserver: exists on this class (Orion found it enough to

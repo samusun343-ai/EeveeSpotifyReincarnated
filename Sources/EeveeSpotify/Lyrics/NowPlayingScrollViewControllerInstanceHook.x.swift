@@ -95,6 +95,17 @@ class LegacyNowPlayingPlatformSwiftServiceImplementationHook: ClassHook<NSObject
 /// inside the lyrics gate on the 9.1.x path.
 struct StatefulPlayerCaptureGroup: HookGroup {}
 
+/// Whether the capture's hook point exists on this build. In 9.2.4 the
+/// provide method is gone entirely — the stateful player became a
+/// DEPRECATED lazy property provisioned through the DI graph, and no
+/// class in the app carries an ObjC-visible provide method anymore — so
+/// the group may only activate where the method actually exists (9.2.2
+/// and earlier), the same existence gating applied to the other groups.
+func statefulPlayerCaptureAvailable() -> Bool {
+    guard let cls = NSClassFromString("NowPlaying_PlatformImpl.NowPlayingPlatformSwiftServiceImplementation") else { return false }
+    return class_getInstanceMethod(cls, NSSelectorFromString("provideStatefulPlayerWithFeatureIdentifier:")) != nil
+}
+
 class NowPlayingPlatformSwiftServiceImplementationHook: ClassHook<NSObject> {
     typealias Group = StatefulPlayerCaptureGroup
     static let targetName = "NowPlaying_PlatformImpl.NowPlayingPlatformSwiftServiceImplementation"
@@ -109,8 +120,22 @@ class NowPlayingPlatformSwiftServiceImplementationHook: ClassHook<NSObject> {
     }
 }
 
+/// Own group so activation can be gated on the hook point's existence:
+/// in 9.2.4 the scroll service's provide method is gone (provisioning
+/// moved into the DI graph; the class carries only DI plumbing), and
+/// activating the hook there only logs an Orion method failure on every
+/// launch. On builds where the method exists (9.2.2 and earlier) the
+/// capture runs exactly as before.
+struct NowPlayingScrollCaptureGroup: HookGroup {}
+
+func activateNowPlayingScrollCaptureIfAvailable() {
+    guard let cls = NSClassFromString("NowPlaying_ScrollImpl.NowPlayingScrollPrivateServiceImplementation"),
+          class_getInstanceMethod(cls, NSSelectorFromString("provideScrollViewControllerWithDependencies:")) != nil else { return }
+    NowPlayingScrollCaptureGroup().activate()
+}
+
 class NowPlayingScrollPrivateServiceImplementationHook: ClassHook<NSObject> {
-    typealias Group = BaseLyricsGroup
+    typealias Group = NowPlayingScrollCaptureGroup
     static let targetName = "NowPlaying_ScrollImpl.NowPlayingScrollPrivateServiceImplementation"
     
     func provideScrollViewControllerWithDependencies(_ dependencies: NSObject) -> UIViewController {
