@@ -114,7 +114,6 @@ class HttpClientURLSessionHook: ClassHook<NSObject>, SpotifySessionDelegate {
                     orig.URLSession(session, task: task, didCompleteWithError: nil)
                 }) { return }
                 let originalLyrics = try? Lyrics(serializedBytes: buffer)
-                logLyricsResponseShape(buffer, context: url.path)
 
                 // The download path's async shape, for the same reason: the
                 // fetch can take seconds, and semaphore-waiting here would

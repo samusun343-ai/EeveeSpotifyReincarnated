@@ -138,7 +138,6 @@ class SPTDataLoaderServiceHook: ClassHook<NSObject>, SpotifySessionDelegate {
                     }
                 }) { return }
                 let originalLyrics = try? Lyrics(serializedBytes: buffer)
-                logLyricsResponseShape(buffer, context: url.path)
 
                 // Async, like the download path above, for the same reason:
                 // the fetch can take seconds, and semaphore-waiting here
