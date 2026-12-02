@@ -30,38 +30,85 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
     // elsewhere, still reached the tab).
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let glassHit = super.hitTest(point, with: event)
-        if let stock, glassHitIsCreateItem(glassHit),
-           let hit = GlassTabBar.stockItemHit(from: self, at: point, in: stock, event: event) {
-            // The touch now belongs to Spotify's flow; this bar's display
-            // gets no callback from it, so re-sync shortly after the menu
-            // has had time to open (or close) and the item's open state
-            // has settled — the display reads that state in sync.
-            for delay in [0.3, 0.8] {
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                    if let stock = self?.stock { GlassTabBar.sync(stock) }
+        guard let stock else { return glassHit }
+        let tapped = glassItemIndex(glassHit)
+        let tappedIsCreate = tapped.map { index in
+            index < sources.count && isCreateSource(sources[index])
+        } ?? false
+        if GlassTabBar.createMenuOpen(in: stock) {
+            if tappedIsCreate {
+                // Tapping create again closes the menu, through the same
+                // genuine handoff as opening it.
+                if let hit = GlassTabBar.stockItemHit(from: self, at: point, in: stock, event: event) {
+                    scheduleResync()
+                    return hit
+                }
+            } else if let index = tapped, index < sources.count {
+                // Stock behavior: tapping another tab while the menu is
+                // open navigates AND closes the menu. The glass delegate
+                // alone navigates but leaves the menu up (its dismissal
+                // hangs off the stock item path), so give this touch to
+                // the stock create item — closing the menu through
+                // Spotify's own handling — and perform the tapped item's
+                // action from here, as the delegate would have.
+                if let hit = GlassTabBar.createItemHit(in: stock, event: event) {
+                    let source = sources[index]
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                        guard let self, let stock = self.stock else { return }
+                        switch source {
+                        case .stock(let view):
+                            let stockViews = self.sources.compactMap { entry -> UIView? in
+                                if case .stock(let view) = entry { return view } else { return nil }
+                            }
+                            _ = GlassTabBar.selectStockTab(view, among: stockViews)
+                        case .custom(let tab):
+                            CustomTabs.open(tab)
+                        }
+                        GlassTabBar.sync(stock)
+                    }
+                    scheduleResync()
+                    return hit
                 }
             }
+            return glassHit
+        }
+        if tappedIsCreate,
+           let hit = GlassTabBar.stockItemHit(from: self, at: point, in: stock, event: event) {
+            scheduleResync()
             return hit
         }
         return glassHit
     }
 
-    // Whether the glass item the touch lands on is the create item:
-    // resolve the hit to the bar's own item button, take its position
-    // among the item buttons, and ask that position's source — the same
-    // identity the tap delegate dispatches on.
-    private func glassHitIsCreateItem(_ glassHit: UIView?) -> Bool {
-        guard let glassHit, glassHit !== self else { return false }
+    // The touch now belongs to Spotify's flow; this bar's display gets
+    // no callback from it, so re-sync shortly after the menu has had
+    // time to open (or close) and the item's open state has settled —
+    // the display reads that state in sync.
+    private func scheduleResync() {
+        for delay in [0.3, 0.8] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                if let stock = self?.stock { GlassTabBar.sync(stock) }
+            }
+        }
+    }
+
+    private func isCreateSource(_ source: GlassTabSource) -> Bool {
+        guard case .stock(let view) = source else { return false }
+        return GlassTabBar.isActionItem(view)
+    }
+
+    // The glass item the touch lands on: resolve the hit to the bar's
+    // own item button and take its position among the item buttons —
+    // the same identity the tap delegate dispatches on.
+    private func glassItemIndex(_ glassHit: UIView?) -> Int? {
+        guard let glassHit, glassHit !== self else { return nil }
         var button = glassHit
         while let parent = button.superview, parent !== self { button = parent }
-        guard button.superview === self else { return false }
+        guard button.superview === self else { return nil }
         let buttons = subviews
             .filter { NSStringFromClass(type(of: $0)).hasSuffix("UITabBarButton") }
             .sorted { $0.frame.minX < $1.frame.minX }
-        guard let index = buttons.firstIndex(where: { $0 === button }),
-              index < sources.count,
-              case .stock(let view) = sources[index] else { return false }
-        return GlassTabBar.isActionItem(view)
+        return buttons.firstIndex(where: { $0 === button })
     }
 
     func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
@@ -231,11 +278,21 @@ enum GlassTabBar {
                     item.selectedImage = tab.image
                 }
             case .stock(let source):
-                let stockTitle = title(source)
-                let normal = glyph(of: source, title: stockTitle, active: false, isActive: active)
-                let filled = glyph(of: source, title: stockTitle, active: true, isActive: active)
-                if let image = normal ?? filled, item.image !== image { item.image = image }
-                if let image = filled ?? normal, item.selectedImage !== image { item.selectedImage = image }
+                if isActionItem(source), createItemIsOpen(source), let close = createCloseGlyph {
+                    // While the create menu is open the stock button
+                    // becomes a close (✕) button; mirror that state here
+                    // instead of leaving the + selected. (The stock morph
+                    // animation itself is Spotify's; this is its settled
+                    // open state, in this bar's glyph style.)
+                    if item.image !== close { item.image = close }
+                    if item.selectedImage !== close { item.selectedImage = close }
+                } else {
+                    let stockTitle = title(source)
+                    let normal = glyph(of: source, title: stockTitle, active: false, isActive: active)
+                    let filled = glyph(of: source, title: stockTitle, active: true, isActive: active)
+                    if let image = normal ?? filled, item.image !== image { item.image = image }
+                    if let image = filled ?? normal, item.selectedImage !== image { item.selectedImage = image }
+                }
             }
             missing = missing || item.image == nil
         }
@@ -377,6 +434,10 @@ enum GlassTabBar {
         }
         return nil
     }
+
+    private static let createCloseGlyph = UIImage(
+        systemName: "xmark",
+        withConfiguration: UIImage.SymbolConfiguration(pointSize: 19, weight: .bold))
 
     // Reads the create item view's isCurrentlyOpen ivar (a stored Bool
     // with no ObjC accessor) through the runtime's ivar table. Any
@@ -926,6 +987,25 @@ enum GlassTabBar {
         guard let item = tabs.first(where: { $0.frame.contains(rowPoint) }),
               isActionItem(item) else { return nil }
         return item.hitTest(row.convert(rowPoint, to: item), with: event)
+    }
+
+    // The stock create item itself, for touches that belong to it
+    // regardless of where they land (closing the menu from a tap on
+    // another item): the hit is taken at the item's center.
+    static func createItemHit(in stock: UIView, event: UIEvent?) -> UIView? {
+        guard let row = tabRow(in: stock) else { return nil }
+        let tabs = row.arrangedSubviews.filter { !$0.isHidden && $0.bounds.width >= 20 }
+        guard let item = tabs.first(where: { isActionItem($0) }) else { return nil }
+        return item.hitTest(CGPoint(x: item.bounds.midX, y: item.bounds.midY), with: event)
+    }
+
+    // Whether the create menu is currently open, read from the stock
+    // create item's own open state (see createItemIsOpen).
+    static func createMenuOpen(in stock: UIView) -> Bool {
+        guard let row = tabRow(in: stock) else { return false }
+        let tabs = row.arrangedSubviews.filter { !$0.isHidden && $0.bounds.width >= 20 }
+        guard let item = tabs.first(where: { isActionItem($0) }) else { return false }
+        return createItemIsOpen(item)
     }
 
     private static func firstRow(in view: UIView) -> UIStackView? {
