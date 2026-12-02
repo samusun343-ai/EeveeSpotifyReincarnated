@@ -823,15 +823,9 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
     // Translation: the whole response is filled or nothing is —
     // alternatives map onto the body positionally, so the donor's
     // body must first prove out as the base's lines in the same
-    // order. The proof is LyricsGenuineAlignment's window: the
-    // donor's lines contain the base's as one contiguous run, with
-    // any extra donor lines (its credit lines) confined to the
-    // edges, and the alternative's lines for that run — the
-    // alternative maps onto the donor's own body positionally —
-    // are what transplants. When several windows match (a passage
-    // repeated verbatim), the fill proceeds only if every window
-    // selects the same alternative lines; a genuine ambiguity
-    // fills nothing.
+    // order. LyricsCompletion.translationFill makes the choice
+    // (the window proof, and the ambiguity rule for passages
+    // repeated verbatim).
     if let translationLanguage, !translationLanguage.isEmpty,
        !lyrics.data.alternatives.contains(where: {
            $0.language == translationLanguage && !$0.lines.isEmpty
@@ -840,14 +834,11 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
            $0.language == translationLanguage && !$0.lines.isEmpty
        }),
        alternative.lines.count == donorData.lines.count {
-        let windows = LyricsGenuineAlignment.translationWindows(
+        if let filledLines = LyricsCompletion.translationFill(
             base: baseLines,
-            donor: donorLines
-        )
-        let candidates = windows.map { Array(alternative.lines[$0]) }
-
-        if let filledLines = candidates.first,
-           candidates.allSatisfy({ $0 == filledLines }) {
+            donor: donorLines,
+            alternativeLines: alternative.lines
+        ) {
             var filled = alternative
             filled.lines = filledLines
 
@@ -884,24 +875,32 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
     // the setting says (it keys off syncType), so with karaoke off
     // the base keeps its line timing and is never upgraded to
     // syllableSynced.
-    if UserDefaults.karaokeOptions.enabled, lyrics.data.syncType != .unsynced {
+    if LyricsCompletion.syllableFillRuns(
+        karaokeEnabled: UserDefaults.karaokeOptions.enabled,
+        baseIsUnsynced: lyrics.data.syncType == .unsynced
+    ) {
         var filledAny = false
 
-        for pairing in LyricsGenuineAlignment.syllablePairings(
+        let fills = LyricsCompletion.syllableFills(
             base: baseLines,
-            donor: donorLines
-        ) {
-            let donorSyllables = donorData.lines[pairing.donorIndex].syllables
+            donor: donorLines,
+            donorSpans: donorData.lines.map { line in
+                line.syllables.map { (startMs: $0.startTimeMs, endMs: $0.endTimeMs) }
+            }
+        )
 
-            guard !donorSyllables.isEmpty,
-                  lyrics.data.lines[pairing.baseIndex].syllables.isEmpty else {
+        for fill in fills {
+            guard lyrics.data.lines[fill.baseIndex].syllables.isEmpty else {
                 continue
             }
 
-            lyrics.data.lines[pairing.baseIndex].syllables = donorSyllables.map { syllable in
+            lyrics.data.lines[fill.baseIndex].syllables = zip(
+                donorData.lines[fill.donorIndex].syllables,
+                fill.spans
+            ).map { syllable, span in
                 var syllable = syllable
-                syllable.startTimeMs += Int64(pairing.shiftMs)
-                syllable.endTimeMs += Int64(pairing.shiftMs)
+                syllable.startTimeMs = span.startMs
+                syllable.endTimeMs = span.endMs
                 return syllable
             }
             filledAny = true
