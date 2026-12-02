@@ -13,13 +13,25 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
 
     // The create item is an action, not a page, and this bar cannot drive
     // it: its state manager is reachable only through Spotify's own Swift
-    // dispatch (see CreateMenuStateManagerHook). Where the stock item
+    // dispatch (see CreateMenuStateManagerHook). Where the GLASS item
     // under the touch is the create item, hand the touch itself to the
     // stock item's subtree and let Spotify's own tap handling run — the
     // real touch through UIKit's delivery, not a replayed one. All other
     // touches keep the normal glass handling.
+    //
+    // The gate has to be the glass item, not the stock item under the
+    // point: the two bars divide the same width by different counts
+    // (custom tabs join the glass side), so a point inside the stock
+    // create item's frame is routinely on a different glass item — a
+    // custom tab placed after the create item lies entirely inside the
+    // stock create frame, and deciding from the stock layout alone made
+    // every tap on it open the create menu instead (device report
+    // 2026-12-02; only the long-press slide, whose touch starts
+    // elsewhere, still reached the tab).
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        if let stock, let hit = GlassTabBar.stockItemHit(from: self, at: point, in: stock, event: event) {
+        let glassHit = super.hitTest(point, with: event)
+        if let stock, glassHitIsCreateItem(glassHit),
+           let hit = GlassTabBar.stockItemHit(from: self, at: point, in: stock, event: event) {
             // The touch now belongs to Spotify's flow; this bar's display
             // gets no callback from it, so re-sync shortly after the menu
             // has had time to open (or close) and the item's open state
@@ -31,7 +43,25 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
             }
             return hit
         }
-        return super.hitTest(point, with: event)
+        return glassHit
+    }
+
+    // Whether the glass item the touch lands on is the create item:
+    // resolve the hit to the bar's own item button, take its position
+    // among the item buttons, and ask that position's source — the same
+    // identity the tap delegate dispatches on.
+    private func glassHitIsCreateItem(_ glassHit: UIView?) -> Bool {
+        guard let glassHit, glassHit !== self else { return false }
+        var button = glassHit
+        while let parent = button.superview, parent !== self { button = parent }
+        guard button.superview === self else { return false }
+        let buttons = subviews
+            .filter { NSStringFromClass(type(of: $0)).hasSuffix("UITabBarButton") }
+            .sorted { $0.frame.minX < $1.frame.minX }
+        guard let index = buttons.firstIndex(where: { $0 === button }),
+              index < sources.count,
+              case .stock(let view) = sources[index] else { return false }
+        return GlassTabBar.isActionItem(view)
     }
 
     func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
@@ -676,7 +706,7 @@ enum GlassTabBar {
     // Page tabs use the tab bar's element view instead; the create item's
     // view is a passive display view whose open state the menu's state
     // manager drives, with no page behind it.
-    private static func isActionItem(_ view: UIView) -> Bool {
+    static func isActionItem(_ view: UIView) -> Bool {
         let hasCreateItemView = view.eeveeFirst(UIView.self) {
             NSStringFromClass(type(of: $0)).hasSuffix("CreateMenuTabBarItemView")
         } != nil
