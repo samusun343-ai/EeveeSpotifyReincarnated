@@ -122,26 +122,27 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
     // back to the bar's equal division of its own width — the layout
     // UITabBar's fill positioning produces — rather than giving up.
     private func glassItemIndex(_ glassHit: UIView?, at point: CGPoint) -> Int? {
-        var buttons: [UIView] = []
-        var queue = subviews
-        while !queue.isEmpty {
-            let next = queue.removeFirst()
-            if NSStringFromClass(type(of: next)).hasSuffix("UITabBarButton") { buttons.append(next) }
-            queue += next.subviews
-        }
-        if let glassHit, glassHit !== self, !buttons.isEmpty {
-            var node: UIView? = glassHit
-            while let current = node, current !== self {
-                if buttons.contains(where: { $0 === current }) {
-                    let ordered = buttons.sorted {
-                        $0.convert($0.bounds, to: self).minX < $1.convert($1.bounds, to: self).minX
+        // Identity first: walk the hit view's ancestors to whichever
+        // item's own view contains it. Each UITabBarItem vends its
+        // button view, so this does not depend on the button's class
+        // name — which is not UITabBarButton anywhere in this bar on
+        // this iOS (device log 2026-12-02: zero in the whole subtree),
+        // the miss that silently disabled the handoff two builds ago.
+        if let glassHit, glassHit !== self, let items, !items.isEmpty {
+            let itemViews = items.map { $0.value(forKey: "view") as? UIView }
+            if itemViews.contains(where: { $0 != nil }) {
+                var node: UIView? = glassHit
+                while let current = node, current !== self {
+                    if let index = itemViews.firstIndex(where: { $0 === current }) {
+                        return index
                     }
-                    return ordered.firstIndex(where: { $0 === current })
+                    node = current.superview
                 }
-                node = current.superview
+                return nil
             }
-            return nil
         }
+        // Fallback: the bar's equal division of its own width — the
+        // layout UITabBar's fill positioning produces.
         guard bounds.width > 0, !sources.isEmpty else { return nil }
         let count = CGFloat(sources.count)
         let index = Int(point.x / (bounds.width / count))
