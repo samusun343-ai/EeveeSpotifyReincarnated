@@ -1018,6 +1018,7 @@ struct CustomTabsGroup: HookGroup {}
 enum CustomTabs {
     static weak var dispatcher: NSObject?
     fileprivate(set) static var available = false
+    fileprivate(set) static var captureArmed = false
     private(set) static var selectedKey: String?
     private static weak var page: UIViewController?
     private static var watch: Timer?
@@ -1188,16 +1189,28 @@ class LinkDispatcherHook: ClassHook<NSObject> {
     typealias Group = CustomTabsGroup
     static let targetName = "SPTLinkDispatcherImplementation"
 
+    // Primary capture: the dispatcher is a single app-lifetime service,
+    // so take the instance as it is constructed. The group's activation
+    // is armed synchronously in the tweak's init (see Tweak.x.swift),
+    // before Spotify builds its services, so this cannot miss. The
+    // initializer's shape is the same on 9.2.2 and 9.2.4 (verified in
+    // both binaries). The lifecycle/navigation captures below stay as
+    // backstops for a build that constructs it some other way.
+    func initWithLoginNotifier(_ loginNotifier: AnyObject?, logoutNotifier: AnyObject?, alertQueue: AnyObject?, URISubtypeRegistry: AnyObject?, externalLinkHandler: AnyObject?, thirdPartyAuthLoginPromptEnabled: Bool) -> Target {
+        let instance = orig.initWithLoginNotifier(loginNotifier, logoutNotifier: logoutNotifier, alertQueue: alertQueue, URISubtypeRegistry: URISubtypeRegistry, externalLinkHandler: externalLinkHandler, thirdPartyAuthLoginPromptEnabled: thirdPartyAuthLoginPromptEnabled)
+        CustomTabs.capture(instance, "init")
+        return instance
+    }
+
     func setMainUILoaded(_ loaded: Bool) {
         orig.setMainUILoaded(loaded)
         CustomTabs.capture(target, "setMainUILoaded")
     }
 
-    func navigateToURI(_ uri: NSURL, options: Int64, interactionID: AnyObject?) {
-        CustomTabs.capture(target, "navigation")
-        orig.navigateToURI(uri, options: options, interactionID: interactionID)
-    }
-
+    // Only the reason/completionHandler/resultHandler variant exists on
+    // the dispatcher (9.2.2 and 9.2.4 alike); the options:interactionID:
+    // variant this hook used to declare is not one of its methods and
+    // only produced a hook failure at every activation.
     func navigateToURI(_ uri: NSURL, options: Int64, reason: AnyObject?, completionHandler: AnyObject?, resultHandler: AnyObject?) {
         CustomTabs.capture(target, "navigation")
         orig.navigateToURI(uri, options: options, reason: reason, completionHandler: completionHandler, resultHandler: resultHandler)
@@ -1205,17 +1218,34 @@ class LinkDispatcherHook: ClassHook<NSObject> {
 }
 
 func activateGlassCustomTabs() {
-    guard !CustomTabs.available else { return }
     let glass = LiquidGlass.launchOptions
-    let count = UserDefaults.tabBarOptions.customTabs.count
-    guard glass.enabled, glass.tabBar, count > 0 else { return }
+    guard glass.enabled, glass.tabBar else { return }
     guard #available(iOS 26.0, *) else { return }
-    let start = CFAbsoluteTimeGetCurrent()
-    let found = NSClassFromString(LinkDispatcherHook.targetName) != nil
-    if found {
-        CustomTabsGroup().activate()
-        CustomTabs.available = true
+    // Arm the dispatcher capture on the first call that finds the class,
+    // independently of the configured-tab count: the capture hooks have
+    // to be in place before Spotify constructs the dispatcher and loads
+    // its UI, and the options read on the earliest (tweak-init) call has
+    // been observed to see an empty tab list that a later call reads
+    // correctly — gating the arming on the count let that first call
+    // pass without arming, after which the one-shot lifecycle capture
+    // (setMainUILoaded) had already fired and every custom tab stayed
+    // dead until an unrelated navigation happened to capture the
+    // dispatcher. Arming only installs the hooks; capturing stores a
+    // weak reference and nothing else.
+    if !CustomTabs.captureArmed {
+        let start = CFAbsoluteTimeGetCurrent()
+        if NSClassFromString(LinkDispatcherHook.targetName) != nil {
+            CustomTabsGroup().activate()
+            CustomTabs.captureArmed = true
+            eeveeLog("[EeveeSpotify][CustomTabs] link dispatcher capture armed (%.2f ms)",
+                     (CFAbsoluteTimeGetCurrent() - start) * 1000)
+        } else {
+            eeveeLog("[EeveeSpotify][CustomTabs] link dispatcher class MISSING, custom tabs hidden")
+        }
     }
-    eeveeLog("[EeveeSpotify][CustomTabs] %d tabs, link dispatcher %@ (%.2f ms)", count, found ? "hooked" : "MISSING, custom tabs hidden",
-             (CFAbsoluteTimeGetCurrent() - start) * 1000)
+    guard !CustomTabs.available, CustomTabs.captureArmed else { return }
+    let count = UserDefaults.tabBarOptions.customTabs.count
+    guard count > 0 else { return }
+    CustomTabs.available = true
+    eeveeLog("[EeveeSpotify][CustomTabs] %d tabs", count)
 }
