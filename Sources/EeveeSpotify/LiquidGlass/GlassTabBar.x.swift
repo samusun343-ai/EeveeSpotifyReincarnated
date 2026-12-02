@@ -278,14 +278,17 @@ enum GlassTabBar {
                     item.selectedImage = tab.image
                 }
             case .stock(let source):
-                if isActionItem(source), createItemIsOpen(source), let close = createCloseGlyph {
+                if isActionItem(source), createItemIsOpen(source),
+                   let open = createOpenImage(source) ?? createCloseGlyph {
                     // While the create menu is open the stock button
-                    // becomes a close (✕) button; mirror that state here
-                    // instead of leaving the + selected. (The stock morph
-                    // animation itself is Spotify's; this is its settled
-                    // open state, in this bar's glyph style.)
-                    if item.image !== close { item.image = close }
-                    if item.selectedImage !== close { item.selectedImage = close }
+                    // becomes a close (✕) button; show that state here
+                    // instead of leaving the + selected — Spotify's own
+                    // current rendering of the item where it can be
+                    // captured (see createOpenImage), a plain ✕ glyph in
+                    // this bar's style as fallback. (The stock morph
+                    // animation itself is Spotify's and is not replayed.)
+                    if item.image !== open { item.image = open }
+                    if item.selectedImage !== open { item.selectedImage = open }
                 } else {
                     let stockTitle = title(source)
                     let normal = glyph(of: source, title: stockTitle, active: false, isActive: active)
@@ -438,6 +441,31 @@ enum GlassTabBar {
     private static let createCloseGlyph = UIImage(
         systemName: "xmark",
         withConfiguration: UIImage.SymbolConfiguration(pointSize: 19, weight: .bold))
+
+    // The stock create item's appearance while its menu is open —
+    // Spotify's own ✕ in its disc — rendered from the item's create
+    // view as it currently stands, cropped to the square around the
+    // icon that carries the disc, at tab-item size, in full color.
+    // Nil when the pieces cannot be found or the render is empty, in
+    // which case the caller falls back to a plain ✕ glyph.
+    private static func createOpenImage(_ itemView: UIView) -> UIImage? {
+        let createView = itemView.eeveeFirst(UIView.self) {
+            NSStringFromClass(type(of: $0)).hasSuffix("CreateMenuTabBarItemView")
+        }
+        guard let createView, let icon = iconView(in: itemView) else { return nil }
+        let center = icon.convert(CGPoint(x: icon.bounds.midX, y: icon.bounds.midY), to: createView)
+        let side = max(icon.bounds.height * 2.2, 30)
+        let crop = CGRect(x: center.x - side / 2, y: center.y - side / 2, width: side, height: side)
+        let target: CGFloat = 30
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: target, height: target))
+        let image = renderer.image { context in
+            let cg = context.cgContext
+            cg.scaleBy(x: target / side, y: target / side)
+            cg.translateBy(x: -crop.minX, y: -crop.minY)
+            createView.layer.render(in: cg)
+        }
+        return image.withRenderingMode(.alwaysOriginal)
+    }
 
     // Reads the create item view's isCurrentlyOpen ivar (a stored Bool
     // with no ObjC accessor) through the runtime's ivar table. Any
