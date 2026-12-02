@@ -261,6 +261,7 @@ struct EeveeSpotify: Tweak {
         activateSpeedPitch()
         activateHomeDeclutter()
         activateGlassCustomTabs()
+        ServiceResolutionProbe.schedule()
         activateHomeGradient()
         activateArtistHides()
         activatePlaylistHides()
