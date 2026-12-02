@@ -1018,7 +1018,7 @@ struct CustomTabsGroup: HookGroup {}
 enum CustomTabs {
     static weak var dispatcher: NSObject?
     fileprivate(set) static var available = false
-    fileprivate(set) static var captureArmed = false
+    fileprivate(set) static var didLogFirstActivationCheck = false
     private(set) static var selectedKey: String?
     private static weak var page: UIViewController?
     private static var watch: Timer?
@@ -1190,12 +1190,16 @@ class LinkDispatcherHook: ClassHook<NSObject> {
     static let targetName = "SPTLinkDispatcherImplementation"
 
     // Primary capture: the dispatcher is a single app-lifetime service,
-    // so take the instance as it is constructed. The group's activation
-    // is armed synchronously in the tweak's init (see Tweak.x.swift),
-    // before Spotify builds its services, so this cannot miss. The
-    // initializer's shape is the same on 9.2.2 and 9.2.4 (verified in
-    // both binaries). The lifecycle/navigation captures below stay as
-    // backstops for a build that constructs it some other way.
+    // so take the instance as it is constructed. With custom tabs
+    // configured, the group is armed from the tweak's init, before
+    // Spotify builds its services, and this capture lands at
+    // construction; the previous design's earliest capture was
+    // setMainUILoaded, a one-shot that had already fired whenever the
+    // arming landed late (device log 2026-12-02: armed at the tab bar's
+    // first layout, custom tabs dead until an unrelated navigation).
+    // The initializer's shape is the same on 9.2.2 and 9.2.4 (verified
+    // in both binaries). The lifecycle/navigation captures below stay
+    // as backstops for armings that land after construction.
     func initWithLoginNotifier(_ loginNotifier: AnyObject?, logoutNotifier: AnyObject?, alertQueue: AnyObject?, URISubtypeRegistry: AnyObject?, externalLinkHandler: AnyObject?, thirdPartyAuthLoginPromptEnabled: Bool) -> Target {
         let instance = orig.initWithLoginNotifier(loginNotifier, logoutNotifier: logoutNotifier, alertQueue: alertQueue, URISubtypeRegistry: URISubtypeRegistry, externalLinkHandler: externalLinkHandler, thirdPartyAuthLoginPromptEnabled: thirdPartyAuthLoginPromptEnabled)
         CustomTabs.capture(instance, "init")
@@ -1218,34 +1222,29 @@ class LinkDispatcherHook: ClassHook<NSObject> {
 }
 
 func activateGlassCustomTabs() {
+    guard !CustomTabs.available else { return }
     let glass = LiquidGlass.launchOptions
-    guard glass.enabled, glass.tabBar else { return }
-    guard #available(iOS 26.0, *) else { return }
-    // Arm the dispatcher capture on the first call that finds the class,
-    // independently of the configured-tab count: the capture hooks have
-    // to be in place before Spotify constructs the dispatcher and loads
-    // its UI, and the options read on the earliest (tweak-init) call has
-    // been observed to see an empty tab list that a later call reads
-    // correctly — gating the arming on the count let that first call
-    // pass without arming, after which the one-shot lifecycle capture
-    // (setMainUILoaded) had already fired and every custom tab stayed
-    // dead until an unrelated navigation happened to capture the
-    // dispatcher. Arming only installs the hooks; capturing stores a
-    // weak reference and nothing else.
-    if !CustomTabs.captureArmed {
-        let start = CFAbsoluteTimeGetCurrent()
-        if NSClassFromString(LinkDispatcherHook.targetName) != nil {
-            CustomTabsGroup().activate()
-            CustomTabs.captureArmed = true
-            eeveeLog("[EeveeSpotify][CustomTabs] link dispatcher capture armed (%.2f ms)",
-                     (CFAbsoluteTimeGetCurrent() - start) * 1000)
-        } else {
-            eeveeLog("[EeveeSpotify][CustomTabs] link dispatcher class MISSING, custom tabs hidden")
-        }
-    }
-    guard !CustomTabs.available, CustomTabs.captureArmed else { return }
     let count = UserDefaults.tabBarOptions.customTabs.count
-    guard count > 0 else { return }
-    CustomTabs.available = true
-    eeveeLog("[EeveeSpotify][CustomTabs] %d tabs", count)
+    // One-time breadcrumb: a device log (2026-12-02) showed this call
+    // arming only at the tab bar's first layout (~28 s after the
+    // tweak-init call), by which time the one-shot setMainUILoaded
+    // capture had already fired and every custom tab stayed dead until
+    // an unrelated navigation captured the dispatcher. Which guard the
+    // init call stopped at was not recorded; this line records the
+    // first call's inputs so the next log settles it.
+    if !CustomTabs.didLogFirstActivationCheck {
+        CustomTabs.didLogFirstActivationCheck = true
+        eeveeLog("[EeveeSpotify][CustomTabs] first activation check: glass enabled=%d tabBar=%d tabs=%d",
+                 glass.enabled ? 1 : 0, glass.tabBar ? 1 : 0, count)
+    }
+    guard glass.enabled, glass.tabBar, count > 0 else { return }
+    guard #available(iOS 26.0, *) else { return }
+    let start = CFAbsoluteTimeGetCurrent()
+    let found = NSClassFromString(LinkDispatcherHook.targetName) != nil
+    if found {
+        CustomTabsGroup().activate()
+        CustomTabs.available = true
+    }
+    eeveeLog("[EeveeSpotify][CustomTabs] %d tabs, link dispatcher %@ (%.2f ms)", count, found ? "hooked" : "MISSING, custom tabs hidden",
+             (CFAbsoluteTimeGetCurrent() - start) * 1000)
 }
