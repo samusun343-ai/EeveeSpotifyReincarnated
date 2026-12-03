@@ -3,9 +3,9 @@ import UIKit
 
 struct KaraokeFooterGroup: HookGroup {}
 
-extension Notification.Name {
-    static let eeveeKaraokeLyricsChanged = Notification.Name("EeveeKaraokeLyricsChanged")
-}
+// The eeveeKaraokeLyricsChanged notification's name is defined
+// with KaraokeLyricsStore (Models/KaraokeLyricsStore.swift),
+// whose sets post it.
 
 class KaraokeFooterUnitHook: ClassHook<UIViewController> {
     typealias Group = KaraokeFooterGroup

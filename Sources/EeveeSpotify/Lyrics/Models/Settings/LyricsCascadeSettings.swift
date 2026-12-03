@@ -122,6 +122,27 @@ struct LyricsCascadeSettings: Codable, Equatable {
         return settings
     }
 
+    /// Brings a stored arrangement in line with a newly selected
+    /// source, under the definition that the selected source is
+    /// the cascade's top source: the selected entry moves to the
+    /// top of the order and is switched on if it was off, and
+    /// every other entry keeps its place and state. Without this,
+    /// a stored arrangement outlives the selection it was made
+    /// under — a source the user just switched to could sit
+    /// disabled in the stored order and never be consulted at
+    /// all. Returns whether anything changed.
+    @discardableResult
+    mutating func reconcile(withSelectedSource selectedSource: LyricsSource) -> Bool {
+        guard let selected = LyricsCascadeSource.entry(for: selectedSource) else {
+            return false
+        }
+        let before = (order, disabledSources)
+        order.removeAll { $0 == selected }
+        order.insert(selected, at: 0)
+        disabledSources.remove(selected)
+        return (order, disabledSources) != before
+    }
+
     /// Moves the sources at `offsets` to `destination`, with the
     /// settings list's drag semantics (the same index arithmetic
     /// as SwiftUI's `move(fromOffsets:toOffset:)`), over the

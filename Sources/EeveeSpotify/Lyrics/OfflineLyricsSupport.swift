@@ -68,6 +68,52 @@ func savedDisplayLyrics(_ saved: Lyrics) -> Lyrics? {
     return lyrics
 }
 
+/// The user's timing correction, applied to an answer that did
+/// not pass through the selected fetch's DTO tail — a stored
+/// answer being served, a download's answer, the native offline
+/// projection. Stored answers are saved UNSHIFTED (the playback
+/// save keeps the provider's own DTO; only the served copy is
+/// shifted), so their serves shift here, at the same semantic
+/// points the fetch path shifts its own serve: the correction
+/// belongs to the recording, not to the path the answer took.
+/// The shift mirrors LyricsDto.applyingTimingOffset at the
+/// message level: each timed line moves by the correction
+/// (clamped at zero), its syllables by the amount the line
+/// itself moved, preview lines with their lines. An unsynced
+/// answer has no line times to move and is returned as-is. The
+/// custom lyrics view is never fed from these serves (it reads
+/// the correction on the playback-position side), so nothing is
+/// shifted twice.
+func lyricsWithUserTimingOffset(_ lyrics: Lyrics, trackId: String) -> Lyrics {
+    let offsets = UserDefaults.lyricsTimingOffsets
+    let offsetMs = offsets.effectiveMs(
+        forTrackId: trackId, isrc: offsets.isrc(forTrackId: trackId)
+    )
+    guard offsetMs != 0, lyrics.data.syncType != .unsynced else { return lyrics }
+
+    var shifted = lyrics
+    for index in shifted.data.lines.indices {
+        let original = Int(shifted.data.lines[index].offsetMs)
+        let moved = max(0, original + offsetMs)
+        let delta = moved - original
+        shifted.data.lines[index].offsetMs = Int32(moved)
+        if delta != 0 {
+            for syllableIndex in shifted.data.lines[index].syllables.indices {
+                let syllable = shifted.data.lines[index].syllables[syllableIndex]
+                shifted.data.lines[index].syllables[syllableIndex].startTimeMs =
+                    max(0, syllable.startTimeMs + Int64(delta))
+                shifted.data.lines[index].syllables[syllableIndex].endTimeMs =
+                    max(0, syllable.endTimeMs + Int64(delta))
+            }
+        }
+    }
+    for index in shifted.data.previewLines.indices {
+        let original = Int(shifted.data.previewLines[index].offsetMs)
+        shifted.data.previewLines[index].offsetMs = Int32(max(0, original + offsetMs))
+    }
+    return shifted
+}
+
 /// Names a provider's error in a saved file, for the fallback reason upstream's header shows.
 private extension LyricsError {
     static let saved: [LyricsError] = [.noCurrentTrack, .trackMismatch, .decodingError, .noSuchSong,
@@ -168,6 +214,10 @@ private func savedSelectedProviderLyrics(trackId: String, originalLyrics: Lyrics
           let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: false),
           var lyrics = savedDisplayLyrics(entry) else { return nil }
     let buttonLyrics = entry.karaoke.flatMap { try? JSONDecoder().decode(KaraokeLyricsDto.self, from: $0) }
+    // The stored answer was saved unshifted; the user's timing
+    // correction applies to this serve as it does to an online
+    // one (lyricsWithUserTimingOffset).
+    lyrics = lyricsWithUserTimingOffset(lyrics, trackId: trackId)
     applyLyricsColors(&lyrics, originalLyrics: originalLyrics)
     guard let data = try? lyrics.serializedData() else { return nil }
     // What the provider's fetch does: this request marks the playing song, and the button
@@ -189,6 +239,10 @@ func cachedOfflineLyrics(trackId: String, offline: Bool = false) -> Lyrics? {
 private func cachedOfflineEntry(trackId: String, offline: Bool) -> (entry: OfflineLyricsStore.Entry, lyrics: Lyrics)? {
     guard let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: offline),
           var lyrics = savedDisplayLyrics(entry) else { return nil }
+    // The stored answer was saved unshifted; the user's timing
+    // correction applies to the serves built on this entry (the
+    // failed-request stand-in, the offline plugin's downloads).
+    lyrics = lyricsWithUserTimingOffset(lyrics, trackId: trackId)
     lyrics.colors = offlineLyricsColors()
     return (entry, lyrics)
 }
@@ -394,6 +448,16 @@ func downloadProviderLyrics(trackId: String, metadata: (title: String, artist: S
             throw primaryError
         }
     }
+    // A download teaches the timing offsets' alias map what this
+    // fetch resolved, exactly as a playback fetch does: without
+    // this, a track only ever downloaded never records its ISRC,
+    // and the shared timing correction for its recording is never
+    // found under its duplicate track IDs. recordIsrc ignores a
+    // nil or empty value, so an unresolved fetch records nothing.
+    var downloadTimingOffsets = UserDefaults.lyricsTimingOffsets
+    downloadTimingOffsets.recordIsrc(dto.resolvedIsrc, forTrackId: trackId)
+    UserDefaults.lyricsTimingOffsets = downloadTimingOffsets
+
     guard stillWanted() else { throw URLError(.cancelled) }
     // The fetch's word timing rides the DTO into the saved response
     // as syllables, the same pairing the playback fetch makes.
@@ -407,8 +471,11 @@ func downloadProviderLyrics(trackId: String, metadata: (title: String, artist: S
     // A Genius fallback stands in until the selected provider is asked again tomorrow.
     if fallbackReason != "none" { outcomes.retryLater(trackId, source: source.rawValue) }
     writeDebugLog("[Lyrics] download \(trackId): \(used.description), \(dto.lines.count) lines saved\(savedKaraoke == nil ? "" : " with the custom view's lyrics")")
-    // What Spotify's offline plugin gets, as the saved file shows it.
-    return savedDisplayLyrics(lyrics) ?? lyrics
+    // What Spotify's offline plugin gets, as the saved file shows
+    // it — with the user's timing correction applied to this
+    // serve (the file itself stays unshifted).
+    let display = savedDisplayLyrics(lyrics) ?? lyrics
+    return lyricsWithUserTimingOffset(display, trackId: trackId)
 }
 
 /// Saved lyrics for a lyrics request that failed in transport (offline).
@@ -479,7 +546,21 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
         // provider's answer replaces Spotify's, and Spotify's own
         // response only stands when the chain throws (the hooks
         // then deliver the genuine buffer).
-        if UserDefaults.lyricsCascadeSettings.enabled {
+        //
+        // The cascade is a way of replacing lyrics, so the source
+        // setting gates it like it gates every other replacement:
+        // with the source set to Spotify itself ("not replaced"),
+        // the user's explicit choice is that nothing replaces
+        // Spotify's lyrics — the chain below runs instead, whose
+        // saved-answer lookups decline for a non-replacing source
+        // and whose fetch throws invalidSource, so Spotify's own
+        // response stands, uncolored and unfilled. (The cascade
+        // used to run here regardless, serving provider lyrics —
+        // and recoloring Spotify's — under a setting that says
+        // the opposite, with the settings section hidden in that
+        // state so the user could not even see why.)
+        if UserDefaults.lyricsCascadeSettings.enabled,
+           UserDefaults.lyricsSource.isReplacingLyrics {
             return try cascadeServedLyricsData(path, genuine: originalLyrics, trackId: trackId)
         }
         // 1. The selected provider's saved lyrics, without asking it again.
@@ -555,8 +636,20 @@ private func cascadeSyllablesMissing(_ lyrics: Lyrics) -> Bool {
 /// layers (LyricsV3Wrapper).
 func cascadeSavedEntry(trackId: String, source: LyricsSource) -> OfflineLyricsStore.Entry? {
     guard UserDefaults.offlineLyricsEnabled else { return nil }
-    return OfflineLyricsStore.shared.entry(
-        trackId: trackId, source: source.rawValue, options: UserDefaults.lyricsOptions
+    let store = OfflineLyricsStore.shared
+    let options = UserDefaults.lyricsOptions
+    // A composite built on this provider's answer — the answer
+    // with its cascade fills already in — stands before the raw
+    // answer: it is strictly the same body, completed. Its
+    // provenance is checked, so a composite is only ever taken
+    // for the base it declares.
+    if let composite = store.entry(
+        trackId: trackId, source: OfflineLyricsStore.compositeSourceKey, options: options
+    ), composite.composite?.baseSource == source.rawValue {
+        return composite
+    }
+    return store.entry(
+        trackId: trackId, source: source.rawValue, options: options
     )
 }
 
@@ -686,8 +779,15 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
     // donors, and which elements they filled.
     var consultedDonors: [String] = []
     var filledElements: [String] = []
+    // The donors whose fills actually landed — the composite
+    // save's provenance (a consulted donor that filled nothing
+    // contributed nothing to record).
+    var contributingDonors: [LyricsCascadeSource] = []
 
-    func recordFill(_ filled: [String]) {
+    func recordFill(_ filled: [String], from entry: LyricsCascadeSource) {
+        if !filled.isEmpty, !contributingDonors.contains(entry) {
+            contributingDonors.append(entry)
+        }
         for element in filled where !filledElements.contains(element) {
             filledElements.append(element)
         }
@@ -700,20 +800,92 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
             case .official:
                 if let genuine, !genuine.data.lines.isEmpty {
                     consultedDonors.append("official(genuine)")
-                    recordFill(applyLyricsCompletion(&base, donor: genuine, translationLanguage: selectedLanguage))
+                    recordFill(applyLyricsCompletion(&base, donor: genuine, translationLanguage: selectedLanguage), from: entry)
                 }
             default:
                 guard let provider = entry.provider else { continue }
                 if let donor = savedAnswer(provider) {
                     consultedDonors.append("\(entry.rawValue)(saved)")
-                    recordFill(applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage))
+                    recordFill(applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage), from: entry)
                 }
                 if isMissing(), let donor = onlineAnswer(provider) {
                     consultedDonors.append("\(entry.rawValue)(online)")
-                    recordFill(applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage))
+                    recordFill(applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage), from: entry)
                 }
             }
         }
+    }
+
+    // The completed answer is saved back as a composite, so a
+    // later offline serve of this track shows what the online
+    // serve showed — the fills included — instead of falling
+    // back to the base's raw saved answer. The composite is
+    // filed under its own store key with its provenance recorded
+    // on the entry (OfflineLyricsStore.Entry.Composite): the
+    // base provider's credit stays in the data, because the body
+    // is the base's, and the entry declares which donors filled
+    // what — a composite is never passed off as one provider's
+    // own answer. Provider bases only: Spotify's own answer is
+    // not Eevee's to file (the store's lookups key saved answers
+    // by provider), and a selected-online base whose serve
+    // already carries a baked timing correction is skipped while
+    // that correction is non-zero — stored answers are unshifted,
+    // and a shifted copy must not become the file. The save uses
+    // the base BEFORE this serve's own timing shift below.
+    if !filledElements.isEmpty, let baseProvider = baseEntry.provider {
+        let offsets = UserDefaults.lyricsTimingOffsets
+        let baseCarriesBakedShift = baseOrigin == .selectedOnline
+            && offsets.effectiveMs(
+                forTrackId: trackId, isrc: offsets.isrc(forTrackId: trackId)
+            ) != 0
+        if !baseCarriesBakedShift, let data = try? base.serializedData() {
+            // A base that was itself a composite keeps its
+            // recorded provenance: the new entry's record is the
+            // union, so no donor's contribution is ever dropped
+            // from the account of what the data contains.
+            let priorProvenance = baseSavedEntry?.composite
+            let allDonors = (priorProvenance?.donorSources ?? [])
+                + contributingDonors.map(\.rawValue).filter {
+                    !(priorProvenance?.donorSources ?? []).contains($0)
+                }
+            let allFilled = (priorProvenance?.filledElements ?? [])
+                + filledElements.filter {
+                    !(priorProvenance?.filledElements ?? []).contains($0)
+                }
+            let provenance = OfflineLyricsStore.Entry.Composite(
+                baseSource: baseProvider.rawValue,
+                donorSources: allDonors,
+                filledElements: allFilled
+            )
+            if (try? OfflineLyricsStore.shared.save(
+                trackId: trackId,
+                source: OfflineLyricsStore.compositeSourceKey,
+                options: UserDefaults.lyricsOptions,
+                data: data,
+                karaoke: baseSavedEntry?.karaoke,
+                romanized: baseSavedEntry?.romanized ?? false,
+                fallbackReason: baseSavedEntry?.fallbackReason ?? "none",
+                composite: provenance
+            )) == true {
+                writeDebugLog(
+                    "[Lyrics][Cascade] v2 \(trackId): composite saved "
+                        + "(base=\(baseEntry.rawValue), "
+                        + "donors=[\(allDonors.joined(separator: ", "))], "
+                        + "filled=[\(allFilled.joined(separator: ", "))])"
+                )
+            }
+        }
+    }
+
+    // A provider base that did not pass through the selected
+    // fetch (a stored answer, a donor fetch's answer) carries no
+    // timing correction yet; the user's correction applies to
+    // this serve now — after the composite save, which files the
+    // answer as its sources produced it. The selected provider's
+    // online base already carries the correction from its fetch,
+    // and Spotify's own lyrics are never shifted.
+    if baseOrigin == .selectedSaved || baseOrigin == .otherSaved || baseOrigin == .otherOnline {
+        base = lyricsWithUserTimingOffset(base, trackId: trackId)
     }
 
     switch baseOrigin {

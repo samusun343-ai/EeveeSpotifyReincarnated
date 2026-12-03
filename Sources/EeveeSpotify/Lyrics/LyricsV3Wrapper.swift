@@ -620,10 +620,31 @@ private func v3DonorLyrics(_ path: String) -> [(label: String, fetch: () -> Lyri
 /// nothing answers, the flow throws and the hook serves the
 /// genuine buffer — Spotify's lyrics stand, uncompleted, rather
 /// than a wrong base being served.
+/// The shared entry point the hooks call: one computation per
+/// task (LyricsTaskState.forWrapperTask), so the genuine-base
+/// completion and its donor fetches — the selected provider's
+/// full fetch among them — never run twice for the same request
+/// when both delegates and the callbacks ask, as they do on the
+/// v2 route.
 func eeveeLyricsWrapperData(_ path: String, genuineData: Data, task: URLSessionTask) throws -> Data {
+    try LyricsTaskState.forWrapperTask(task).result {
+        try eeveeLyricsWrapperDataUnshared(path, genuineData: genuineData, task: task)
+    }
+}
+
+private func eeveeLyricsWrapperDataUnshared(_ path: String, genuineData: Data, task: URLSessionTask) throws -> Data {
     let cascadeSettings = UserDefaults.lyricsCascadeSettings
     let trackId = extractTrackId(from: path) ?? "unknown"
     let genuineHasLyrics = wrapperHasLyrics(genuineData)
+
+    // With the lyrics source set to Spotify itself ("not
+    // replaced"), nothing replaces or completes Spotify's answer
+    // on this route either — the same gate the v2 route's serve
+    // applies. The genuine wrapper stands exactly as sent.
+    guard UserDefaults.lyricsSource.isReplacingLyrics else {
+        writeDebugLog("[Lyrics][Cascade] v3 \(trackId): route=genuine (the source does not replace lyrics)")
+        return genuineData
+    }
 
     // The v1 flow's answer to this request, re-encoded as a
     // wrapper. The route taken is logged; the flow's own cascade

@@ -11,12 +11,19 @@ struct EeveeLyricsSettingsView: View {
         List {
             lyricsSourceSection()
 
-            if viewModel.lyricsSource != .notReplaced {
-                EeveeLyricsCascadeSettingsSection(
-                    settings: $cascadeSettings,
-                    selectedEntry: LyricsCascadeSource.entry(for: viewModel.lyricsSource)
-                )
+            // The cascade section stays visible with the source
+            // set to Spotify itself: the cascade is gated off in
+            // that state, but the user must be able to see the
+            // arrangement and change it — hiding it made a state
+            // the cascade itself caused (provider lyrics served
+            // under a "not replaced" selection) impossible to
+            // inspect or fix from the settings.
+            EeveeLyricsCascadeSettingsSection(
+                settings: $cascadeSettings,
+                selectedEntry: LyricsCascadeSource.entry(for: viewModel.lyricsSource)
+            )
 
+            if viewModel.lyricsSource != .notReplaced {
                 if viewModel.lyricsSource != .genius {
                     geniusFallbackSection()
                 }
@@ -47,6 +54,15 @@ struct EeveeLyricsSettingsView: View {
             // previous arrangement of sources; it must not be
             // served under the new one.
             discardPrefetchedLyrics()
+        }
+        .onChange(of: viewModel.lyricsSource) { _ in
+            // The arrangement on screen was loaded when the view
+            // opened: after a source change it is refreshed from
+            // the stored (and just reconciled) value, instead of
+            // the previous selection's derived default being the
+            // value a later edit here would save as the user's
+            // own arrangement.
+            cascadeSettings = UserDefaults.lyricsCascadeSettings
         }
         .onChange(of: timingOffsets) { UserDefaults.lyricsTimingOffsets = $0 }
         .onChange(of: spicyLyricsApiKey) { UserDefaults.spicyLyricsApiKey = $0 }

@@ -8,7 +8,32 @@ extension Notification.Name {
 final class OfflineLyricsStore {
     static let shared = OfflineLyricsStore(isUsable: isUsableSavedLyrics)
 
+    /// The store key a cascade composite is filed under. Provider
+    /// answers file under their LyricsSource raw value (0–8); a
+    /// composite — a base answer completed by other sources — is
+    /// no single provider's answer, so it files under a key of
+    /// its own and is found only through its recorded provenance.
+    static let compositeSourceKey = 90
+
     struct Entry: Codable {
+        /// A cascade composite's provenance: the entry's data is
+        /// one source's answer (the base) with elements filled in
+        /// from other sources (the donors). Recorded on the entry
+        /// itself so a composite is never mistaken for — or
+        /// credited as — a single provider's answer: the base's
+        /// own credit stays in the data (the body IS the base's),
+        /// and this record names who supplied the rest.
+        struct Composite: Codable {
+            /// LyricsSource raw value of the base's provider.
+            let baseSource: Int
+            /// LyricsCascadeSource raw values of the donors whose
+            /// fills are in the data, official included.
+            let donorSources: [String]
+            /// The elements the donors filled ("translation",
+            /// "syllables").
+            let filledElements: [String]
+        }
+
         let version: Int
         let options: LyricsOptions
         /// Spotify's lyrics message, the only part the native lyrics view and database get.
@@ -21,6 +46,11 @@ final class OfflineLyricsStore {
         /// was romanized, and why the selected provider fell back to Genius ("none": it did not).
         let romanized: Bool
         let fallbackReason: String
+        /// Set only on a composite entry (filed under
+        /// compositeSourceKey); nil on every provider's own
+        /// answer, including files written before composites
+        /// existed.
+        let composite: Composite?
     }
     struct Revision: Equatable {
         let epoch: UInt64
@@ -178,20 +208,37 @@ final class OfflineLyricsStore {
 
     @discardableResult
     func save(trackId: String, source: Int, options: LyricsOptions, data: Data, karaoke: Data? = nil,
-              romanized: Bool = false, fallbackReason: String = "none", revision: Revision? = nil) throws -> Bool {
+              romanized: Bool = false, fallbackReason: String = "none", revision: Revision? = nil,
+              composite: Entry.Composite? = nil) throws -> Bool {
         lock.lock(); defer { lock.unlock() }
         loadSuppressed()
         guard let url = url(trackId: trackId, source: source), !suppressed!.contains(trackId), !removedDownloads!.contains(trackId),
               revision == nil || currentRevision(trackId) == revision else { return false }
         try prepareDirectory()
         let entry = Entry(version: 1, options: options, data: data, karaoke: karaoke,
-                          romanized: romanized, fallbackReason: fallbackReason)
+                          romanized: romanized, fallbackReason: fallbackReason,
+                          composite: composite)
         let encoded = try JSONEncoder().encode(entry)
         try encoded.write(to: url, options: .atomic)
         pendingDeletion.remove(url.lastPathComponent)
         fileIndex?.put(url.lastPathComponent, id: trackId, bytes: encoded.count)
         optionIndex[url.lastPathComponent] = options
         missingFiles.remove(url.lastPathComponent)
+        // A fresh answer from a provider retires any composite
+        // built on that provider's older answer: the composite's
+        // body is the older answer, and serving it past the newer
+        // one would resurrect superseded lyrics. (A composite's
+        // own save is not a provider answer and retires nothing.)
+        if source != Self.compositeSourceKey,
+           let compositeURL = self.url(trackId: trackId, source: Self.compositeSourceKey),
+           let existing = readEntry(compositeURL),
+           existing.composite?.baseSource == source {
+            let name = compositeURL.lastPathComponent
+            try? FileManager.default.removeItem(at: compositeURL)
+            fileIndex?.remove(name)
+            optionIndex[name] = nil
+            missingFiles.insert(name)
+        }
         changed([trackId])
         return true
     }

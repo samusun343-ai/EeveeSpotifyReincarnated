@@ -346,6 +346,39 @@ check(
     "effective default walk: donors are the sources below the base only"
 )
 
+// MARK: - Settings: reconciliation with a changed selection
+
+// A stored arrangement was made under a previous selection:
+// when the selection changes, the stored order follows it —
+// the new selection goes to the top and is switched on, and
+// every other entry keeps its place and state.
+var storedArrangement = LyricsCascadeSettings()
+storedArrangement.order = [.official, .genius, .lrclib, .spicylyrics, .lrcRed, .liriQo, .petit]
+storedArrangement.disabledSources = [.lrcRed]
+check(
+    storedArrangement.reconcile(withSelectedSource: .lrcRed),
+    "reconcile reports a change when the selection sat low and disabled"
+)
+check(
+    storedArrangement.normalizedOrder.first == .lrcRed
+        && !storedArrangement.disabledSources.contains(.lrcRed),
+    "reconcile puts the new selection on top and enables it"
+)
+check(
+    storedArrangement.normalizedOrder.dropFirst().first == .official
+        && storedArrangement.normalizedOrder.last == .petit,
+    "reconcile keeps the other entries' relative order"
+)
+var alreadyAligned = LyricsCascadeSettings.defaultArrangement(selectedSource: .liriQo)
+check(
+    !alreadyAligned.reconcile(withSelectedSource: .liriQo),
+    "reconcile reports no change when the selection already tops the order"
+)
+check(
+    !storedArrangement.reconcile(withSelectedSource: .notReplaced),
+    "reconcile does nothing for a non-replacing selection"
+)
+
 if failures > 0 {
     print("\(failures) check(s) failed")
     exit(1)

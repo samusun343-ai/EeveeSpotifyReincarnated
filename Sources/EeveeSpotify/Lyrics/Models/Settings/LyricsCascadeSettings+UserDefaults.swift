@@ -22,4 +22,20 @@ extension UserDefaults {
             }
         }
     }
+
+    /// Reconciles a STORED arrangement with the currently
+    /// selected source after the selection changes (see
+    /// `LyricsCascadeSettings.reconcile`). An arrangement that
+    /// was never stored needs nothing: the getter derives the
+    /// default from the current selection on every read.
+    static func reconcileStoredLyricsCascadeArrangement() {
+        guard let data = container.data(forKey: lyricsCascadeSettingsKey),
+              var stored = try? JSONDecoder().decode(LyricsCascadeSettings.self, from: data)
+        else { return }
+
+        if stored.reconcile(withSelectedSource: lyricsSource) {
+            lyricsCascadeSettings = stored
+            writeDebugLog("[Lyrics] cascade arrangement followed the source change: the selected source is at the top and enabled")
+        }
+    }
 }

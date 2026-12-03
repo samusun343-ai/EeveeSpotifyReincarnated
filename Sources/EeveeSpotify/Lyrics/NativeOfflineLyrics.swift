@@ -400,21 +400,53 @@ final class NativeOfflineLyrics {
         }
 
         func encode(trackId: String, lyrics: Lyrics) throws -> Data {
+            // The projection is a serve to Spotify's native view:
+            // the user's timing correction applies to it as it
+            // does to every other native serve (the stored entry
+            // the projection reads stays unshifted).
+            let lyrics = lyricsWithUserTimingOffset(lyrics, trackId: trackId)
             let uri = "spotify:track:\(trackId)"
             let text = lyrics.data.lines.map(\.content)
             let projected = try NativeOfflineLyricsFormat.project(text: text,
                 offsetsMs: lyrics.data.lines.map { Int64($0.offsetMs) }, timeSynced: lyrics.data.syncType != .unsynced)
-            let object: [String: Any] = [
+            // The response's translations (alternatives), in the
+            // native entity's own shape — Lyrics_DataKit's
+            // LyricsTranslation (language, isRtlLanguage, lines),
+            // per the binary's type metadata. These used to be
+            // projected as a fixed empty list, so a translation
+            // the provider supplied (or a cascade fill added)
+            // never reached the offline database at all.
+            let translations: [[String: Any]] = lyrics.data.alternatives
+                .filter { !$0.lines.isEmpty }
+                .map { alternative in
+                    ["language": alternative.language,
+                     "isRtlLanguage": alternative.isRtlLanguage,
+                     "lines": alternative.lines]
+                }
+            var object: [String: Any] = [
                 "trackURI": uri,
                 "lyricsLines": projected.lines,
-                "syncType": projected.sync, "translations": [], "language": "und",
+                "syncType": projected.sync, "translations": translations, "language": "und",
                 "isRtlLanguage": false,
                 "provider": ["provider": "EeveeSpotify", "providerDisplayName": lyrics.data.providedBy, "providerLyricsID": ""],
                 "colors": try colors(for: lyrics), "isVocalRemovalAvailable": false
             ]
             let nativeType = self.type
-            let json = try JSONSerialization.data(withJSONObject: object)
-            let decoded: Decodable = try JSONDecoder().decode(nativeType, from: json)
+            let decoded: Decodable
+            do {
+                let json = try JSONSerialization.data(withJSONObject: object)
+                decoded = try JSONDecoder().decode(nativeType, from: json)
+            } catch {
+                // If Spotify's entity refuses the translations'
+                // shape, the row is still written — with no
+                // translations, as before this projection carried
+                // them — rather than the track losing its offline
+                // lyrics entirely over one field.
+                guard !translations.isEmpty else { throw error }
+                object["translations"] = [[String: Any]]()
+                let json = try JSONSerialization.data(withJSONObject: object)
+                decoded = try JSONDecoder().decode(nativeType, from: json)
+            }
             let fields = Mirror(reflecting: decoded).children
             let decodedURI = fields.first(where: { $0.label == "trackURI" })?.value as? String
             guard decodedURI == uri, let encodable = decoded as? Encodable else {

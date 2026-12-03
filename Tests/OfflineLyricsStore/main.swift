@@ -155,4 +155,41 @@ check(decoded?.lines.first?.syllables.map(\.text) == ["Hel", "lo"] && decoded?.l
       && decoded?.songWriters == ["W"], "word timing did not survive reopening")
 check(OfflineLyricsStore(directory: folder).entry(trackId: secondTrack, source: 5, options: options)?.karaoke == nil,
       "a file without word timing reported some")
+// A cascade composite files under its own key, with its
+// provenance on the entry: which provider's answer is the base,
+// which donors filled what.
+let compositeFolder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+defer { try? FileManager.default.removeItem(at: compositeFolder) }
+let compositeStore = OfflineLyricsStore(directory: compositeFolder)
+let provenance = OfflineLyricsStore.Entry.Composite(
+    baseSource: 5, donorSources: ["lrclib", "official"], filledElements: ["translation"])
+check(try compositeStore.save(trackId: track, source: OfflineLyricsStore.compositeSourceKey,
+    options: options, data: payload, composite: provenance), "a composite could not be saved")
+let compositeEntry = OfflineLyricsStore(directory: compositeFolder)
+    .entry(trackId: track, source: OfflineLyricsStore.compositeSourceKey, options: options)
+check(compositeEntry?.data == payload
+      && compositeEntry?.composite?.baseSource == 5
+      && compositeEntry?.composite?.donorSources == ["lrclib", "official"]
+      && compositeEntry?.composite?.filledElements == ["translation"],
+      "composite provenance did not survive reopening")
+check(try compositeStore.save(trackId: track, source: 5, options: options, data: payload),
+      "a plain answer could not be saved beside the composite")
+check(compositeStore.entry(trackId: track, source: 5, options: options)?.composite == nil,
+      "a plain answer reported composite provenance")
+// A fresh answer from the composite's base provider retires the
+// composite built on its older answer...
+check(try compositeStore.save(trackId: track, source: OfflineLyricsStore.compositeSourceKey,
+    options: options, data: payload, composite: provenance), "a composite could not be re-saved")
+check(try compositeStore.save(trackId: track, source: 5, options: options, data: replacementPayload),
+      "a fresh base answer could not be saved")
+check(compositeStore.entry(trackId: track, source: OfflineLyricsStore.compositeSourceKey,
+    options: options) == nil, "a fresh base answer did not retire the composite")
+// ...but an answer from a different provider leaves it standing.
+check(try compositeStore.save(trackId: track, source: OfflineLyricsStore.compositeSourceKey,
+    options: options, data: payload, composite: provenance), "a composite could not be re-saved again")
+check(try compositeStore.save(trackId: track, source: 1, options: options, data: replacementPayload),
+      "another provider's answer could not be saved")
+check(compositeStore.entry(trackId: track, source: OfflineLyricsStore.compositeSourceKey,
+    options: options)?.composite?.baseSource == 5,
+      "another provider's answer retired the composite")
 print("OfflineLyricsStore tests passed")

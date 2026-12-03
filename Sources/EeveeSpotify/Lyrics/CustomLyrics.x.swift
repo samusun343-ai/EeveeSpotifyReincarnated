@@ -199,12 +199,29 @@ private func loadCustomLyricsForTrackId(_ trackId: String, source requestedSourc
     // donor fetch set is restored away at the end: the entry that
     // predates the fetch (the selected fetch's, if any) goes back,
     // and an entry this fetch created goes.
+    //
+    // The restore is scoped to this fetch's own publications by
+    // a writer token (KaraokeLyricsStore.pushWriter): a bare
+    // serial check cannot tell writers apart, so a selected fetch
+    // for the same track publishing while this donor runs used to
+    // satisfy the check too — and the restore then overwrote the
+    // selected fetch's fresh entry with the stale prior one (or
+    // removed it). With the token, the restore touches the store
+    // only when the last set since the mark is this fetch's own.
     let priorKaraoke = isCascadeDonor
         ? KaraokeLyricsStore.shared.lyrics(forTrackId: searchQuery.spotifyTrackId)
         : nil
+    let karaokeWriter = isCascadeDonor ? "donor-\(UUID().uuidString)" : nil
+    if let karaokeWriter {
+        KaraokeLyricsStore.shared.pushWriter(karaokeWriter)
+    }
     defer {
         if isCascadeDonor {
-            if KaraokeLyricsStore.shared.wasSet(trackId: searchQuery.spotifyTrackId, since: karaokeMark) {
+            if let karaokeWriter,
+               KaraokeLyricsStore.shared.wasSet(
+                   trackId: searchQuery.spotifyTrackId, since: karaokeMark,
+                   byWriter: karaokeWriter
+               ) {
                 if let priorKaraoke {
                     KaraokeLyricsStore.shared.set(
                         trackId: searchQuery.spotifyTrackId, lyrics: priorKaraoke
@@ -215,6 +232,13 @@ private func loadCustomLyricsForTrackId(_ trackId: String, source requestedSourc
             }
         } else {
             KaraokeLyricsStore.shared.settle(trackId: searchQuery.spotifyTrackId, since: karaokeMark)
+        }
+    }
+    defer {
+        // Registered after the restore above, so it runs first:
+        // the restore's own set is not this fetch's publication.
+        if karaokeWriter != nil {
+            KaraokeLyricsStore.shared.popWriter()
         }
     }
 
@@ -283,10 +307,15 @@ private func loadCustomLyricsForTrackId(_ trackId: String, source requestedSourc
     if isCascadeDonor {
         // Only karaoke this fetch itself published is this donor's;
         // an entry still in the store from before it belongs to the
-        // selected fetch and must not ride this donor's DTO.
-        repositoryKaraoke = KaraokeLyricsStore.shared.wasSet(
-            trackId: searchQuery.spotifyTrackId, since: karaokeMark
-        )
+        // selected fetch and must not ride this donor's DTO. The
+        // writer token makes "itself" exact under the same race as
+        // the restore: a concurrent selected fetch's publication
+        // is not this fetch's, even when it is the latest set.
+        repositoryKaraoke = karaokeWriter.map {
+            KaraokeLyricsStore.shared.wasSet(
+                trackId: searchQuery.spotifyTrackId, since: karaokeMark, byWriter: $0
+            )
+        } == true
             ? KaraokeLyricsStore.shared.lyrics(forTrackId: searchQuery.spotifyTrackId)
             : nil
     } else {
@@ -316,7 +345,12 @@ private func loadCustomLyricsForTrackId(_ trackId: String, source requestedSourc
         }
     }
 
-    writeDebugLog("[Lyrics] \(trackId): \(source.description), \(lyricsDto.lines.count) lines, synced=\(lyricsDto.timeSynced), metadata=\(metadataStep), reportedId=\(reportedTrackId ?? "nil")")
+    // A donor fetch is logged as one: from the log alone it must
+    // be possible to tell a cascade donor consultation from the
+    // selected provider's own fetch — the two produce identical
+    // lines otherwise, and a serve's fills cannot be traced back
+    // to the fetches that fed them.
+    writeDebugLog("[Lyrics]\(isCascadeDonor ? "[Donor]" : "") \(trackId): \(source.description), \(lyricsDto.lines.count) lines, synced=\(lyricsDto.timeSynced), metadata=\(metadataStep), reportedId=\(reportedTrackId ?? "nil")")
 
     if isCascadeDonor {
         // A donor's answer is mined for what a base lacks, never
@@ -336,11 +370,15 @@ private func loadCustomLyricsForTrackId(_ trackId: String, source requestedSourc
     // The karaoke overlay compensates on the playback-position side (see
     // KaraokeLyricsView), so the DTO handed to it above stays unshifted.
     // The correction is shared across duplicate track IDs of one
-    // recording: the ISRC on file for this track (recorded with the
-    // timing offsets when one of its fetches resolved it) is the key,
-    // falling back to this resolution's own ISRC when present.
+    // recording: the ISRC this very fetch resolved and verified is
+    // the identity — it is recorded for later fetches just below,
+    // and using it here too is what lets a duplicate's first play
+    // share the correction instead of only teaching it for the
+    // next one. The ISRC on file for this track (recorded by an
+    // earlier fetch) and this resolution's own ISRC follow.
     var timingOffsets = UserDefaults.lyricsTimingOffsets
-    let timingIdentityIsrc = timingOffsets.isrc(forTrackId: searchQuery.spotifyTrackId)
+    let timingIdentityIsrc = lyricsDto.resolvedIsrc
+        ?? timingOffsets.isrc(forTrackId: searchQuery.spotifyTrackId)
         ?? searchQuery.isrc
     let timingOffsetMs = timingOffsets.effectiveMs(
         forTrackId: searchQuery.spotifyTrackId,
@@ -520,6 +558,12 @@ func discardPrefetchedLyrics() {
 func invalidateLyricsForSourceChange() {
     discardPrefetchedLyrics()
     KaraokeLyricsStore.shared.clear()
+    // A stored cascade arrangement was made under the previous
+    // selection: bring it in line with the new one, so the source
+    // the user just chose is the cascade's top source (and not,
+    // as could happen, a disabled entry the cascade never
+    // consults).
+    UserDefaults.reconcileStoredLyricsCascadeArrangement()
     writeDebugLog("[Lyrics] provider changed — cleared prefetch and custom lyrics view caches")
 }
 
