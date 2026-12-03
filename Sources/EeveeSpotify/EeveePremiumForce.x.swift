@@ -225,27 +225,6 @@ class AdsProductStateHook: ClassHook<NSObject> {
     }
 }
 
-private func swizzleObjectGetter(_ cls: AnyClass, _ name: String, _ value: @escaping () -> AnyObject) {
-    let sel = sel_registerName(name)
-    let block: @convention(block) (AnyObject) -> AnyObject = { _ in value() }
-    let imp = imp_implementationWithBlock(block)
-    class_replaceMethod(cls, sel, imp, "@@:")
-}
-
-private func swizzleIntGetter(_ cls: AnyClass, _ name: String, _ value: Int) {
-    let sel = sel_registerName(name)
-    let block: @convention(block) (AnyObject) -> Int = { _ in value }
-    let imp = imp_implementationWithBlock(block)
-    class_replaceMethod(cls, sel, imp, "q@:")
-}
-
-private func swizzleBoolGetter(_ cls: AnyClass, _ name: String, _ value: Bool) {
-    let sel = sel_registerName(name)
-    let block: @convention(block) (AnyObject) -> Bool = { _ in value }
-    let imp = imp_implementationWithBlock(block)
-    class_replaceMethod(cls, sel, imp, "B@:")
-}
-
 struct EeveePremiumForceGroup: HookGroup {}
 struct EeveeAdsProductStateGroup: HookGroup {}
 

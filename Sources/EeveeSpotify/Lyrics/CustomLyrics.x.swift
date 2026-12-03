@@ -337,9 +337,6 @@ private func loadCustomLyricsForTrackId(_ trackId: String, source requestedSourc
             throw error
         }
     }
-    if !isCascadeDonor {
-        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState(forTrackId: searchQuery.spotifyTrackId).fallbackError)
-    }
 
     if isCascadeDonor {
         // Only karaoke this fetch itself published is this donor's;
@@ -449,93 +446,6 @@ private func publishLineSyncedKaraokeLyrics(_ dto: LyricsDto, trackId: String, s
           !KaraokeLyricsStore.shared.wasSet(trackId: trackId, since: mark) else { return }
     guard let karaoke = KaraokeLyricsDto.lineSynced(from: dto, providerName: source.description) else { return }
     KaraokeLyricsStore.shared.set(trackId: trackId, lyrics: karaoke)
-}
-
-private func loadCustomLyricsForCurrentTrack() throws -> Lyrics {
-    
-    guard
-        let track = statefulPlayer?.currentTrack() ??
-                    nowPlayingScrollViewController?.loadedTrack
-        else {
-            throw LyricsError.noCurrentTrack
-        }
-    
-    let trackTitle = track.trackTitle()
-    let artistName = track.artistName()
-
-    let searchQuery = LyricsSearchQuery(
-        title: trackTitle,
-        primaryArtist: artistName,
-        spotifyTrackId: track.trackIdentifier
-    )
-    
-    let options = UserDefaults.lyricsOptions
-    var source = UserDefaults.lyricsSource
-    
-    // switched to swift 5.8 syntax to compile with Theos on Linux.
-    var repository: LyricsRepository
-
-    switch source {
-    case .genius:
-        repository = geniusLyricsRepository
-    case .lrclib:
-        repository = LrclibLyricsRepository.shared
-    case .lrcRed:
-        repository = LrcRedLyricsRepository.shared
-    case .liriQo:
-        repository = LiriQoLyricsRepository.shared
-    case .petit:
-        repository = petitLyricsRepository
-    case .spicylyrics:
-        repository = SpicyLyricsRepository.shared
-    case .notReplaced:
-        throw LyricsError.invalidSource
-    }
-
-    let lyricsDto: LyricsDto
-    
-    lyricsState = LyricsLoadingState()
-
-    // The custom lyrics button shows only lyrics this fetch produced; whatever it had
-    // stays until the fetch ends, so asking again for the same song never hides it.
-    let karaokeMark = KaraokeLyricsStore.shared.mark()
-    defer { KaraokeLyricsStore.shared.settle(trackId: searchQuery.spotifyTrackId, since: karaokeMark) }
-    
-    do {
-        lyricsDto = try repository.getLyrics(searchQuery, options: options)
-    }
-    catch let error {
-        if let error = error as? LyricsError {
-            lyricsState.fallbackError = error
-        }
-        else {
-            lyricsState.fallbackError = .unknownError
-        }
-        
-        if source == .genius || !UserDefaults.lyricsOptions.geniusFallback {
-            throw error
-        }
-        
-        source = .genius
-        repository = GeniusLyricsRepository()
-        
-        lyricsDto = try repository.getLyrics(searchQuery, options: options)
-    }
-    
-    lyricsState.isEmpty = lyricsDto.lines.isEmpty
-    
-    lyricsState.wasRomanized = lyricsDto.romanization == .romanized
-        || (lyricsDto.romanization == .canBeRomanized && UserDefaults.lyricsOptions.romanization)
-    
-    lyricsState.loadedSuccessfully = true
-
-    publishLineSyncedKaraokeLyrics(lyricsDto, trackId: searchQuery.spotifyTrackId, source: source, since: karaokeMark)
-
-    let lyrics = Lyrics.with {
-        $0.data = lyricsDto.toSpotifyLyricsData(source: source.description)
-    }
-    
-    return lyrics
 }
 
 /// Extracts the Spotify track ID from a `/color-lyrics/v2/track/{trackId}` URL path.
@@ -747,31 +657,7 @@ private func storeLateLyricsResult(_ fetched: Lyrics, trackId: String, source: L
     var lyrics = fetched
 
     // Same coloring as the on-time path in getLyricsDataForCurrentTrack.
-    let lyricsColorsSettings = UserDefaults.lyricsColors
-
-    if lyricsColorsSettings.displayOriginalColors, let originalLyrics = originalLyrics {
-        lyrics.colors = originalLyrics.colors
-    }
-    else {
-        var color: Color
-
-        if lyricsColorsSettings.useStaticColor {
-            color = Color(hex: lyricsColorsSettings.staticColor)
-        }
-        else if let uiColor = backgroundViewModel?.color() {
-            color = Color(uiColor)
-                .normalized(lyricsColorsSettings.normalizationFactor)
-        }
-        else {
-            color = Color.gray
-        }
-
-        lyrics.colors = LyricsColors.with {
-            $0.backgroundColor = color.uInt32
-            $0.lineColor = Color.black.uInt32
-            $0.activeLineColor = Color.white.uInt32
-        }
-    }
+    applyLyricsColors(&lyrics, originalLyrics: originalLyrics)
 
     guard let data = try? lyrics.serializedData() else { return }
 
