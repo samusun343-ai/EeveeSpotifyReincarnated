@@ -318,11 +318,20 @@ private var prefetchedResult: PrefetchedLyrics?
 // Track ID currently being prefetched, to avoid duplicate background fetches.
 private var prefetchingTrackId: String?
 
+/// Drops the prefetched answer waiting for Spotify's lyrics
+/// request, if any, along with the in-flight marker. The waiting
+/// answer was serialized under whatever settings produced it, so a
+/// settings change that alters what a served response may contain
+/// must drop it for the next serve to reflect the change.
+func discardPrefetchedLyrics() {
+    prefetchedResult = nil
+    prefetchingTrackId = nil
+}
+
 /// Drops everything remembered from the previous provider. Call when the lyrics
 /// source changes so the next visit to any track fetches from the new one.
 func invalidateLyricsForSourceChange() {
-    prefetchedResult = nil
-    prefetchingTrackId = nil
+    discardPrefetchedLyrics()
     KaraokeLyricsStore.shared.clear()
     writeDebugLog("[Lyrics] provider changed — cleared prefetch and custom lyrics view caches")
 }
