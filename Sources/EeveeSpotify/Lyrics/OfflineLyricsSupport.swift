@@ -705,6 +705,26 @@ func cascadeSavedEntry(trackId: String, source: LyricsSource) -> OfflineLyricsSt
     )
 }
 
+/// One completion walk's account of itself: the donors actually
+/// consulted, the elements that were filled, and the donors
+/// whose fills landed — the composite save's provenance (a
+/// consulted donor that filled nothing contributed nothing to
+/// record).
+private struct CascadeWalkRecords {
+    var consulted: [String] = []
+    var filled: [String] = []
+    var contributing: [LyricsCascadeSource] = []
+
+    mutating func record(_ filledNow: [String], from entry: LyricsCascadeSource) {
+        if !filledNow.isEmpty, !contributing.contains(entry) {
+            contributing.append(entry)
+        }
+        for element in filledNow where !filled.contains(element) {
+            filled.append(element)
+        }
+    }
+}
+
 /// The cascade's serve for one playback request, under the user's
 /// configuration (LyricsCascadeSettings; design.md §11). The
 /// enabled sources are consulted in the user's order — Spotify's
@@ -743,6 +763,24 @@ func cascadeSavedEntry(trackId: String, source: LyricsSource) -> OfflineLyricsSt
 /// provider's error in the header, as the legacy chain's last
 /// resort did; an online base from another provider records the
 /// plain success, since a donor fetch sets no state of its own.
+///
+/// The serve answers in two passes. Its own pass determines the
+/// base as above and completes it from the layers that cost no
+/// network — Spotify's own answer, already in hand, and the
+/// donors' stored answers — then returns: the response waits for
+/// the base and the local fills only, not for the slowest donor's
+/// online fetch (a donor's bounded wait runs to tens of seconds,
+/// and the whole walk used to sit in the response). When an
+/// online donor could still fill something, the rest of the walk
+/// continues on CascadeBackgroundCompletion's queue over the
+/// pristine base — the full walk, stored and online layers in
+/// order, exactly the walk this serve used to run inline — and
+/// its finished payload replaces this serve's provisional one in
+/// the session memo and is filed as the composite, so the
+/// track's next request serves the completed form. The header
+/// state and karaoke side effects above are the serve's own and
+/// are not repeated by the background pass, which produces data
+/// only and never touches the main queue.
 private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: String) throws -> Data {
     let settings = UserDefaults.lyricsCascadeSettings
     let selectedSource = UserDefaults.lyricsSource
@@ -819,69 +857,86 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
         throw selectedError ?? LyricsError.noSuchSong
     }
 
-    // The completion walk: entries below the base, in order, each
-    // consulted the same way (stored answer, then online), until
-    // nothing the donors could fill is missing. The base is
-    // re-tested after every donor: a timing fill that promotes
-    // the base to line-synced makes its syllable lack visible to
-    // the walk as well (the per-donor fill already attempted it
-    // on the lines the fill timed).
-    func isMissing() -> Bool {
-        cascadeLineTimingMissing(base)
-            || cascadeTranslationMissing(base, selectedLanguage: selectedLanguage)
-            || cascadeSyllablesMissing(base)
+    // What a base still lacks, over a given state of it: the
+    // walk's form of the completion's per-element tests (see
+    // cascadeLineTimingMissing and its siblings above).
+    func lacks(_ candidate: Lyrics) -> Bool {
+        cascadeLineTimingMissing(candidate)
+            || cascadeTranslationMissing(candidate, selectedLanguage: selectedLanguage)
+            || cascadeSyllablesMissing(candidate)
     }
 
-    // The serve's own record (one line per serve, written just
-    // before returning): which entries were actually consulted as
-    // donors, and which elements they filled.
-    var consultedDonors: [String] = []
-    var filledElements: [String] = []
-    // The donors whose fills actually landed — the composite
-    // save's provenance (a consulted donor that filled nothing
-    // contributed nothing to record).
-    var contributingDonors: [LyricsCascadeSource] = []
+    // The base before any completion: the background pass
+    // completes this copy, so the finished result is the one the
+    // old single-pass walk would have produced.
+    let pristineBase = base
 
-    func recordFill(_ filled: [String], from entry: LyricsCascadeSource) {
-        if !filled.isEmpty, !contributingDonors.contains(entry) {
-            contributingDonors.append(entry)
+    // A provider's online answer for the completion walk, its
+    // error discarded: the base walk's onlineAnswer records the
+    // selected provider's error for the serve's own failure
+    // reporting, but a donor consultation's error decides
+    // nothing — the donor simply yields nothing — and the
+    // background pass has no serve left to report to. (The
+    // fetch itself records what it records, exactly as before.)
+    func donorOnlineAnswer(_ provider: LyricsSource) -> Lyrics? {
+        if provider == selectedSource {
+            guard let data = try? getLyricsDataForCurrentTrack(path, originalLyrics: genuine)
+            else { return nil }
+            return try? Lyrics(serializedBytes: data)
         }
-        for element in filled where !filledElements.contains(element) {
-            filledElements.append(element)
-        }
+        return try? loadCascadeDonorLyricsForTrackId(trackId, source: provider)
     }
 
-    if isMissing() {
+    // The completion walk over a base: entries below it, in
+    // order, until nothing the donors could fill is missing. The
+    // base is re-tested after every donor: a timing fill that
+    // promotes the base to line-synced makes its syllable lack
+    // visible to the walk as well (the per-donor fill already
+    // attempted it on the lines the fill timed). With
+    // `includeOnline` false, only the layers that cost no
+    // network are consulted — Spotify's own answer, already in
+    // hand, and the donors' stored answers; that is the serve's
+    // own pass. The background pass runs with it true, over the
+    // pristine base, and is then exactly the walk this serve
+    // used to run inline before answering.
+    func completionWalk(_ target: inout Lyrics, includeOnline: Bool, records: inout CascadeWalkRecords) {
+        guard lacks(target) else { return }
         for entry in settings.donors(below: baseEntry) {
-            if !isMissing() { break }
+            if !lacks(target) { break }
             switch entry {
             case .official:
                 if let genuine, !genuine.data.lines.isEmpty {
-                    consultedDonors.append("official(genuine)")
-                    recordFill(applyLyricsCompletion(&base, donor: genuine, translationLanguage: selectedLanguage), from: entry)
+                    records.consulted.append("official(genuine)")
+                    records.record(applyLyricsCompletion(&target, donor: genuine, translationLanguage: selectedLanguage), from: entry)
                 }
             default:
                 guard let provider = entry.provider else { continue }
                 if let donor = savedAnswer(provider) {
-                    consultedDonors.append("\(entry.rawValue)(saved)")
-                    recordFill(applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage), from: entry)
+                    records.consulted.append("\(entry.rawValue)(saved)")
+                    records.record(applyLyricsCompletion(&target, donor: donor, translationLanguage: selectedLanguage), from: entry)
                 }
-                if isMissing(), let donor = onlineAnswer(provider) {
-                    consultedDonors.append("\(entry.rawValue)(online)")
-                    recordFill(applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage), from: entry)
+                if includeOnline, lacks(target), let donor = donorOnlineAnswer(provider) {
+                    records.consulted.append("\(entry.rawValue)(online)")
+                    records.record(applyLyricsCompletion(&target, donor: donor, translationLanguage: selectedLanguage), from: entry)
                 }
             }
         }
     }
 
-    // The completed answer is saved back as a composite, so a
-    // later offline serve of this track shows what the online
-    // serve showed — the fills included — instead of falling
-    // back to the base's raw saved answer. The composite is
-    // filed under its own store key with its provenance recorded
-    // on the entry (OfflineLyricsStore.Entry.Composite): the
-    // base provider's credit stays in the data, because the body
-    // is the base's, and the entry declares which donors filled
+    // The serve's own pass: the base, completed by whatever the
+    // stored answers fill on the spot. Online donors are not
+    // waited for here (see the background scheduling below).
+    var records = CascadeWalkRecords()
+    completionWalk(&base, includeOnline: false, records: &records)
+
+    // Files a completed answer as a composite, so a later
+    // offline serve of this track shows what the online serve
+    // showed — the fills included — instead of falling back to
+    // the base's raw saved answer. The composite is filed under
+    // its own store key with its provenance recorded on the
+    // entry (OfflineLyricsStore.Entry.Composite): the base
+    // provider's credit stays in the data, because the body is
+    // the base's, and the entry declares which donors filled
     // what — a composite is never passed off as one provider's
     // own answer. Provider bases only: Spotify's own answer is
     // not Eevee's to file (the store's lookups key saved answers
@@ -889,66 +944,102 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
     // already carries a baked timing correction is skipped while
     // that correction is non-zero — stored answers are unshifted,
     // and a shifted copy must not become the file. The save uses
-    // the base BEFORE this serve's own timing shift below.
-    if !filledElements.isEmpty, let baseProvider = baseEntry.provider {
+    // the completed base BEFORE the serve's timing shift (see
+    // finishedData below). Whichever pass finishes the walk —
+    // the serve's own, when no online donor is left to consult,
+    // or the background pass — files through here.
+    func saveComposite(_ completed: Lyrics, records: CascadeWalkRecords) {
+        guard !records.filled.isEmpty, let baseProvider = baseEntry.provider else { return }
         let offsets = UserDefaults.lyricsTimingOffsets
         let baseCarriesBakedShift = baseOrigin == .selectedOnline
             && offsets.effectiveMs(
                 forTrackId: trackId, isrc: offsets.isrc(forTrackId: trackId)
             ) != 0
-        if !baseCarriesBakedShift, let data = try? base.serializedData() {
-            // A base that was itself a composite keeps its
-            // recorded provenance: the new entry's record is the
-            // union, so no donor's contribution is ever dropped
-            // from the account of what the data contains.
-            let priorProvenance = baseSavedEntry?.composite
-            let allDonors = (priorProvenance?.donorSources ?? [])
-                + contributingDonors.map(\.rawValue).filter {
-                    !(priorProvenance?.donorSources ?? []).contains($0)
-                }
-            let allFilled = (priorProvenance?.filledElements ?? [])
-                + filledElements.filter {
-                    !(priorProvenance?.filledElements ?? []).contains($0)
-                }
-            let provenance = OfflineLyricsStore.Entry.Composite(
-                baseSource: baseProvider.rawValue,
-                donorSources: allDonors,
-                filledElements: allFilled
-            )
-            if (try? OfflineLyricsStore.shared.save(
-                trackId: trackId,
-                source: OfflineLyricsStore.compositeSourceKey,
-                options: UserDefaults.lyricsOptions,
-                data: data,
-                karaoke: baseSavedEntry?.karaoke,
-                romanized: baseSavedEntry?.romanized ?? false,
-                fallbackReason: baseSavedEntry?.fallbackReason ?? "none",
-                composite: provenance
-            )) == true {
-                writeDebugLog(
-                    "[Lyrics][Cascade] v2 \(trackId): composite saved "
-                        + "(base=\(baseEntry.rawValue), "
-                        + "donors=[\(allDonors.joined(separator: ", "))], "
-                        + "filled=[\(allFilled.joined(separator: ", "))])"
-                )
+        guard !baseCarriesBakedShift, let data = try? completed.serializedData() else { return }
+        // A base that was itself a composite keeps its
+        // recorded provenance: the new entry's record is the
+        // union, so no donor's contribution is ever dropped
+        // from the account of what the data contains.
+        let priorProvenance = baseSavedEntry?.composite
+        let allDonors = (priorProvenance?.donorSources ?? [])
+            + records.contributing.map(\.rawValue).filter {
+                !(priorProvenance?.donorSources ?? []).contains($0)
             }
+        let allFilled = (priorProvenance?.filledElements ?? [])
+            + records.filled.filter {
+                !(priorProvenance?.filledElements ?? []).contains($0)
+            }
+        let provenance = OfflineLyricsStore.Entry.Composite(
+            baseSource: baseProvider.rawValue,
+            donorSources: allDonors,
+            filledElements: allFilled
+        )
+        if (try? OfflineLyricsStore.shared.save(
+            trackId: trackId,
+            source: OfflineLyricsStore.compositeSourceKey,
+            options: UserDefaults.lyricsOptions,
+            data: data,
+            karaoke: baseSavedEntry?.karaoke,
+            romanized: baseSavedEntry?.romanized ?? false,
+            fallbackReason: baseSavedEntry?.fallbackReason ?? "none",
+            composite: provenance
+        )) == true {
+            writeDebugLog(
+                "[Lyrics][Cascade] v2 \(trackId): composite saved "
+                    + "(base=\(baseEntry.rawValue), "
+                    + "donors=[\(allDonors.joined(separator: ", "))], "
+                    + "filled=[\(allFilled.joined(separator: ", "))])"
+            )
         }
     }
 
-    // A provider base that did not pass through the selected
-    // fetch (a stored answer, a donor fetch's answer) carries no
-    // timing correction yet; the user's correction applies to
-    // this serve now — after the composite save, which files the
-    // answer as its sources produced it. The selected provider's
-    // online base already carries the correction from its fetch,
-    // and Spotify's own lyrics are never shifted.
-    if baseOrigin == .selectedSaved || baseOrigin == .otherSaved || baseOrigin == .otherOnline {
-        base = lyricsWithUserTimingOffset(base, trackId: trackId)
+    // Whether an online donor could still fill something: the
+    // local pass left a lack standing, and some entry below the
+    // base has an online layer at all. (Spotify's own entry has
+    // none — its answer is the genuine response, already in
+    // hand and already consulted.) When none could, this serve
+    // is the finished one and the composite is filed here, as
+    // the single-pass serve filed it; when one could, the
+    // filing waits for the background pass's completed base.
+    let onlineCompletionPending = lacks(base)
+        && settings.donors(below: baseEntry).contains { $0.provider != nil }
+    if !onlineCompletionPending {
+        saveComposite(base, records: records)
     }
 
+    // The serve's finishing, as data: a provider base that did
+    // not pass through the selected fetch (a stored answer, a
+    // donor fetch's answer) carries no timing correction yet, so
+    // the user's correction applies now — after the composite
+    // save, which files the answer as its sources produced it.
+    // The selected provider's online base already carries the
+    // correction from its fetch, and Spotify's own lyrics are
+    // never shifted. Then the colors the base's origin gets
+    // everywhere else (the selected fetch colored its own answer
+    // already). Pure data work: the background pass finishes its
+    // completed base through here too.
+    func finishedData(_ input: Lyrics) throws -> Data {
+        var finished = input
+        if baseOrigin == .selectedSaved || baseOrigin == .otherSaved || baseOrigin == .otherOnline {
+            finished = lyricsWithUserTimingOffset(finished, trackId: trackId)
+        }
+        if baseOrigin != .selectedOnline {
+            applyLyricsColors(&finished, originalLyrics: genuine)
+        }
+        return try finished.serializedData()
+    }
+
+    // The serve's own side effects — the header state and the
+    // button's karaoke — follow the base's origin, as they did
+    // when the walk ran inline. They are performed once, here;
+    // the background pass repeats none of them.
     switch baseOrigin {
-    case .official:
-        applyLyricsColors(&base, originalLyrics: genuine)
+    case .official, .selectedOnline:
+        // .official: nothing of its own to record (the genuine
+        // serve's state stands). .selectedOnline: colored by
+        // getLyricsDataForCurrentTrack; the header state and the
+        // button's karaoke were set by the fetch.
+        break
     case .selectedSaved:
         if let baseSavedEntry {
             let buttonLyrics = baseSavedEntry.karaoke.flatMap {
@@ -963,11 +1054,6 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
             }
             writeDebugLog("[Lyrics] \(trackId): saved \(selectedSource.description) lyrics, no request")
         }
-        applyLyricsColors(&base, originalLyrics: genuine)
-    case .selectedOnline:
-        // Colored by getLyricsDataForCurrentTrack; the header
-        // state and the button's karaoke were set by the fetch.
-        break
     case .otherSaved:
         if let baseSavedEntry {
             applySavedLyricsState(
@@ -975,13 +1061,11 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
                 failure: SelectedProviderFailure.shared.take(trackId: trackId) ?? selectedError
             )
         }
-        applyLyricsColors(&base, originalLyrics: genuine)
     case .otherOnline:
         var state = LyricsLoadingState()
         state.isEmpty = base.data.lines.isEmpty
         state.loadedSuccessfully = true
         beginLyricsState(forTrackId: trackId) { $0 = state }
-        applyLyricsColors(&base, originalLyrics: genuine)
     }
 
     let baseLabel: String
@@ -994,11 +1078,52 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
     }
     writeDebugLog(
         "[Lyrics][Cascade] v2 \(trackId): base=\(baseLabel), "
-            + "donors=[\(consultedDonors.joined(separator: ", "))], "
-            + "filled=[\(filledElements.joined(separator: ", "))]"
+            + "donors=[\(records.consulted.joined(separator: ", "))], "
+            + "filled=[\(records.filled.joined(separator: ", "))]"
     )
+    let data = try finishedData(base)
 
-    return try base.serializedData()
+    if onlineCompletionPending {
+        // The rest of the walk, off the response path: the full
+        // walk (stored and online layers, in the user's order)
+        // over the pristine base, on the background completion's
+        // queue. The entry point records this serve's payload —
+        // the provisional one, base plus local fills — in the
+        // session memo under the same key and fingerprint the
+        // background pass finishes under; when the walk ends,
+        // the finished payload replaces it there and the
+        // composite is filed from the completed base. Both
+        // writes belong to this serve's settings: if the
+        // fingerprint has moved on by then, the settings changed
+        // under the walk, its result belongs to an arrangement
+        // that no longer stands, and it is dropped instead.
+        let fingerprint = lyricsServeFingerprint(forTrackId: trackId)
+        let memoKey = lyricsServeKey(route: "v1", trackId: trackId)
+        let scheduled = CascadeBackgroundCompletion.shared.begin(
+            key: memoKey + "|" + fingerprint
+        ) {
+            var completed = pristineBase
+            var backgroundRecords = CascadeWalkRecords()
+            completionWalk(&completed, includeOnline: true, records: &backgroundRecords)
+            guard lyricsServeFingerprint(forTrackId: trackId) == fingerprint else {
+                writeDebugLog("[Lyrics][Cascade] v2 \(trackId): background completion dropped — the settings changed under it")
+                return
+            }
+            saveComposite(completed, records: backgroundRecords)
+            if let finished = try? finishedData(completed) {
+                LyricsServeMemo.shared.store(finished, forKey: memoKey, fingerprint: fingerprint)
+            }
+            writeDebugLog(
+                "[Lyrics][Cascade] v2 \(trackId): background completion finished, "
+                    + "filled=[\(backgroundRecords.filled.joined(separator: ", "))]; "
+                    + "the completed payload waits in the serve memo"
+            )
+        }
+        if scheduled {
+            writeDebugLog("[Lyrics][Cascade] v2 \(trackId): online completion continues in the background")
+        }
+    }
+    return data
 }
 
 /// Completion of a successful Spotify `/download/track/` request. The provider

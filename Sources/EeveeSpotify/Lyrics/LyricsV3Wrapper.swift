@@ -692,7 +692,14 @@ private func completedV3ResponseData(
 /// — the same cutoff shape as v2, where a saved answer that
 /// fills the lack means the online fetch never runs. The label
 /// names the layer for the serve's log line.
-private func v3DonorLyrics(_ path: String) -> [(label: String, fetch: () -> Lyrics?)] {
+///
+/// The serve's own pass takes the layers with `includeOnline`
+/// false — stored answers only, nothing that waits on the
+/// network; the background pass (see
+/// eeveeLyricsWrapperDataUnsharedImpl) takes the full list and
+/// re-runs the completion over the genuine response, exactly as
+/// the single-pass serve ran it.
+private func v3DonorLyrics(_ path: String, includeOnline: Bool = true) -> [(label: String, fetch: () -> Lyrics?)] {
     let selectedSource = UserDefaults.lyricsSource
     var donors: [(label: String, fetch: () -> Lyrics?)] = []
 
@@ -705,15 +712,17 @@ private func v3DonorLyrics(_ path: String) -> [(label: String, fetch: () -> Lyri
             else { return nil }
             return savedDisplayLyrics(savedEntry)
         }))
-        donors.append((label: "\(entry.rawValue)(online)", fetch: {
-            if provider == selectedSource {
-                guard let donorData = try? getLyricsDataForCurrentTrack(path, originalLyrics: nil)
-                else { return nil }
-                return try? Lyrics(serializedBytes: donorData)
-            }
-            guard let trackId = extractTrackId(from: path) else { return nil }
-            return try? loadCascadeDonorLyricsForTrackId(trackId, source: provider)
-        }))
+        if includeOnline {
+            donors.append((label: "\(entry.rawValue)(online)", fetch: {
+                if provider == selectedSource {
+                    guard let donorData = try? getLyricsDataForCurrentTrack(path, originalLyrics: nil)
+                    else { return nil }
+                    return try? Lyrics(serializedBytes: donorData)
+                }
+                guard let trackId = extractTrackId(from: path) else { return nil }
+                return try? loadCascadeDonorLyricsForTrackId(trackId, source: provider)
+            }))
+        }
     }
 
     return donors
@@ -853,6 +862,19 @@ private func eeveeLyricsWrapperDataUnsharedImpl(_ path: String, genuineData: Dat
     )
     let response = wrapperFields[responseIndex].payload
 
+    // The genuine wrapper with a completed response body in
+    // place of the genuine one; every other field re-emits
+    // byte for byte.
+    func wrap(_ completed: Data) -> Data {
+        var wrapper = Data()
+        for (index, field) in wrapperFields.enumerated() {
+            wrapper += index == responseIndex
+                ? protoFieldBytes(2, completed)
+                : field.raw
+        }
+        return wrapper
+    }
+
     // Donors are consulted only when the genuine response
     // lacks something they could fill; a response missing
     // only its translation language list is completed
@@ -863,9 +885,17 @@ private func eeveeLyricsWrapperDataUnsharedImpl(_ path: String, genuineData: Dat
         || v3TranslationMissing(
             responseFields, selectedLanguage: selectedLanguage
         ) || v3SyllablesMissing(responseFields, lines: genuineLines)
+
+    // The serve's own pass, as on the v2 route: the genuine
+    // base completed by the stored donor answers only — an
+    // online donor's fetch (a bounded wait of tens of seconds,
+    // for the selected provider the full selected fetch) no
+    // longer sits in this response. When an online donor could
+    // still fill something, the completion continues in the
+    // background below.
     let outcome = completedV3ResponseData(
         response,
-        donors: needsDonors ? v3DonorLyrics(path) : [],
+        donors: needsDonors ? v3DonorLyrics(path, includeOnline: false) : [],
         selectedLanguage: selectedLanguage
     )
 
@@ -875,14 +905,66 @@ private func eeveeLyricsWrapperDataUnsharedImpl(_ path: String, genuineData: Dat
             + "filled=[\(outcome.filledElements.joined(separator: ", "))]"
     )
 
-    if let completed = outcome.data {
-        var wrapper = Data()
-        for (index, field) in wrapperFields.enumerated() {
-            wrapper += index == responseIndex
-                ? protoFieldBytes(2, completed)
-                : field.raw
+    // Whether the locally completed body still lacks something
+    // an online donor could fill, and whether any donor below
+    // the base has an online layer at all.
+    func stillLacks(_ body: Data) -> Bool {
+        let bodyFields = protoFields(body)
+        let bodyLines = v3GenuineLines(bodyFields)
+        return v3TimingMissing(bodyFields, lines: bodyLines)
+            || v3TranslationMissing(bodyFields, selectedLanguage: selectedLanguage)
+            || v3SyllablesMissing(bodyFields, lines: bodyLines)
+    }
+    let onlineCompletionPending = needsDonors
+        && stillLacks(outcome.data ?? response)
+        && cascadeSettings.donors(below: .official).contains { $0.provider != nil }
+
+    if onlineCompletionPending, let realTrackId = extractTrackId(from: path) {
+        // The full completion, off the response path: every
+        // donor layer (stored, then online) over the genuine
+        // response, on the background completion's queue — the
+        // walk this serve used to run inline. The entry point
+        // records this serve's wrapper — the provisional one —
+        // in the session memo under the same key and fingerprint
+        // the background pass finishes under; the completed
+        // wrapper replaces it there, so the track's next request
+        // serves the completed form. If the fingerprint has
+        // moved on by then, the settings changed under the
+        // walk and the result is dropped instead. (Without a
+        // track ID there is no memo entry to finish, and the
+        // entry point does not record one either.)
+        let fingerprint = lyricsServeFingerprint(forTrackId: realTrackId)
+        let memoKey = lyricsServeKey(route: "v3", trackId: realTrackId)
+        let scheduled = CascadeBackgroundCompletion.shared.begin(
+            key: memoKey + "|" + fingerprint
+        ) {
+            let fullOutcome = completedV3ResponseData(
+                response,
+                donors: v3DonorLyrics(path, includeOnline: true),
+                selectedLanguage: selectedLanguage
+            )
+            guard lyricsServeFingerprint(forTrackId: realTrackId) == fingerprint else {
+                writeDebugLog("[Lyrics][Cascade] v3 \(realTrackId): background completion dropped — the settings changed under it")
+                return
+            }
+            if let completed = fullOutcome.data {
+                LyricsServeMemo.shared.store(
+                    wrap(completed), forKey: memoKey, fingerprint: fingerprint
+                )
+            }
+            writeDebugLog(
+                "[Lyrics][Cascade] v3 \(realTrackId): background completion finished, "
+                    + "filled=[\(fullOutcome.filledElements.joined(separator: ", "))]; "
+                    + "the completed payload waits in the serve memo"
+            )
         }
-        return wrapper
+        if scheduled {
+            writeDebugLog("[Lyrics][Cascade] v3 \(trackId): online completion continues in the background")
+        }
+    }
+
+    if let completed = outcome.data {
+        return wrap(completed)
     }
 
     return genuineData

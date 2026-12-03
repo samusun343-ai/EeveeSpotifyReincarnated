@@ -734,9 +734,9 @@ func prefetchLyricsIfNeeded(trackId: String) {
 /// bar appeared), but nothing ever served them to the card. Storing the
 /// colored, serialized payload in the serve memo, keyed by the track,
 /// means the next lyrics request for the same track (re-entering Now
-/// Playing, replaying the track, a queue revisit) is served instantly,
-/// and the Now Playing scroll view is nudged to re-render in case its
-/// lyrics provider re-evaluates on reload.
+/// Playing, replaying the track, a queue revisit) is served instantly.
+/// That next request is the only delivery channel: a settled response
+/// cannot be reached again (see cascade-live-update-feasibility.md).
 private func storeLateLyricsResult(_ fetched: Lyrics, trackId: String, source: LyricsSource, originalLyrics: Lyrics?) {
     // The provider may have been switched while this was in flight.
     guard UserDefaults.lyricsSource == source else {
@@ -792,27 +792,17 @@ private func storeLateLyricsResult(_ fetched: Lyrics, trackId: String, source: L
 
     writeDebugLog("[Lyrics] late result for \(trackId) stored; will be served on the next lyrics request for this track")
 
-    // If this is the track on screen, ask the Now Playing scroll view to
-    // re-render (the same reloadData the HideOnError path performs after
-    // mutating providers). If Spotify's lyrics provider keeps the state it
-    // already settled on, this is a no-op and the stored result still lands
-    // on the next natural re-request. A nil reported track ID means the
-    // player observer isn't attached (9.1.x), where the lyrics request
-    // itself is the current-track signal — assume this is the track. (This
-    // default is safe here, unlike metadata adoption in
-    // loadCustomLyricsForTrackId: the worst case is a spurious reloadData,
-    // never wrong lyrics filed under another track's ID.)
-    let isCurrentTrack = KaraokePlaybackTracker.shared.playerReportedTrackId().map { $0 == trackId } ?? true
-    guard isCurrentTrack else { return }
-
-    DispatchQueue.main.async {
-        if let controller = nowPlayingScrollViewController {
-            controller.collectionView().reloadData()
-        }
-        else if let controller = npvScrollViewController {
-            controller.collectionView().reloadData()
-        }
-    }
+    // No nudge follows the store. This function used to ask the
+    // Now Playing scroll view to reloadData() when this was the
+    // track on screen, in case its lyrics provider re-evaluated
+    // on reload; the decompilation of 9.2.4 settled that it
+    // cannot work there, twice over (reloaddata-nudge-decompile
+    // .md): the hook that captured the scroll controllers keys
+    // on a provider method 9.2.4 no longer has, so the captured
+    // controllers were never populated and the call never fired;
+    // and the NPV's content is a renderer's snapshot, which
+    // reloadData only re-renders — no re-fetch follows from it.
+    // The memo above is the delivery, on the next request.
 }
 
 func getLyricsDataForCurrentTrack(_ originalPath: String, originalLyrics: Lyrics? = nil) throws -> Data {

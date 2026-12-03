@@ -69,6 +69,10 @@ for main_swift in Tests/*/main.swift; do
         LyricsServeMemo)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/LyricsServeMemo.swift")
             ;;
+        CascadeBackgroundCompletion)
+            extra_sources+=("Sources/EeveeSpotify/Lyrics/LyricsServeMemo.swift"
+                "Sources/EeveeSpotify/Lyrics/CascadeBackgroundCompletion.swift")
+            ;;
         LyricsNotFoundStore)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/LyricsNotFoundStore.swift")
             ;;
