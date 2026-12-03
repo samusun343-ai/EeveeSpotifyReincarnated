@@ -5,9 +5,6 @@ struct EeveeLyricsSettingsView: View {
     @State private var karaokeOptions: KaraokeOptions = UserDefaults.karaokeOptions
     @State private var timingOffsets: LyricsTimingOffsets = UserDefaults.lyricsTimingOffsets
     @State var spicyLyricsApiKey: String = UserDefaults.spicyLyricsApiKey
-    @State var lyricsOfflineCacheEnabled: Bool = UserDefaults.lyricsOfflineCacheEnabled
-    @State var lyricsCacheUsageCount: Int = 0
-    @State var lyricsCacheUsageBytes: Int = 0
 
     var body: some View {
         List {
@@ -21,7 +18,6 @@ struct EeveeLyricsSettingsView: View {
                 hideOnErrorSection()
                 romanizedLyricsSection()
                 lyricsTimingOffsetSection()
-                offlineCacheSection()
                 
                 if viewModel.lyricsSource.supportsCustomLyricsView {
                     karaokeAppearanceSection()
@@ -41,8 +37,6 @@ struct EeveeLyricsSettingsView: View {
         }
         .onChange(of: timingOffsets) { UserDefaults.lyricsTimingOffsets = $0 }
         .onChange(of: spicyLyricsApiKey) { UserDefaults.spicyLyricsApiKey = $0 }
-        .onChange(of: lyricsOfflineCacheEnabled) { UserDefaults.lyricsOfflineCacheEnabled = $0 }
-        .onAppear { refreshLyricsCacheUsage() }
     }
 
     @ViewBuilder private func karaokeAppearanceSection() -> some View {

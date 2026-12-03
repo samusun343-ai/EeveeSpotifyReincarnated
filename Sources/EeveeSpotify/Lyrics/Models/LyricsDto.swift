@@ -10,11 +10,12 @@ struct LyricsDto {
     /// the producing stage resolved one *and* verified the match
     /// (currently the lrc.red stage of the combined source: its search
     /// hit must match the query on normalized title/artist — an
-    /// unverified first-hit fallback never sets this). The offline
-    /// cache files the entry under this identity so duplicate track
-    /// IDs of the same recording share it (LyricsIdentity). It is
-    /// provenance, not display data, and is never adopted from another
-    /// track's metadata.
+    /// unverified first-hit fallback never sets this). A fetch records
+    /// it in the track → ISRC alias map (TrackIsrcAliases), so
+    /// duplicate track IDs of the same recording share one
+    /// timing-offset identity (LyricsIdentity). It is provenance, not
+    /// display data, and is never adopted from another track's
+    /// metadata.
     var resolvedIsrc: String? = nil
 
     /// Returns a copy with every line's timestamp shifted by `offsetMs`
@@ -335,5 +336,3 @@ struct LyricsDto {
     }
 }
 
-// Codable for the offline lyrics cache (LyricsOfflineCache.swift).
-extension LyricsDto: Codable {}

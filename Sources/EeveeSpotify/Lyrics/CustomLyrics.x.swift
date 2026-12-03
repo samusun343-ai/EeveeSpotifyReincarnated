@@ -86,8 +86,8 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
     // Adoption therefore requires a *positive* ID match: the player observer
     // must have reported this request's track as the playing one. Treating a
     // missing report (nil) as a match filed the playing track's lyrics under
-    // whatever other track ID was being requested (and poisoned the capture
-    // and the offline cache with that pairing), so nil is now a non-match and
+    // whatever other track ID was being requested (and poisoned the
+    // captured metadata with that pairing), so nil is now a non-match and
     // resolution falls through to the ID-keyed Web API step instead.
     let nowPlayingIsThisTrack = reportedTrackId == trackId
     if !hasMetadata && nowPlayingIsThisTrack {
@@ -117,7 +117,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
     // also the only step that can supply the track's ISRC (the response
     // carries `external_ids.isrc`): the request is keyed by this exact
     // track ID, so the ISRC is certainly this track's own — the trust
-    // the offline cache's identity keying requires.
+    // the ISRC alias recording (TrackIsrcAliases) requires.
     if !hasMetadata, let token = spotifyAccessToken {
         if let info = fetchTrackDetails(trackId: trackId, token: token) {
             currentTitle = info.title
@@ -145,12 +145,6 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
     
     let options = UserDefaults.lyricsOptions
 
-    // The source the user selected, i.e. the pipeline this fetch belongs
-    // to. `source` itself is reassigned to .genius when the Genius
-    // fallback produces the result; the offline cache entry is filed
-    // under this pipeline source (see the store call below).
-    let pipelineSource = source
-
     var repository: LyricsRepository
 
     switch source {
@@ -172,106 +166,86 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
     
     var lyricsDto: LyricsDto
     // Karaoke data the repository itself published while fetching (word-synced
-    // sources), captured so the offline cache can store it with the DTO.
+    // sources), captured so its word timing can ride the DTO as syllables.
     var repositoryKaraoke: KaraokeLyricsDto?
-    var servedFromOfflineCache = false
 
     updateLyricsState { $0 = LyricsLoadingState() }
 
     // Upstream #277's fetch guard, combined with the explicit
     // removals below: the previous entry stays while the fetch
-    // runs, and settle drops it at the end if this fetch (cache
-    // hit, fresh fetch or fallback) never set a new one.
+    // runs, and settle drops it at the end if this fetch (fresh
+    // fetch or fallback) never set a new one.
     let karaokeMark = KaraokeLyricsStore.shared.mark()
     defer { KaraokeLyricsStore.shared.settle(trackId: searchQuery.spotifyTrackId, since: karaokeMark) }
 
-    if let cached = LyricsOfflineCache.shared.cachedLyrics(for: searchQuery, source: source) {
-        // Offline cache hit — no network fetch at all. Stored karaoke data is
-        // republished exactly as the fresh fetch would have published it.
-        servedFromOfflineCache = true
-        lyricsDto = cached.dto
-
-        KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
-
-        if let karaoke = cached.karaoke {
-            KaraokeLyricsStore.shared.set(trackId: searchQuery.spotifyTrackId, lyrics: karaoke)
-            // The native response takes the same word timing as
-            // syllables on the DTO (an entry cached before they were
-            // carried gains them here; a stored DTO already has them).
-            lyricsDto = lyricsDto.attachingSyllables(from: karaoke)
+    // A fresh fetch keeps any existing entry for this track until its
+    // outcome is known. Removing it up front made the custom lyrics
+    // button vanish for the whole fetch (seconds) and reappear on
+    // completion — and flicker when fetches overlapped. The entry is
+    // removed on the paths below where this fetch produces nothing,
+    // so the button still only shows for lyrics a fetch produced.
+    do {
+        lyricsDto = try repository.getLyrics(searchQuery, options: options)
+    }
+    catch let error {
+        if let lyricsError = error as? LyricsError {
+            updateLyricsState { $0.fallbackError = lyricsError }
+        } else {
+            updateLyricsState { $0.fallbackError = .unknownError }
         }
-        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
 
-        writeDebugLog("[Lyrics] \(trackId): offline cache hit, \(lyricsDto.lines.count) lines")
-    } else {
-        // A fresh fetch keeps any existing entry for this track until its
-        // outcome is known. Removing it up front made the custom lyrics
-        // button vanish for the whole fetch (seconds) and reappear on
-        // completion — and flicker when fetches overlapped. The entry is
-        // removed on the paths below where this fetch produces nothing,
-        // so the button still only shows for lyrics a fetch produced.
-        do {
-            lyricsDto = try repository.getLyrics(searchQuery, options: options)
-        }
-        catch let error {
-            if let lyricsError = error as? LyricsError {
-                updateLyricsState { $0.fallbackError = lyricsError }
-            } else {
-                updateLyricsState { $0.fallbackError = .unknownError }
-            }
-
-            // Attempt Genius fallback if enabled and the primary source isn't already Genius.
-            // Genius requires title + artist to search — only attempt if we have them.
-            let canFallbackToGenius = source != .genius
-                && UserDefaults.lyricsOptions.geniusFallback
-                && !(currentTitle ?? "").isEmpty
-                && !(currentArtist ?? "").isEmpty
-            if canFallbackToGenius {
-                source = .genius
-                do {
-                    lyricsDto = try geniusLyricsRepository.getLyrics(searchQuery, options: options)
-                } catch {
-                    // Neither source produced lyrics: the entry preserved
-                    // during the fetch goes now (see the branch's note).
-                    KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
-                    throw error
-                }
-
-                // Pin the producing source onto the DTO itself: the
-                // offline cache files this result under the selected
-                // pipeline source (see below), so without the credit a
-                // later cache serve would attribute Genius's lyrics to
-                // the selected source. The live serve is unaffected —
-                // `source` is .genius here, which the credit restates.
-                if lyricsDto.providerCredit == nil {
-                    lyricsDto.providerCredit = LyricsSource.genius.description
-                }
-            } else {
-                // This fetch produced nothing: the entry preserved during
-                // the fetch goes now (see the branch's note).
+        // Attempt Genius fallback if enabled and the primary source isn't already Genius.
+        // Genius requires title + artist to search — only attempt if we have them.
+        let canFallbackToGenius = source != .genius
+            && UserDefaults.lyricsOptions.geniusFallback
+            && !(currentTitle ?? "").isEmpty
+            && !(currentArtist ?? "").isEmpty
+        if canFallbackToGenius {
+            source = .genius
+            do {
+                lyricsDto = try geniusLyricsRepository.getLyrics(searchQuery, options: options)
+            } catch {
+                // Neither source produced lyrics: the entry preserved
+                // during the fetch goes now (see the branch's note).
                 KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
                 throw error
             }
-        }
-        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
 
-        repositoryKaraoke = KaraokeLyricsStore.shared.lyrics(forTrackId: searchQuery.spotifyTrackId)
-        if repositoryKaraoke == nil {
-            // The fetch published no karaoke of its own, so an entry still
-            // in the store is the one preserved from before it. Drop it so
-            // publishLineSyncedKaraokeLyrics installs this fetch's karaoke
-            // below instead of leaving the previous one in place.
+            // Pin the producing source onto the DTO itself, so
+            // anything that later serves or saves this DTO
+            // attributes the lyrics to Genius, their true
+            // producer, not to the selected source whose pipeline
+            // produced them as a fallback. The live serve is
+            // unaffected — `source` is .genius here, which the
+            // credit restates.
+            if lyricsDto.providerCredit == nil {
+                lyricsDto.providerCredit = LyricsSource.genius.description
+            }
+        } else {
+            // This fetch produced nothing: the entry preserved during
+            // the fetch goes now (see the branch's note).
             KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
+            throw error
         }
-        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
+    }
+    SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
 
-        // The fetch's own word timing also rides the DTO as syllables,
-        // so the native response can be syllable-synced, not just the
-        // custom view. (The line-synced fill below is not word timing
-        // and never becomes syllables.)
-        if let repositoryKaraoke {
-            lyricsDto = lyricsDto.attachingSyllables(from: repositoryKaraoke)
-        }
+    repositoryKaraoke = KaraokeLyricsStore.shared.lyrics(forTrackId: searchQuery.spotifyTrackId)
+    if repositoryKaraoke == nil {
+        // The fetch published no karaoke of its own, so an entry still
+        // in the store is the one preserved from before it. Drop it so
+        // publishLineSyncedKaraokeLyrics installs this fetch's karaoke
+        // below instead of leaving the previous one in place.
+        KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
+    }
+    SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
+
+    // The fetch's own word timing also rides the DTO as syllables,
+    // so the native response can be syllable-synced, not just the
+    // custom view. (The line-synced fill below is not word timing
+    // and never becomes syllables.)
+    if let repositoryKaraoke {
+        lyricsDto = lyricsDto.attachingSyllables(from: repositoryKaraoke)
     }
     
     updateLyricsState {
@@ -287,32 +261,24 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
     // The karaoke overlay compensates on the playback-position side (see
     // KaraokeLyricsView), so the DTO handed to it above stays unshifted.
     // The correction is shared across duplicate track IDs of one
-    // recording: the ISRC the offline cache has on file for this track
-    // (recorded when its lyrics were filed under that identity) is the
-    // key, falling back to this resolution's own ISRC when present.
-    let timingIdentityIsrc = LyricsOfflineCache.shared.isrc(forTrackId: searchQuery.spotifyTrackId)
+    // recording: the ISRC on file for this track (recorded when one of
+    // its fetches resolved it — see TrackIsrcAliases) is the key,
+    // falling back to this resolution's own ISRC when present.
+    let timingIdentityIsrc = TrackIsrcAliases.shared.isrc(forTrackId: searchQuery.spotifyTrackId)
         ?? searchQuery.isrc
     let timingOffsetMs = UserDefaults.lyricsTimingOffsets.effectiveMs(
         forTrackId: searchQuery.spotifyTrackId,
         isrc: timingIdentityIsrc
     )
 
-    if !servedFromOfflineCache {
-        // File under the selected (pipeline) source, not `source`: after
-        // a Genius fallback `source` is .genius, and an entry recorded
-        // under .genius can only ever be served while Genius itself is
-        // the selected source — under the configuration that actually
-        // fetched it, the entry was dead weight that occupied the cache
-        // (and showed in the management screen) but never served. The
-        // DTO's provider credit, pinned at the fallback above, keeps the
-        // true producer visible on later serves.
-        LyricsOfflineCache.shared.store(
-            dto: lyricsDto,
-            karaoke: repositoryKaraoke,
-            query: searchQuery,
-            source: pipelineSource
-        )
-    }
+    // Teach the ISRC alias map what this fetch resolved, so later
+    // plays of this track — whose metadata resolution usually never
+    // reaches the Web API step — and its timing-offset sharing can
+    // find the recording identity without re-deriving it.
+    TrackIsrcAliases.shared.record(
+        trackId: searchQuery.spotifyTrackId,
+        isrc: lyricsDto.resolvedIsrc ?? searchQuery.isrc
+    )
 
     let lyrics = Lyrics.with {
         $0.data = lyricsDto

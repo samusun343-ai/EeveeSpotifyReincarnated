@@ -71,13 +71,12 @@ final class KaraokeLyricsViewModel: ObservableObject {
         }
     }
 
-    /// The ISRC the offline cache has on file for the current track,
-    /// if its lyrics were ever filed under that identity. Timing
-    /// corrections are shared across duplicate track IDs of one
-    /// recording under this key (and only this key — see
-    /// LyricsTimingOffsets).
+    /// The ISRC on file for the current track, if one of its fetches
+    /// ever resolved one (see TrackIsrcAliases). Timing corrections
+    /// are shared across duplicate track IDs of one recording under
+    /// this key (and only this key — see LyricsTimingOffsets).
     private var identityIsrc: String? {
-        trackId.flatMap { LyricsOfflineCache.shared.isrc(forTrackId: $0) }
+        trackId.flatMap { TrackIsrcAliases.shared.isrc(forTrackId: $0) }
     }
 
     private func refreshTimingOffset() {

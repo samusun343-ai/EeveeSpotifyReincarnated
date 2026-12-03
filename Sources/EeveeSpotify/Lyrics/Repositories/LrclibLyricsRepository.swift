@@ -479,9 +479,9 @@ class LrclibLyricsRepository: LyricsRepository {
         let lines = Array(plainLyrics.components(separatedBy: "\n").dropLast())
 
         // A plain text made only of blank lines (LRCLIB records exist in
-        // that shape) is no lyrics at all: as a DTO it would pass the
-        // offline cache's non-empty-lines guard and be stored and served
-        // as if the song had lyrics. Blank lines *within* real lyrics
+        // that shape) is no lyrics at all: as a DTO it has non-empty
+        // lines, so it would be served (and saved for offline) as if
+        // the song had lyrics. Blank lines *within* real lyrics
         // are untouched — this only fires when every line is blank.
         guard lines.contains(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else {
             throw LyricsError.noSuchSong

@@ -57,8 +57,8 @@ class LrcRedLyricsRepository: LyricsRepository {
             dto = try fetchLrcRedPlainLyrics(isrc: isrc, track: track)
         }
 
-        // Propagate the resolved ISRC onto the DTO so the offline cache
-        // can file the entry under the recording's identity. Resolution
+        // Propagate the resolved ISRC onto the DTO so the fetch can
+        // record the recording's identity in the ISRC alias map. Resolution
         // only ever returns verified tracks now (see resolveLrcRedTrack),
         // so the ISRC is always this recording's own; the flag is kept
         // to make that contract explicit at the point of adoption.

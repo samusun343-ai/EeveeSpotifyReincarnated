@@ -59,7 +59,7 @@ func clearCapturedTrackMetadata(unlessTrackId trackId: String) {
 // Function to fetch track details using Spotify API if we have a token.
 // The response also carries the track's ISRC (`external_ids.isrc`),
 // which used to be parsed away; it is returned as well because the
-// offline cache's identity keying needs it, and this ID-keyed request
+// ISRC alias recording needs it, and this ID-keyed request
 // is the one resolution whose ISRC is certainly this track's own.
 // The track's duration (`duration_ms`) is returned for the same
 // reason and from the same trust: provider signature matching
