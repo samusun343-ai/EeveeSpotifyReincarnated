@@ -867,7 +867,7 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
         return []
     }
 
-    var filled: [String] = []
+    var filledElements: [String] = []
 
     let baseLines = lyrics.data.lines.map { (startMs: Int($0.offsetMs), text: $0.content) }
     let donorLines = donorData.lines.map { (startMs: Int($0.offsetMs), text: $0.content) }
@@ -902,7 +902,7 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
                 lyrics.data.alternatives.append(filled)
             }
 
-            filled.append("translation")
+            filledElements.append("translation")
 
             // Real schema field 19 is the response's list of the
             // languages a translation exists in; keep it naming
@@ -961,7 +961,7 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
         }
 
         if filledAny {
-            filled.append("syllables")
+            filledElements.append("syllables")
             lyrics.data.syncType = .syllableSynced
 
             if !lyrics.data.previewLines.isEmpty {
@@ -972,5 +972,5 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
         }
     }
 
-    return filled
+    return filledElements
 }
