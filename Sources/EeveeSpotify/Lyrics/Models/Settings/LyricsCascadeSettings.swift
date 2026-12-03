@@ -3,11 +3,13 @@ import Foundation
 /// One source the lyrics cascade can consult: Spotify's own
 /// lyrics, or one of the providers. Spotify's lyrics are a member
 /// of the cascade's list like any other source — they can be
-/// disabled and moved down the order — they merely start at the
-/// top of the default order. (The fork's earlier design fixed
+/// disabled and moved down the order. In the default order the
+/// selected source is the top of the cascade and Spotify's own
+/// lyrics sit directly below it. (The fork's earlier design fixed
 /// Spotify's response as an immovable layer 0; the user replaced
-/// that policy on 2026-12-03 with a fully user-ordered list, see
-/// design.md §11.)
+/// that policy on 2026-12-03 with a fully user-ordered list, and
+/// fixed the default order's shape — selected source first — the
+/// same day, see design.md §11.)
 enum LyricsCascadeSource: String, Codable, CaseIterable, Hashable {
     case official
     case spicylyrics
@@ -100,16 +102,22 @@ struct LyricsCascadeSettings: Codable, Equatable {
     }
 
     /// The arrangement in effect until the user stores their own:
-    /// Spotify's own lyrics first, the selected provider directly
-    /// below them — the place the cascade gave it before the order
-    /// became configurable — then the remaining providers in
-    /// their default order. Once the user changes anything in the
-    /// cascade settings, their stored arrangement is used as-is.
+    /// the selected source is the top of the cascade — the
+    /// cascade's base is the selected source's answer in
+    /// principle — with Spotify's own lyrics directly below it,
+    /// then the remaining providers in their default order. (An
+    /// earlier default put Spotify's lyrics first; on tracks with
+    /// official lyrics the selected provider was then never even
+    /// consulted, and the custom lyrics the user had selected
+    /// never appeared. The user fixed the definition on
+    /// 2026-12-03: the selected source IS the cascade's top
+    /// source.) Once the user changes anything in the cascade
+    /// settings, their stored arrangement is used as-is.
     static func defaultArrangement(selectedSource: LyricsSource) -> LyricsCascadeSettings {
         var settings = LyricsCascadeSettings()
         if let selected = LyricsCascadeSource.entry(for: selectedSource) {
-            settings.order = [.official, selected]
-                + LyricsCascadeSource.allCases.filter { $0 != .official && $0 != selected }
+            settings.order = [selected, .official]
+                + LyricsCascadeSource.allCases.filter { $0 != selected && $0 != .official }
         }
         return settings
     }

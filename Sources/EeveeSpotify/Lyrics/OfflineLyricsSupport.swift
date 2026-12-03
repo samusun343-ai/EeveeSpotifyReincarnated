@@ -669,6 +669,7 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
     }
 
     guard var base, let baseEntry, let baseOrigin else {
+        writeDebugLog("[Lyrics][Cascade] v2 \(trackId): base=none, filled=[]")
         throw selectedError ?? LyricsError.noSuchSong
     }
 
@@ -680,21 +681,36 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
             || cascadeSyllablesMissing(base)
     }
 
+    // The serve's own record (one line per serve, written just
+    // before returning): which entries were actually consulted as
+    // donors, and which elements they filled.
+    var consultedDonors: [String] = []
+    var filledElements: [String] = []
+
+    func recordFill(_ filled: [String]) {
+        for element in filled where !filledElements.contains(element) {
+            filledElements.append(element)
+        }
+    }
+
     if isMissing() {
         for entry in settings.donors(below: baseEntry) {
             if !isMissing() { break }
             switch entry {
             case .official:
                 if let genuine, !genuine.data.lines.isEmpty {
-                    applyLyricsCompletion(&base, donor: genuine, translationLanguage: selectedLanguage)
+                    consultedDonors.append("official(genuine)")
+                    recordFill(applyLyricsCompletion(&base, donor: genuine, translationLanguage: selectedLanguage))
                 }
             default:
                 guard let provider = entry.provider else { continue }
                 if let donor = savedAnswer(provider) {
-                    applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage)
+                    consultedDonors.append("\(entry.rawValue)(saved)")
+                    recordFill(applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage))
                 }
                 if isMissing(), let donor = onlineAnswer(provider) {
-                    applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage)
+                    consultedDonors.append("\(entry.rawValue)(online)")
+                    recordFill(applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage))
                 }
             }
         }
@@ -737,6 +753,20 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
         updateLyricsState { $0 = state }
         applyLyricsColors(&base, originalLyrics: genuine)
     }
+
+    let baseLabel: String
+    switch baseOrigin {
+    case .official: baseLabel = "official(genuine)"
+    case .selectedSaved: baseLabel = "\(baseEntry.rawValue)(selected saved)"
+    case .selectedOnline: baseLabel = "\(baseEntry.rawValue)(selected online)"
+    case .otherSaved: baseLabel = "\(baseEntry.rawValue)(saved)"
+    case .otherOnline: baseLabel = "\(baseEntry.rawValue)(online)"
+    }
+    writeDebugLog(
+        "[Lyrics][Cascade] v2 \(trackId): base=\(baseLabel), "
+            + "donors=[\(consultedDonors.joined(separator: ", "))], "
+            + "filled=[\(filledElements.joined(separator: ", "))]"
+    )
 
     return try base.serializedData()
 }

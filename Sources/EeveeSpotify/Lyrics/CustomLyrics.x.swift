@@ -856,10 +856,18 @@ func applyLyricsColors(_ lyrics: inout Lyrics, originalLyrics: Lyrics?) {
 /// translation or syllable span belonging to another version's
 /// lines is worse than none. applyLyricsColors is the same move
 /// for colors, from before the cascade had a name.
-func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLanguage: String?) {
+///
+/// Returns the names of the elements this donor filled
+/// ("translation", "syllables"), so the cascade's serve can log
+/// what a serve actually completed; empty when the donor filled
+/// nothing.
+@discardableResult
+func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLanguage: String?) -> [String] {
     guard let donorData = donor?.data, !donorData.lines.isEmpty else {
-        return
+        return []
     }
+
+    var filled: [String] = []
 
     let baseLines = lyrics.data.lines.map { (startMs: Int($0.offsetMs), text: $0.content) }
     let donorLines = donorData.lines.map { (startMs: Int($0.offsetMs), text: $0.content) }
@@ -893,6 +901,8 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
             } else {
                 lyrics.data.alternatives.append(filled)
             }
+
+            filled.append("translation")
 
             // Real schema field 19 is the response's list of the
             // languages a translation exists in; keep it naming
@@ -951,6 +961,7 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
         }
 
         if filledAny {
+            filled.append("syllables")
             lyrics.data.syncType = .syllableSynced
 
             if !lyrics.data.previewLines.isEmpty {
@@ -960,4 +971,6 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
             }
         }
     }
+
+    return filled
 }

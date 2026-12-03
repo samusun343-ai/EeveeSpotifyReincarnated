@@ -12,7 +12,10 @@ struct EeveeLyricsSettingsView: View {
             lyricsSourceSection()
 
             if viewModel.lyricsSource != .notReplaced {
-                EeveeLyricsCascadeSettingsSection(settings: $cascadeSettings)
+                EeveeLyricsCascadeSettingsSection(
+                    settings: $cascadeSettings,
+                    selectedEntry: LyricsCascadeSource.entry(for: viewModel.lyricsSource)
+                )
 
                 if viewModel.lyricsSource != .genius {
                     geniusFallbackSection()

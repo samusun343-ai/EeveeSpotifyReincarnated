@@ -195,13 +195,16 @@ func walk(
     return (base, settings.donors(below: base))
 }
 
-// The default arrangement: every source on, Spotify's own lyrics
-// first, the providers below in their picker order.
+// The plain order (the stored value's raw material): every
+// source on, Spotify's own lyrics first, the providers below in
+// their picker order. The arrangement in effect until the user
+// stores their own is defaultArrangement instead — the selected
+// provider on top (checked below).
 let defaultSettings = LyricsCascadeSettings()
 check(defaultSettings.enabled, "the cascade is on by default")
 check(
     defaultSettings.activeOrder == LyricsCascadeSource.allCases,
-    "by default every source is active, official first"
+    "the plain order has every source active, official first"
 )
 check(
     LyricsCascadeSource.allCases.dropFirst().compactMap(\.provider)
@@ -217,13 +220,13 @@ check(
     "official is the only non-provider entry; every provider maps to its entry"
 )
 
-// Default walk: Spotify's own lyrics answer, so they are the
+// Plain-order walk: Spotify's own lyrics answer, so they are the
 // base and every provider sits below as a potential donor.
 let defaultWalk = walk(defaultSettings) { _ in true }
-check(defaultWalk.base == .official, "default walk: official is the base when it has lyrics")
+check(defaultWalk.base == .official, "plain-order walk: official is the base when it has lyrics")
 check(
     defaultWalk.donors == Array(LyricsCascadeSource.allCases.dropFirst()),
-    "default walk: every provider is a donor below official"
+    "plain-order walk: every provider is a donor below official"
 )
 
 // Spotify's lyrics switched off: they are not consulted at all,
@@ -298,22 +301,49 @@ check(
 )
 
 // Until the user stores an arrangement, the selected provider
-// sits directly below Spotify's own lyrics — the place the
-// cascade gave it before the order became configurable.
+// is the top of the cascade — the selected source IS the
+// cascade's top source — with Spotify's own lyrics directly
+// below it and the remaining providers in their plain order.
 check(
     LyricsCascadeSettings.defaultArrangement(selectedSource: .lrcRed).order
-        == [.official, .lrcRed, .spicylyrics, .lrclib, .liriQo, .genius, .petit],
-    "default arrangement: the selected provider sits below official"
+        == [.lrcRed, .official, .spicylyrics, .lrclib, .liriQo, .genius, .petit],
+    "default arrangement: the selected provider is the top source"
 )
 check(
     LyricsCascadeSettings.defaultArrangement(selectedSource: .spicylyrics).order
-        == LyricsCascadeSource.allCases,
-    "default arrangement for the first provider is the plain order"
+        == [.spicylyrics, .official, .lrclib, .lrcRed, .liriQo, .genius, .petit],
+    "default arrangement: official sits directly below the selected provider"
 )
 check(
     LyricsCascadeSettings.defaultArrangement(selectedSource: .notReplaced).order
         == LyricsCascadeSource.allCases,
     "default arrangement without a selected provider is the plain order"
+)
+
+// The effective default walked: the selected provider answers,
+// so it is the base — Spotify's own lyrics are not even
+// consulted as the base — and official is the first donor below
+// it, the place it fills a missing translation or syllables from.
+let effectiveDefault = LyricsCascadeSettings.defaultArrangement(selectedSource: .lrcRed)
+let effectiveWalk = walk(effectiveDefault) { _ in true }
+check(effectiveWalk.base == .lrcRed,
+      "effective default walk: the selected provider is the base")
+check(
+    effectiveWalk.donors
+        == [.official, .spicylyrics, .lrclib, .liriQo, .genius, .petit],
+    "effective default walk: official is the first donor below the selected provider"
+)
+
+// The selected provider has no lyrics for a song but Spotify
+// does: official becomes the base, and only the sources below it
+// donate — the selected provider is above the base here, so it
+// is not consulted again as a donor.
+let officialBaseWalk = walk(effectiveDefault) { $0 == .official }
+check(officialBaseWalk.base == .official,
+      "effective default walk: official is the base when the selected provider has none")
+check(
+    officialBaseWalk.donors == [.spicylyrics, .lrclib, .liriQo, .genius, .petit],
+    "effective default walk: donors are the sources below the base only"
 )
 
 if failures > 0 {

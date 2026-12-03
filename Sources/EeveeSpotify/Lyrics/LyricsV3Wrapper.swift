@@ -341,9 +341,32 @@ private func v3GenuineLines(_ fields: [ProtoField]) -> [V3GenuineLine] {
 
 /// Whether the genuine response lacks a translation in the
 /// selected language (the only lack a donor can fill at field 5).
+/// The v2 route's meaning, applied at the byte level: a
+/// translation in some OTHER language does not count — what is
+/// missing is a field-5 translation whose language is the
+/// selected one and which carries at least one line. (An earlier
+/// reading counted any field 5 at all as present, so a response
+/// translated into a different language never had its selected
+/// language filled.)
 private func v3TranslationMissing(_ fields: [ProtoField], selectedLanguage: String?) -> Bool {
     guard let selectedLanguage, !selectedLanguage.isEmpty else { return false }
-    return !fields.contains { $0.number == 5 }
+
+    for field in fields where field.number == 5 && field.wireType == 2 {
+        let translationFields = protoFields(field.payload)
+        guard let languageField = translationFields.first(where: {
+                  $0.number == 1 && $0.wireType == 2
+              }),
+              let code = protoFields(languageField.payload)
+                  .first(where: { $0.number == 1 })?.stringValue,
+              code == selectedLanguage else {
+            continue
+        }
+        if translationFields.contains(where: { $0.number == 2 && $0.wireType == 2 }) {
+            return false
+        }
+    }
+
+    return true
 }
 
 /// Whether any genuine line lacks syncData the donors could fill:
@@ -359,6 +382,15 @@ private func v3SyllablesMissing(_ fields: [ProtoField], lines: [V3GenuineLine]) 
     return syncType != 0 && lines.contains { !$0.hasSyncData }
 }
 
+/// What one genuine-base completion did, for the serve's log
+/// line: the completed body (nil when nothing was filled), the
+/// donors actually consulted, and the elements they filled.
+private struct V3CompletionOutcome {
+    var data: Data?
+    var consultedDonors: [String] = []
+    var filledElements: [String] = []
+}
+
 /// Completes a genuine V3 LyricsResponse at the byte level, in the
 /// cascade's direction: the genuine response is the base, donors
 /// only fill what it lacks — the translation in the user's selected
@@ -366,16 +398,17 @@ private func v3SyllablesMissing(_ fields: [ProtoField], lines: [V3GenuineLine]) 
 /// syllable timing (syncData, field 4 of a line), each under the
 /// same alignment proofs the v2 cascade's fills require
 /// (LyricsGenuineAlignment). Everything else in the body — fields
-/// Eevee does not model — is re-emitted byte for byte. Returns nil
-/// when nothing was filled.
+/// Eevee does not model — is re-emitted byte for byte. The
+/// outcome's data is nil when nothing was filled.
 private func completedV3ResponseData(
     _ response: Data,
-    donors: [() -> Lyrics?],
+    donors: [(label: String, fetch: () -> Lyrics?)],
     selectedLanguage: String?
-) -> Data? {
+) -> V3CompletionOutcome {
+    var outcome = V3CompletionOutcome()
     let fields = protoFields(response)
     let genuineLines = v3GenuineLines(fields)
-    guard !genuineLines.isEmpty else { return nil }
+    guard !genuineLines.isEmpty else { return outcome }
 
     let syncType = fields.first { $0.number == 1 }?.varintValue ?? 0
     var translationMissing = v3TranslationMissing(fields, selectedLanguage: selectedLanguage)
@@ -387,16 +420,17 @@ private func completedV3ResponseData(
         && fields.contains { $0.number == 5 }
 
     guard translationMissing || syllablesMissing || languagesMissing else {
-        return nil
+        return outcome
     }
 
     var filledLinePayloads: [Int: Data] = [:]
     var appendedFields = Data()
     var filledAny = false
 
-    for fetchDonor in donors {
+    for donorSource in donors {
         if !translationMissing && !syllablesMissing { break }
-        guard let donor = fetchDonor() else { continue }
+        outcome.consultedDonors.append(donorSource.label)
+        guard let donor = donorSource.fetch() else { continue }
         let donorData = donor.data
         guard !donorData.lines.isEmpty else { continue }
 
@@ -424,6 +458,11 @@ private func completedV3ResponseData(
             for line in filledLines {
                 message += protoFieldString(2, line)
             }
+            // A genuine translation in another language may
+            // already occupy field 5; the filled one is appended
+            // after it, and a singular message field decodes as
+            // its last occurrence — the selected language wins,
+            // as an appended alternative does on the v2 route.
             appendedFields += protoFieldBytes(5, message)
             let listedLanguages = fields
                 .filter { $0.number == 18 }
@@ -434,6 +473,7 @@ private func completedV3ResponseData(
             languagesMissing = false
             translationMissing = false
             filledAny = true
+            outcome.filledElements.append("translation")
         }
 
         if syllablesMissing {
@@ -475,6 +515,10 @@ private func completedV3ResponseData(
             if filledAll {
                 syllablesMissing = false
             }
+            if !filledLinePayloads.isEmpty,
+               !outcome.filledElements.contains("syllables") {
+                outcome.filledElements.append("syllables")
+            }
         }
     }
 
@@ -485,9 +529,10 @@ private func completedV3ResponseData(
        let code = codeField.stringValue, !code.isEmpty {
         appendedFields += protoFieldString(18, code)
         filledAny = true
+        outcome.filledElements.append("languages")
     }
 
-    guard filledAny else { return nil }
+    guard filledAny else { return outcome }
 
     // A response that gained syncData is rich-synced, whatever its
     // lines were timed as before.
@@ -504,34 +549,37 @@ private func completedV3ResponseData(
         }
     }
     result += appendedFields
-    return result
+    outcome.data = result
+    return outcome
 }
 
 /// The donor layers for a genuine V3 base, in the cascade's
-/// configured order: the entries below Spotify's own lyrics in
-/// the user's order (LyricsCascadeSettings), each consulted the
-/// same way as on the v2 route — a provider's stored answer
-/// first, then online (the selected provider through
+/// configured order: the entries below the base — Spotify's own
+/// lyrics, on the one path this function serves — in the user's
+/// order (LyricsCascadeSettings), each consulted the same way as
+/// on the v2 route — a provider's stored answer first, then
+/// online (the selected provider through
 /// getLyricsDataForCurrentTrack, any other provider through a
-/// donor fetch). The layers are lazy: each closure fetches its
-/// layer only when the completion loop reaches it, and the loop
-/// stops reaching once nothing fillable is missing — the same
-/// cutoff shape as v2, where a saved answer that fills the lack
-/// means the online fetch never runs.
-private func v3DonorLyrics(_ path: String) -> [() -> Lyrics?] {
+/// donor fetch). The layers are lazy and labeled: each closure
+/// fetches its layer only when the completion loop reaches it,
+/// and the loop stops reaching once nothing fillable is missing
+/// — the same cutoff shape as v2, where a saved answer that
+/// fills the lack means the online fetch never runs. The label
+/// names the layer for the serve's log line.
+private func v3DonorLyrics(_ path: String) -> [(label: String, fetch: () -> Lyrics?)] {
     let selectedSource = UserDefaults.lyricsSource
-    var donors: [() -> Lyrics?] = []
+    var donors: [(label: String, fetch: () -> Lyrics?)] = []
 
     for entry in UserDefaults.lyricsCascadeSettings.donors(below: .official) {
         guard let provider = entry.provider else { continue }
 
-        donors.append {
+        donors.append((label: "\(entry.rawValue)(saved)", fetch: {
             guard let trackId = extractTrackId(from: path),
                   let savedEntry = cascadeSavedEntry(trackId: trackId, source: provider)
             else { return nil }
             return savedDisplayLyrics(savedEntry)
-        }
-        donors.append {
+        }))
+        donors.append((label: "\(entry.rawValue)(online)", fetch: {
             if provider == selectedSource {
                 guard let donorData = try? getLyricsDataForCurrentTrack(path, originalLyrics: nil)
                 else { return nil }
@@ -539,79 +587,123 @@ private func v3DonorLyrics(_ path: String) -> [() -> Lyrics?] {
             }
             guard let trackId = extractTrackId(from: path) else { return nil }
             return try? loadCascadeDonorLyricsForTrackId(trackId, source: provider)
-        }
+        }))
     }
 
     return donors
 }
 
-/// Lyrics hook entry point for v3 requests. Spotify's own answer is
-/// the base on this route too — the completion works on the genuine
-/// body at the byte level, so a provider base cannot take its place
-/// here — provided Spotify's own lyrics are an active cascade
-/// entry: when the genuine wrapper carries lines, it is completed
-/// from the entries below it in the user's order (see
-/// completedV3ResponseData) and otherwise served unchanged. When
-/// the genuine answer carries no lyrics (this route answers 404
-/// for tracks without official lyrics), or Spotify's own lyrics
-/// are switched off in the cascade, the answer is the same
+/// Lyrics hook entry point for v3 requests. The cascade's
+/// settings mean the same here as on the v2 route (design.md
+/// §11): the first active entry in the user's order is the base,
+/// the entries below it only fill what the base lacks, and with
+/// the cascade off the legacy chain runs — the selected provider
+/// replaces Spotify's lyrics, and Spotify's stand only when the
+/// chain throws.
+///
+/// The one path this entry point can serve directly is a genuine
+/// base: when Spotify's own lyrics are the first active entry and
+/// the genuine wrapper carries lines, the genuine response is the
+/// base and is completed at the byte level from the entries below
+/// it (see completedV3ResponseData) — a provider base cannot take
+/// its place there, because the completion works on the genuine
+/// body itself. Every other arrangement is answered by the same
 /// per-task v1 flow the v2 route produces (eeveeLyricsData),
-/// re-encoded as a wrapper. With the cascade switched off, a
-/// genuine wrapper is served exactly as Spotify sent it, as on
-/// this route before the cascade existed.
+/// re-encoded as a wrapper: no genuine lyrics (this route answers
+/// 404 for tracks without official lyrics), the cascade off,
+/// Spotify's own lyrics switched off, or a provider ranked above
+/// Spotify's own lyrics. The v1 flow cannot consult the genuine
+/// body (it does not parse as V1 Lyrics), so when Spotify's
+/// lyrics would have been the base in the v2 walk but are
+/// outranked or switched off here, the flow finds no genuine
+/// answer to stand on: if a provider answers, it is the base; if
+/// nothing answers, the flow throws and the hook serves the
+/// genuine buffer — Spotify's lyrics stand, uncompleted, rather
+/// than a wrong base being served.
 func eeveeLyricsWrapperData(_ path: String, genuineData: Data, task: URLSessionTask) throws -> Data {
     let cascadeSettings = UserDefaults.lyricsCascadeSettings
+    let trackId = extractTrackId(from: path) ?? "unknown"
+    let genuineHasLyrics = wrapperHasLyrics(genuineData)
 
-    if wrapperHasLyrics(genuineData) {
-        if !cascadeSettings.enabled {
-            return genuineData
-        }
+    // The v1 flow's answer to this request, re-encoded as a
+    // wrapper. The route taken is logged; the flow's own cascade
+    // serve logs its base, donors and fills as on the v2 route.
+    func v1FlowAnswer(reason: String) throws -> Data {
+        writeDebugLog("[Lyrics][Cascade] v3 \(trackId): route=v1 flow (\(reason))")
+        let v1Data = try eeveeLyricsData(
+            path,
+            originalLyrics: nil,
+            spotifyHasOwnLyrics: genuineHasLyrics,
+            task: task
+        )
+        let lyrics = try Lyrics(serializedBytes: v1Data)
+        return lyricsWrapperData(from: lyrics)
+    }
 
-        if cascadeSettings.activeOrder.contains(.official) {
-            let wrapperFields = protoFields(genuineData)
+    guard genuineHasLyrics else {
+        return try v1FlowAnswer(reason: "no genuine lyrics")
+    }
 
-            if let responseIndex = wrapperFields.firstIndex(where: {
-                $0.number == 2 && $0.wireType == 2
-            }) {
-                let selectedLanguage = UserDefaults.standard.string(
-                    forKey: LyricsDto.selectedTranslationLanguageKey
-                )
-                let response = wrapperFields[responseIndex].payload
+    guard cascadeSettings.enabled else {
+        return try v1FlowAnswer(reason: "cascade off")
+    }
 
-                // Donors are consulted only when the genuine response
-                // lacks something they could fill; a response missing
-                // only its translation language list is completed
-                // without any provider traffic.
-                let responseFields = protoFields(response)
-                let genuineLines = v3GenuineLines(responseFields)
-                let needsDonors = v3TranslationMissing(
-                    responseFields, selectedLanguage: selectedLanguage
-                ) || v3SyllablesMissing(responseFields, lines: genuineLines)
-                let completed = completedV3ResponseData(
-                    response,
-                    donors: needsDonors ? v3DonorLyrics(path) : [],
-                    selectedLanguage: selectedLanguage
-                )
+    guard cascadeSettings.activeOrder.first == .official else {
+        return try v1FlowAnswer(
+            reason: cascadeSettings.activeOrder.contains(.official)
+                ? "a provider is ranked above Spotify's lyrics"
+                : "Spotify's lyrics are switched off"
+        )
+    }
 
-                if let completed {
-                    var wrapper = Data()
-                    for (index, field) in wrapperFields.enumerated() {
-                        wrapper += index == responseIndex
-                            ? protoFieldBytes(2, completed)
-                            : field.raw
-                    }
-                    return wrapper
-                }
-            }
-        }
+    // Spotify's own lyrics are the first active entry and the
+    // genuine wrapper carries lines: the genuine response is the
+    // base, completed at the byte level from every active entry
+    // below it.
+    let wrapperFields = protoFields(genuineData)
 
+    guard let responseIndex = wrapperFields.firstIndex(where: {
+        $0.number == 2 && $0.wireType == 2
+    }) else {
+        writeDebugLog("[Lyrics][Cascade] v3 \(trackId): base=official(genuine), donors=[], filled=[]")
         return genuineData
     }
 
-    // Spotify's own lyrics are switched off in the cascade (or
-    // the genuine answer carried none): the v1 flow answers, and
-    // its answer is re-encoded as a wrapper.
-    let v1Data = try eeveeLyricsData(path, originalLyrics: nil, spotifyHasOwnLyrics: false, task: task)
-    let lyrics = try Lyrics(serializedBytes: v1Data)
-    return lyricsWrapperData(from: lyrics)
+    let selectedLanguage = UserDefaults.standard.string(
+        forKey: LyricsDto.selectedTranslationLanguageKey
+    )
+    let response = wrapperFields[responseIndex].payload
+
+    // Donors are consulted only when the genuine response
+    // lacks something they could fill; a response missing
+    // only its translation language list is completed
+    // without any provider traffic.
+    let responseFields = protoFields(response)
+    let genuineLines = v3GenuineLines(responseFields)
+    let needsDonors = v3TranslationMissing(
+        responseFields, selectedLanguage: selectedLanguage
+    ) || v3SyllablesMissing(responseFields, lines: genuineLines)
+    let outcome = completedV3ResponseData(
+        response,
+        donors: needsDonors ? v3DonorLyrics(path) : [],
+        selectedLanguage: selectedLanguage
+    )
+
+    writeDebugLog(
+        "[Lyrics][Cascade] v3 \(trackId): base=official(genuine), "
+            + "donors=[\(outcome.consultedDonors.joined(separator: ", "))], "
+            + "filled=[\(outcome.filledElements.joined(separator: ", "))]"
+    )
+
+    if let completed = outcome.data {
+        var wrapper = Data()
+        for (index, field) in wrapperFields.enumerated() {
+            wrapper += index == responseIndex
+                ? protoFieldBytes(2, completed)
+                : field.raw
+        }
+        return wrapper
+    }
+
+    return genuineData
 }

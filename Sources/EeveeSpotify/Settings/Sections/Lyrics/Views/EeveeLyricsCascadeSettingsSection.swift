@@ -4,11 +4,14 @@ import SwiftUI
 /// sources are switched on, and the order they are consulted in
 /// (design.md §11). Spotify's own lyrics are one row like any
 /// other — switch them off or drag them down and a provider's
-/// answer becomes the base instead. The last switched-on source
-/// cannot be switched off: a cascade with no sources would have
-/// nothing to consult.
+/// answer becomes the base instead. Until the order is changed,
+/// the selected lyrics source is the top row: it is the cascade's
+/// top source, and its row is marked as the selected one. The
+/// last switched-on source cannot be switched off: a cascade
+/// with no sources would have nothing to consult.
 struct EeveeLyricsCascadeSettingsSection: View {
     @Binding var settings: LyricsCascadeSettings
+    let selectedEntry: LyricsCascadeSource?
 
     var body: some View {
         Section {
@@ -20,7 +23,14 @@ struct EeveeLyricsCascadeSettingsSection: View {
             if settings.enabled {
                 ForEach(settings.normalizedOrder, id: \.self) { source in
                     Toggle(isOn: enabledBinding(for: source)) {
-                        Text(title(for: source))
+                        HStack {
+                            Text(title(for: source))
+                            if source == selectedEntry {
+                                Text("lyrics_cascade_selected".localized)
+                                    .font(.caption)
+                                    .foregroundColor(.gray)
+                            }
+                        }
                     }
                     .disabled(settings.activeOrder == [source])
                 }
