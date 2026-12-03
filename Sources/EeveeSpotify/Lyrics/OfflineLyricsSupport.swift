@@ -648,35 +648,120 @@ private func servePlaybackLyricsData(_ path: String, originalLyrics: Lyrics?, sp
     }
 }
 
-/// What a cascade base lacks, one test per completion element
-/// (LyricsCompletion.Element): line timing — the response is
-/// unsynced, so no line carries a start; a real translation
-/// alternative in the language the user selected in Spotify's
-/// translation UI; or — only while karaoke is enabled — syllable
-/// timing on a timed line that has none. The per-donor fill
-/// re-tests the same lacks over plain values as it works
-/// (LyricsCompletion.isMissing); these are the serve walk's
-/// form of the tests, over the response as served.
-private func cascadeLineTimingMissing(_ lyrics: Lyrics) -> Bool {
-    lyrics.data.syncType == .unsynced
+/// What one cascade completion walk did, for the serve's log
+/// line and the composite save's provenance: the entries
+/// actually consulted as donors, the elements their fills
+/// landed, and the donors whose fills landed (a consulted
+/// donor that filled nothing contributed nothing to record).
+struct CascadeWalkRecord {
+    var consultedDonors: [String] = []
+    var filledElements: [String] = []
+    var contributingDonors: [LyricsCascadeSource] = []
 }
 
-private func cascadeTranslationMissing(_ lyrics: Lyrics, selectedLanguage: String?) -> Bool {
-    guard let selectedLanguage, !selectedLanguage.isEmpty else { return false }
-    return !lyrics.data.alternatives.contains {
-        $0.language == selectedLanguage && !$0.lines.isEmpty
+/// The cascade's one completion walk, shared by both serve
+/// routes (the v2 serve below and the v3 route's genuine base,
+/// in LyricsV3Wrapper): the entries below the base, in order,
+/// each consulted the same way — a provider's stored answer,
+/// then its online one — applying each answer's fill
+/// (applyLyricsCompletion) until nothing the donors could fill
+/// is missing. The base is re-tested after every fill: a timing
+/// fill that promotes the base to line-synced makes its
+/// syllable lack visible to the walk as well (the per-donor
+/// fill already attempted it on the lines the fill timed).
+///
+/// The walk's lack test is the completion's own, over the base
+/// as it currently stands (LyricsCompletion.missingElements
+/// over lyricsCompletionBaseView), with the line-timing lack
+/// also kept in its response-level form — an unsynced response
+/// times no line. Over every state a base can be in the two
+/// forms agree: a response's lines carry starts exactly when
+/// its syncType says so, so "some line lacks a start" and
+/// "unsynced" test the same bases, a timed line lacking
+/// syllables is the syllable lack in both forms, and the
+/// translation lack is the same alternative test. The
+/// response-level form additionally covers a base with no
+/// lines at all, whose lack no donor can cure but which the
+/// walk has always still attempted.
+///
+/// How an entry yields its answer is the caller's: the
+/// closures supply a provider's stored and online answers and
+/// Spotify's own lyrics (consulted only when the genuine
+/// response arrived with lines, which the closure decides),
+/// so each route keeps the fetch forms — and side effects —
+/// it has always used.
+func cascadeComplete(
+    _ base: inout Lyrics,
+    entries: [LyricsCascadeSource],
+    selectedLanguage: String?,
+    savedAnswer: (LyricsSource) -> Lyrics?,
+    onlineAnswer: (LyricsSource) -> Lyrics?,
+    officialAnswer: () -> Lyrics?
+) -> CascadeWalkRecord {
+    let karaokeEnabled = UserDefaults.karaokeOptions.enabled
+
+    func isMissing() -> Bool {
+        base.data.syncType == .unsynced
+            || !LyricsCompletion.missingElements(
+                in: lyricsCompletionBaseView(base),
+                selectedLanguage: selectedLanguage,
+                karaokeEnabled: karaokeEnabled
+            ).isEmpty
     }
+
+    var record = CascadeWalkRecord()
+
+    /// One consultation: a donor that answered is recorded as
+    /// consulted, and what its fill landed is recorded against
+    /// its entry.
+    func consult(
+        _ donor: Lyrics?, label: String, from entry: LyricsCascadeSource
+    ) {
+        guard let donor else { return }
+        record.consultedDonors.append(label)
+        let filled = applyLyricsCompletion(
+            &base, donor: donor, translationLanguage: selectedLanguage
+        )
+        if !filled.isEmpty, !record.contributingDonors.contains(entry) {
+            record.contributingDonors.append(entry)
+        }
+        for element in filled where !record.filledElements.contains(element) {
+            record.filledElements.append(element)
+        }
+    }
+
+    guard isMissing() else { return record }
+
+    for entry in entries {
+        if !isMissing() { break }
+        switch entry {
+        case .official:
+            consult(officialAnswer(), label: "official(genuine)", from: entry)
+        default:
+            guard let provider = entry.provider else { continue }
+            consult(
+                savedAnswer(provider),
+                label: "\(entry.rawValue)(saved)", from: entry
+            )
+            if isMissing() {
+                consult(
+                    onlineAnswer(provider),
+                    label: "\(entry.rawValue)(online)", from: entry
+                )
+            }
+        }
+    }
+
+    return record
 }
 
-private func cascadeSyllablesMissing(_ lyrics: Lyrics) -> Bool {
-    // Syllable timing in a native response renders as karaoke-style
-    // highlighting whether Eevee's karaoke setting is on or not —
-    // the client follows the response's syncType, not the setting —
-    // so with karaoke off nothing counts as missing, and no donor
-    // is fetched for a fill that must not happen.
-    guard UserDefaults.karaokeOptions.enabled else { return false }
-    return lyrics.data.syncType != .unsynced
-        && lyrics.data.lines.contains { $0.syllables.isEmpty }
+/// One provider's stored answer for a cascade walk, in display
+/// form: the stored-answer lookup (cascadeSavedEntry) read as
+/// the lyrics it shows. The walk's saved-answer closure on both
+/// serve routes is this, per provider.
+func cascadeStoredAnswer(trackId: String, provider: LyricsSource) -> Lyrics? {
+    cascadeSavedEntry(trackId: trackId, source: provider)
+        .flatMap { savedDisplayLyrics($0) }
 }
 
 /// One provider's stored answer for the cascade: the entry saved
@@ -684,8 +769,8 @@ private func cascadeSyllablesMissing(_ lyrics: Lyrics) -> Bool {
 /// switch like every other use of a saved answer.
 /// (savedOfflineLyricsEntry is the selected provider's form of
 /// this lookup, with the cross-provider fallback the legacy
-/// chain's last step adds.) Shared with the v3 route's donor
-/// layers (LyricsV3Wrapper).
+/// chain's last step adds.) Shared with the v3 route, whose
+/// completion walk reads stored answers through it too.
 func cascadeSavedEntry(trackId: String, source: LyricsSource) -> OfflineLyricsStore.Entry? {
     guard UserDefaults.offlineLyricsEnabled else { return nil }
     let store = OfflineLyricsStore.shared
@@ -761,8 +846,7 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
     // state, no karaoke changes — the way saved answers have
     // always been mined as donors.
     func savedAnswer(_ provider: LyricsSource) -> Lyrics? {
-        cascadeSavedEntry(trackId: trackId, source: provider)
-            .flatMap { savedDisplayLyrics($0) }
+        cascadeStoredAnswer(trackId: trackId, provider: provider)
     }
 
     // A provider's online answer, or nil when it yields nothing.
@@ -819,60 +903,24 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
         throw selectedError ?? LyricsError.noSuchSong
     }
 
-    // The completion walk: entries below the base, in order, each
-    // consulted the same way (stored answer, then online), until
-    // nothing the donors could fill is missing. The base is
-    // re-tested after every donor: a timing fill that promotes
-    // the base to line-synced makes its syllable lack visible to
-    // the walk as well (the per-donor fill already attempted it
-    // on the lines the fill timed).
-    func isMissing() -> Bool {
-        cascadeLineTimingMissing(base)
-            || cascadeTranslationMissing(base, selectedLanguage: selectedLanguage)
-            || cascadeSyllablesMissing(base)
-    }
-
-    // The serve's own record (one line per serve, written just
-    // before returning): which entries were actually consulted as
-    // donors, and which elements they filled.
-    var consultedDonors: [String] = []
-    var filledElements: [String] = []
-    // The donors whose fills actually landed — the composite
-    // save's provenance (a consulted donor that filled nothing
-    // contributed nothing to record).
-    var contributingDonors: [LyricsCascadeSource] = []
-
-    func recordFill(_ filled: [String], from entry: LyricsCascadeSource) {
-        if !filled.isEmpty, !contributingDonors.contains(entry) {
-            contributingDonors.append(entry)
-        }
-        for element in filled where !filledElements.contains(element) {
-            filledElements.append(element)
-        }
-    }
-
-    if isMissing() {
-        for entry in settings.donors(below: baseEntry) {
-            if !isMissing() { break }
-            switch entry {
-            case .official:
-                if let genuine, !genuine.data.lines.isEmpty {
-                    consultedDonors.append("official(genuine)")
-                    recordFill(applyLyricsCompletion(&base, donor: genuine, translationLanguage: selectedLanguage), from: entry)
-                }
-            default:
-                guard let provider = entry.provider else { continue }
-                if let donor = savedAnswer(provider) {
-                    consultedDonors.append("\(entry.rawValue)(saved)")
-                    recordFill(applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage), from: entry)
-                }
-                if isMissing(), let donor = onlineAnswer(provider) {
-                    consultedDonors.append("\(entry.rawValue)(online)")
-                    recordFill(applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage), from: entry)
-                }
-            }
-        }
-    }
+    // The completion walk over the entries below the base (the
+    // one walk, cascadeComplete): each entry consulted the same
+    // way — a provider's stored answer, then its online one;
+    // Spotify's own entry donates the genuine response itself —
+    // until nothing the donors could fill is missing. The
+    // record is the serve's own (its log line below, and the
+    // composite save's provenance).
+    let walk = cascadeComplete(
+        &base,
+        entries: settings.donors(below: baseEntry),
+        selectedLanguage: selectedLanguage,
+        savedAnswer: savedAnswer,
+        onlineAnswer: onlineAnswer,
+        officialAnswer: { genuine.flatMap { $0.data.lines.isEmpty ? nil : $0 } }
+    )
+    let consultedDonors = walk.consultedDonors
+    let filledElements = walk.filledElements
+    let contributingDonors = walk.contributingDonors
 
     // The completed answer is saved back as a composite, so a
     // later offline serve of this track shows what the online

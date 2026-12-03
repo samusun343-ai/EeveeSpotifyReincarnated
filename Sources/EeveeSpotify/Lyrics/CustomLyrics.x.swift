@@ -1028,6 +1028,44 @@ func donorAlternativeLines(
     )
 }
 
+/// A response reduced to what the completion's missing tests
+/// read (LyricsCompletion.BaseView): each line's start, its text
+/// and whether it carries syllables, and the response's
+/// translations as language → line count. The starts are the
+/// caller's own tracking where it has one (applyLyricsCompletion
+/// carries a base's starts across one donor's fills); the plain
+/// form derives them from the response as it stands — nil for
+/// every line while the response is unsynced, since the wire
+/// carries no per-line timing presence and an unsynced
+/// response's offsets are all the zero default. Shared by the
+/// per-donor fill and the cascade's serve walk
+/// (cascadeComplete, in OfflineLyricsSupport), so both read a
+/// base's lacks the same way.
+func lyricsCompletionBaseView(_ lyrics: Lyrics) -> LyricsCompletion.BaseView {
+    lyricsCompletionBaseView(
+        lyrics,
+        starts: lyrics.data.lines.map {
+            lyrics.data.syncType == .unsynced ? nil : Int($0.offsetMs)
+        }
+    )
+}
+
+func lyricsCompletionBaseView(
+    _ lyrics: Lyrics, starts: [Int?]
+) -> LyricsCompletion.BaseView {
+    LyricsCompletion.BaseView(
+        lines: zip(starts, lyrics.data.lines).map {
+            (
+                startMs: $0.0, text: $0.1.content,
+                hasSyllables: !$0.1.syllables.isEmpty
+            )
+        },
+        alternatives: lyrics.data.alternatives.map {
+            (language: $0.language, lineCount: $0.lines.count)
+        }
+    )
+}
+
 /// Completes a base response with the elements a lower entry's
 /// answer carries and the base lacks — the cascade's fill.
 /// Which response is the base and which entries donate is the
@@ -1101,17 +1139,7 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
     }
 
     func baseView() -> LyricsCompletion.BaseView {
-        LyricsCompletion.BaseView(
-            lines: zip(baseStarts, lyrics.data.lines).map {
-                (
-                    startMs: $0.0, text: $0.1.content,
-                    hasSyllables: !$0.1.syllables.isEmpty
-                )
-            },
-            alternatives: lyrics.data.alternatives.map {
-                (language: $0.language, lineCount: $0.lines.count)
-            }
-        )
+        lyricsCompletionBaseView(lyrics, starts: baseStarts)
     }
 
     var filledElements: [String] = []
@@ -1136,9 +1164,15 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
             )
 
             if !timingFill.isEmpty {
+                // All starts land first: a filled line's end is
+                // derived over the base as now timed (below), so
+                // it must not depend on the order the fill's
+                // entries happen to be visited in.
                 for (index, startMs) in timingFill {
                     baseStarts[index] = startMs
                     lyrics.data.lines[index].offsetMs = Int32(startMs)
+                }
+                for (index, startMs) in timingFill {
                     // The native block needs a per-line end to
                     // highlight and seek — the derivation
                     // LyricsDto's own encoding makes: the next
