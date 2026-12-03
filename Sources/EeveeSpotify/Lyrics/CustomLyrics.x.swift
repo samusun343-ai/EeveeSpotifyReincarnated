@@ -833,18 +833,19 @@ func applyLyricsColors(_ lyrics: inout Lyrics, originalLyrics: Lyrics?) {
     }
 }
 
-/// Completes a base response with the attributes a lower layer's
-/// answer carries and the base lacks — the cascade's fill, in the
-/// direction the fork's policy sets: Spotify's own response is the
-/// base whenever it arrived with lyrics (see
-/// completedGenuineLyricsData in OfflineLyricsSupport), and donors
-/// only fill. Two attributes fill, the ones a provider's answer can
-/// have while the genuine response for the same track does not:
+/// Completes a base response with the attributes a lower entry's
+/// answer carries and the base lacks — the cascade's fill.
+/// Which response is the base and which entries donate is the
+/// cascade serve's business (cascadeServedLyricsData in
+/// OfflineLyricsSupport, under the user's configured order);
+/// this function is the fill itself, applied per donor. Two
+/// attributes fill, the ones a donor's answer can have while the
+/// base for the same track does not:
 ///
 /// - a translation in the language the user selected in Spotify's
-///   own translation UI, when the genuine response has no real
+///   own translation UI, when the base has no real
 ///   alternative in it;
-/// - syllable timing for lines the genuine response timed only by
+/// - syllable timing for lines the base timed only by
 ///   line, from a donor whose lines carry it — only while karaoke
 ///   is enabled, since syllable timing in a native response renders
 ///   as karaoke highlighting regardless of the setting.
