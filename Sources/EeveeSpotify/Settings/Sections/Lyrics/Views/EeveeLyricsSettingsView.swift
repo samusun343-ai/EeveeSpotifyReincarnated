@@ -4,6 +4,13 @@ struct EeveeLyricsSettingsView: View {
     @StateObject var viewModel = EeveeLyricsSettingsViewModel()
     @State private var karaokeOptions: KaraokeOptions = UserDefaults.karaokeOptions
     @State private var cascadeSettings: LyricsCascadeSettings = UserDefaults.lyricsCascadeSettings
+    /// Set when `cascadeSettings` is being refreshed after a
+    /// source change: the refresh must not be saved back, or an
+    /// arrangement the user never made (the unconfigured one the
+    /// getter derives) would become their stored arrangement
+    /// merely because they changed the source with this screen
+    /// open.
+    @State private var cascadeRefreshInFlight = false
     @State private var timingOffsets: LyricsTimingOffsets = UserDefaults.lyricsTimingOffsets
     @State var spicyLyricsApiKey: String = UserDefaults.spicyLyricsApiKey
 
@@ -49,6 +56,10 @@ struct EeveeLyricsSettingsView: View {
             invalidateKaraokeOptionsChange()
         }
         .onChange(of: cascadeSettings) {
+            if cascadeRefreshInFlight {
+                cascadeRefreshInFlight = false
+                return
+            }
             UserDefaults.lyricsCascadeSettings = $0
             // A waiting prefetched answer was produced under the
             // previous arrangement of sources; it must not be
@@ -58,11 +69,17 @@ struct EeveeLyricsSettingsView: View {
         .onChange(of: viewModel.lyricsSource) { _ in
             // The arrangement on screen was loaded when the view
             // opened: after a source change it is refreshed from
-            // the stored (and just reconciled) value, instead of
-            // the previous selection's derived default being the
-            // value a later edit here would save as the user's
-            // own arrangement.
-            cascadeSettings = UserDefaults.lyricsCascadeSettings
+            // the stored (and just reconciled) value — or, when
+            // nothing is stored, the unconfigured arrangement for
+            // the new selection — instead of the previous
+            // selection's arrangement staying on screen as the
+            // value a later edit here would save. The refresh
+            // itself saves nothing (see cascadeRefreshInFlight).
+            let refreshed = UserDefaults.lyricsCascadeSettings
+            if refreshed != cascadeSettings {
+                cascadeRefreshInFlight = true
+                cascadeSettings = refreshed
+            }
         }
         .onChange(of: timingOffsets) { UserDefaults.lyricsTimingOffsets = $0 }
         .onChange(of: spicyLyricsApiKey) { UserDefaults.spicyLyricsApiKey = $0 }

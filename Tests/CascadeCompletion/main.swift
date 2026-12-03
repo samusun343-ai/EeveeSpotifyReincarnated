@@ -198,8 +198,8 @@ func walk(
 // The plain order (the stored value's raw material): every
 // source on, Spotify's own lyrics first, the providers below in
 // their picker order. The arrangement in effect until the user
-// stores their own is defaultArrangement instead — the selected
-// provider on top (checked below).
+// stores their own is unconfiguredArrangement instead — the
+// selected provider alone (checked below).
 let defaultSettings = LyricsCascadeSettings()
 check(defaultSettings.enabled, "the cascade is on by default")
 check(
@@ -300,50 +300,47 @@ check(
     "a stale stored order normalizes to every source exactly once"
 )
 
-// Until the user stores an arrangement, the selected provider
-// is the top of the cascade — the selected source IS the
-// cascade's top source — with Spotify's own lyrics directly
-// below it and the remaining providers in their plain order.
+// Until the user stores an arrangement there is no default
+// order: the unconfigured arrangement switches ONLY the
+// selected provider on — Spotify's own lyrics included,
+// everything else is off — so the cascade has no donors and
+// does not run at all (the serve gates on a stored arrangement
+// existing; these cases pin the arrangement's own shape). The
+// list's order is the settings screen's display order: the
+// selected provider first, the rest in their plain order.
+let unconfigured = LyricsCascadeSettings.unconfiguredArrangement(selectedSource: .lrcRed)
 check(
-    LyricsCascadeSettings.defaultArrangement(selectedSource: .lrcRed).order
+    unconfigured.order
         == [.lrcRed, .official, .spicylyrics, .lrclib, .liriQo, .genius, .petit],
-    "default arrangement: the selected provider is the top source"
+    "unconfigured arrangement: the selected provider heads the display order"
 )
 check(
-    LyricsCascadeSettings.defaultArrangement(selectedSource: .spicylyrics).order
-        == [.spicylyrics, .official, .lrclib, .lrcRed, .liriQo, .genius, .petit],
-    "default arrangement: official sits directly below the selected provider"
+    unconfigured.activeOrder == [.lrcRed],
+    "unconfigured arrangement: the selected provider is the only active source"
 )
 check(
-    LyricsCascadeSettings.defaultArrangement(selectedSource: .notReplaced).order
-        == LyricsCascadeSource.allCases,
-    "default arrangement without a selected provider is the plain order"
+    unconfigured.disabledSources.contains(.official),
+    "unconfigured arrangement: Spotify's own lyrics are switched off like any other source"
 )
-
-// The effective default walked: the selected provider answers,
-// so it is the base — Spotify's own lyrics are not even
-// consulted as the base — and official is the first donor below
-// it, the place it fills a missing translation or syllables from.
-let effectiveDefault = LyricsCascadeSettings.defaultArrangement(selectedSource: .lrcRed)
-let effectiveWalk = walk(effectiveDefault) { _ in true }
-check(effectiveWalk.base == .lrcRed,
-      "effective default walk: the selected provider is the base")
 check(
-    effectiveWalk.donors
-        == [.official, .spicylyrics, .lrclib, .liriQo, .genius, .petit],
-    "effective default walk: official is the first donor below the selected provider"
+    LyricsCascadeSettings.unconfiguredArrangement(selectedSource: .notReplaced).activeOrder.isEmpty,
+    "unconfigured arrangement without a selected provider has no active source"
 )
 
-// The selected provider has no lyrics for a song but Spotify
-// does: official becomes the base, and only the sources below it
-// donate — the selected provider is above the base here, so it
-// is not consulted again as a donor.
-let officialBaseWalk = walk(effectiveDefault) { $0 == .official }
-check(officialBaseWalk.base == .official,
-      "effective default walk: official is the base when the selected provider has none")
+// The unconfigured arrangement walked: the selected provider is
+// the base when it answers, and there is nothing below it to
+// donate — no completion is possible. And Spotify's own lyrics
+// are not consulted at all: a song only they have has no base
+// here (in the real serve, the unconfigured state never reaches
+// the walk — the pre-cascade chain runs instead).
+let unconfiguredWalk = walk(unconfigured) { _ in true }
+check(unconfiguredWalk.base == .lrcRed,
+      "unconfigured walk: the selected provider is the base")
+check(unconfiguredWalk.donors.isEmpty,
+      "unconfigured walk: there are no donors")
 check(
-    officialBaseWalk.donors == [.spicylyrics, .lrclib, .liriQo, .genius, .petit],
-    "effective default walk: donors are the sources below the base only"
+    walk(unconfigured) { $0 == .official }.base == nil,
+    "unconfigured walk: official alone answering makes no base"
 )
 
 // MARK: - Settings: reconciliation with a changed selection
@@ -369,7 +366,8 @@ check(
         && storedArrangement.normalizedOrder.last == .petit,
     "reconcile keeps the other entries' relative order"
 )
-var alreadyAligned = LyricsCascadeSettings.defaultArrangement(selectedSource: .liriQo)
+var alreadyAligned = LyricsCascadeSettings()
+alreadyAligned.order = [.liriQo, .official, .spicylyrics, .lrclib, .lrcRed, .genius, .petit]
 check(
     !alreadyAligned.reconcile(withSelectedSource: .liriQo),
     "reconcile reports no change when the selection already tops the order"
@@ -377,6 +375,223 @@ check(
 check(
     !storedArrangement.reconcile(withSelectedSource: .notReplaced),
     "reconcile does nothing for a non-replacing selection"
+)
+
+// MARK: - Line timing fill (the generalized walk's new element)
+
+func timed(_ pairs: [(Int?, String)]) -> [(startMs: Int?, text: String)] {
+    pairs.map { (startMs: $0.0, text: $0.1) }
+}
+
+let unsyncedBase = timed([(nil, "First line"), (nil, "Second line"), (nil, "Third line")])
+let timedDonor = timed([(1000, "First line"), (3000, "Second line"), (5000, "Third line")])
+
+// An unsynced base and a donor carrying the same lines timed:
+// every line gains the donor's start.
+check(
+    LyricsCompletion.lineTimingFill(base: unsyncedBase, donor: timedDonor)
+        == [0: 1000, 1: 3000, 2: 5000],
+    "an unsynced base gains every start from a timed donor"
+)
+
+// An untimed donor has no timing to give.
+check(
+    LyricsCompletion.lineTimingFill(base: unsyncedBase, donor: unsyncedBase).isEmpty,
+    "an untimed donor fills no timing"
+)
+
+// The coverage gate at its boundary: 19 of 20 pairable lines
+// paired is exactly 95% and fills; 18 of 20 is not proven to be
+// the same edit and the donor is refused wholesale.
+let twentyUntimed: [(startMs: Int?, text: String)] = (0..<20).map {
+    (startMs: nil, text: "Line \($0)")
+}
+let nineteenDonor: [(startMs: Int?, text: String)] = (0..<19).map {
+    (startMs: 1000 + $0 * 2000, text: "Line \($0)")
+} + [(startMs: 99000, text: "A line the base does not have")]
+check(
+    LyricsCompletion.lineTimingFill(base: twentyUntimed, donor: nineteenDonor).count == 19,
+    "coverage exactly at the 95% gate fills"
+)
+let eighteenDonor: [(startMs: Int?, text: String)] = (0..<18).map {
+    (startMs: 1000 + $0 * 2000, text: "Line \($0)")
+} + [(startMs: 99000, text: "A line the base does not have"),
+     (startMs: 101000, text: "Another line the base does not have")]
+check(
+    LyricsCompletion.lineTimingFill(base: twentyUntimed, donor: eighteenDonor).isEmpty,
+    "coverage below the 95% gate fills nothing"
+)
+
+// A donor whose lines diverge (another edit of the song) pairs
+// too little of the base and is refused the same way.
+let otherEdit = timed([
+    (1000, "First line"), (3000, "Second line (radio edit)"), (5000, "Third line"),
+    (7000, "Extra verse"), (9000, "Another extra")
+])
+check(
+    LyricsCompletion.lineTimingFill(base: unsyncedBase, donor: otherEdit).isEmpty,
+    "a donor whose lines diverge fills no timing"
+)
+
+// Repeated lines are ambiguous pairings, and under the gate
+// they still fill: the monotone first candidate is the right
+// one for a chorus, and the gate has already proven the two
+// answers are the same edit.
+let chorusBase = timed([(nil, "Chorus"), (nil, "Verse"), (nil, "Chorus")])
+let chorusTimed = timed([(1000, "Chorus"), (3000, "Verse"), (5000, "Chorus")])
+check(
+    LyricsCompletion.lineTimingFill(base: chorusBase, donor: chorusTimed)
+        == [0: 1000, 1: 3000, 2: 5000],
+    "repeated lines fill from their first monotone candidate"
+)
+let chorusPairing = LyricsCompletion.linePairings(base: chorusBase, donor: chorusTimed)
+check(
+    chorusPairing.pairs == [0: 0, 1: 1, 2: 2] && chorusPairing.ambiguous == [0],
+    "the first chorus line is the ambiguous pairing"
+)
+
+// Spacer lines (blank / "♪") prove nothing and never pair; once
+// the gate passes they take the previous timed line's start —
+// and a leading spacer takes the next one's.
+let spacerBase = timed([(nil, "♪"), (nil, "First line"), (nil, ""), (nil, "Second line")])
+let spacerDonor = timed([(500, "First line"), (2500, "Second line")])
+check(
+    LyricsCompletion.lineTimingFill(base: spacerBase, donor: spacerDonor)
+        == [0: 500, 1: 500, 2: 500, 3: 2500],
+    "spacer lines are positioned from their timed neighbours"
+)
+
+// A partially timed base: the timed lines keep their own
+// starts, and the gate's coverage counts only the untimed
+// pairable lines.
+let partialBase = timed([(1000, "First line"), (nil, "Second line"), (nil, "Third line")])
+let shiftedDonor = timed([(1500, "First line"), (3500, "Second line"), (5500, "Third line")])
+check(
+    LyricsCompletion.lineTimingFill(base: partialBase, donor: shiftedDonor)
+        == [1: 3500, 2: 5500],
+    "a partially timed base gains only its untimed lines' starts"
+)
+
+// MARK: - Missing tests (per element, against the base as it stands)
+
+func view(
+    _ lines: [(Int?, String, Bool)],
+    alternatives: [(String, Int)] = []
+) -> LyricsCompletion.BaseView {
+    LyricsCompletion.BaseView(
+        lines: lines.map { (startMs: $0.0, text: $0.1, hasSyllables: $0.2) },
+        alternatives: alternatives.map { (language: $0.0, lineCount: $0.1) }
+    )
+}
+
+let bareBase = view([(nil, "First line", false), (nil, "Second line", false)])
+check(
+    LyricsCompletion.isMissing(.lineTiming, in: bareBase, selectedLanguage: nil, karaokeEnabled: true),
+    "an untimed base lacks line timing"
+)
+check(
+    !LyricsCompletion.isMissing(.syllables, in: bareBase, selectedLanguage: nil, karaokeEnabled: true),
+    "an untimed base lacks no syllables: there is no start to anchor them to"
+)
+check(
+    LyricsCompletion.missingElements(in: bareBase, selectedLanguage: "ja", karaokeEnabled: true)
+        == [.lineTiming, .translation],
+    "missing elements come back in dependency order"
+)
+
+let timedNoSyllables = view([(1000, "First line", false), (3000, "Second line", true)])
+check(
+    !LyricsCompletion.isMissing(.lineTiming, in: timedNoSyllables, selectedLanguage: nil, karaokeEnabled: true),
+    "a timed base lacks no line timing"
+)
+check(
+    LyricsCompletion.isMissing(.syllables, in: timedNoSyllables, selectedLanguage: nil, karaokeEnabled: true),
+    "a timed line without syllables lacks syllables while karaoke is on"
+)
+check(
+    !LyricsCompletion.isMissing(.syllables, in: timedNoSyllables, selectedLanguage: nil, karaokeEnabled: false),
+    "with karaoke off, syllables are never missing"
+)
+
+let translatedBase = view([(1000, "First line", true)], alternatives: [("ja", 1)])
+check(
+    !LyricsCompletion.isMissing(.translation, in: translatedBase, selectedLanguage: "ja", karaokeEnabled: true),
+    "a base carrying the selected language lacks no translation"
+)
+check(
+    LyricsCompletion.isMissing(.translation, in: translatedBase, selectedLanguage: "en", karaokeEnabled: true),
+    "a translation in another language does not fill the selected one's lack"
+)
+check(
+    !LyricsCompletion.isMissing(.translation, in: translatedBase, selectedLanguage: nil, karaokeEnabled: true),
+    "no selected language, no translation lack"
+)
+
+// The syncType promotion's test: every text line timed, spacer
+// lines proving nothing either way.
+check(LyricsCompletion.allTextLinesTimed(timedDonor),
+      "every text line timed: the base promotes to line-synced")
+check(!LyricsCompletion.allTextLinesTimed(unsyncedBase),
+      "an untimed base does not promote")
+check(
+    LyricsCompletion.allTextLinesTimed(timed([(1000, "First line"), (nil, "♪")])),
+    "a spacer line does not block the promotion"
+)
+
+// MARK: - The generalized walk, composed from the primitives
+
+// One base, three lacks, three donors: the walk the serve
+// performs, at the decision layer. The base is unsynced and
+// carries no translation; donor one times it, donor two's
+// syllables anchor onto the filled timings, donor three's
+// translation transplants. Each element is attempted only
+// while it is missing, in dependency order — the composition
+// applyLyricsCompletion performs per donor.
+var walkBase = LyricsCompletion.BaseView(
+    lines: [
+        (startMs: nil, text: "First line", hasSyllables: false),
+        (startMs: nil, text: "Second line", hasSyllables: false),
+        (startMs: nil, text: "Third line", hasSyllables: false),
+    ],
+    alternatives: []
+)
+var walkStarts: [Int?] = [nil, nil, nil]
+
+let walkTiming = LyricsCompletion.lineTimingFill(
+    base: walkBase.lines.map { (startMs: $0.startMs, text: $0.text) },
+    donor: timedDonor
+)
+for (index, startMs) in walkTiming { walkStarts[index] = startMs }
+check(walkStarts == [1000, 3000, 5000], "walk: the first donor times the base")
+walkBase.lines = zip(walkStarts, walkBase.lines).map {
+    (startMs: $0.0, text: $0.1.text, hasSyllables: $0.1.hasSyllables)
+}
+check(
+    LyricsCompletion.missingElements(in: walkBase, selectedLanguage: "ja", karaokeEnabled: true)
+        == [.syllables, .translation],
+    "walk: after the timing fill, syllables and translation are what remain missing"
+)
+
+let walkTimedIndices = walkStarts.indices.filter { walkStarts[$0] != nil }
+let walkSyllableFills = LyricsCompletion.syllableFills(
+    base: walkTimedIndices.map {
+        (startMs: walkStarts[$0]!, text: walkBase.lines[$0].text)
+    },
+    donor: lines([(1000, "First line"), (3000, "Second line"), (5000, "Third line")]),
+    donorSpans: spans([[(1000, 1400)], [(3000, 3400)], [(5000, 5600)]])
+)
+check(
+    walkSyllableFills.map { walkTimedIndices[$0.baseIndex] } == [0, 1, 2],
+    "walk: the second donor's syllables anchor onto the filled timings"
+)
+
+check(
+    LyricsCompletion.translationFill(
+        base: lines([(1000, "First line"), (3000, "Second line"), (5000, "Third line")]),
+        donor: lines([(1000, "First line"), (3000, "Second line"), (5000, "Third line")]),
+        alternativeLines: ["一行目", "二行目", "三行目"]
+    ) == ["一行目", "二行目", "三行目"],
+    "walk: the third donor fills the translation"
 )
 
 if failures > 0 {

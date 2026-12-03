@@ -537,15 +537,18 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
         guard let trackId = extractTrackId(from: path) else {
             return try getLyricsDataForCurrentTrack(path, originalLyrics: originalLyrics)
         }
-        // The cascade (LyricsCascadeSettings) is the default serve:
-        // the enabled sources — Spotify's own lyrics among them —
-        // are consulted in the user's order, the first answer with
-        // lines becomes the base, and the entries below it fill
-        // what it lacks. With the cascade switched off, the chain
-        // below is the pre-cascade one, unchanged: the selected
-        // provider's answer replaces Spotify's, and Spotify's own
-        // response only stands when the chain throws (the hooks
-        // then deliver the genuine buffer).
+        // The cascade (LyricsCascadeSettings) serves when the
+        // user has stored an arrangement of their own: the
+        // enabled sources — Spotify's own lyrics among them, in
+        // the place the user put them — are consulted in the
+        // stored order, the first answer with lines becomes the
+        // base, and the entries below it fill what it lacks.
+        // There is no default order: until an arrangement is
+        // stored, and whenever the cascade is switched off, the
+        // chain below is the pre-cascade one, unchanged: the
+        // selected provider's answer replaces Spotify's, and
+        // Spotify's own response only stands when the chain
+        // throws (the hooks then deliver the genuine buffer).
         //
         // The cascade is a way of replacing lyrics, so the source
         // setting gates it like it gates every other replacement:
@@ -559,7 +562,8 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
         // and recoloring Spotify's — under a setting that says
         // the opposite, with the settings section hidden in that
         // state so the user could not even see why.)
-        if UserDefaults.lyricsCascadeSettings.enabled,
+        if UserDefaults.hasStoredLyricsCascadeSettings,
+           UserDefaults.lyricsCascadeSettings.enabled,
            UserDefaults.lyricsSource.isReplacingLyrics {
             return try cascadeServedLyricsData(path, genuine: originalLyrics, trackId: trackId)
         }
@@ -605,10 +609,19 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
     }
 }
 
-/// What a cascade base lacks: a real translation alternative in
-/// the language the user selected in Spotify's translation UI, or
-/// — only while karaoke is enabled — syllable timing on a timed
-/// line that has none.
+/// What a cascade base lacks, one test per completion element
+/// (LyricsCompletion.Element): line timing — the response is
+/// unsynced, so no line carries a start; a real translation
+/// alternative in the language the user selected in Spotify's
+/// translation UI; or — only while karaoke is enabled — syllable
+/// timing on a timed line that has none. The per-donor fill
+/// re-tests the same lacks over plain values as it works
+/// (LyricsCompletion.isMissing); these are the serve walk's
+/// form of the tests, over the response as served.
+private func cascadeLineTimingMissing(_ lyrics: Lyrics) -> Bool {
+    lyrics.data.syncType == .unsynced
+}
+
 private func cascadeTranslationMissing(_ lyrics: Lyrics, selectedLanguage: String?) -> Bool {
     guard let selectedLanguage, !selectedLanguage.isEmpty else { return false }
     return !lyrics.data.alternatives.contains {
@@ -658,11 +671,12 @@ func cascadeSavedEntry(trackId: String, source: LyricsSource) -> OfflineLyricsSt
 /// enabled sources are consulted in the user's order — Spotify's
 /// own lyrics are one entry in that order, not a fixed layer —
 /// and the first entry that yields an answer with lines becomes
-/// the base. What the base lacks (the translation in the selected
-/// language, syllable timing) is then filled from the entries
-/// below it, in order, and consultation stops as soon as nothing
-/// is missing: a base that already carries both costs no provider
-/// traffic at all. An entry that errors or proves nothing is
+/// the base. What the base lacks (line timing, syllable timing,
+/// the translation in the selected language — the completion's
+/// elements) is then filled from the entries below it, in order,
+/// and consultation stops as soon as nothing is missing: a base
+/// that already carries all of them costs no provider traffic
+/// at all. An entry that errors or proves nothing is
 /// skipped, so the worst case is the best base exactly as its
 /// source produced it. What fills is only what the response can
 /// carry — applyLyricsCompletion's guarded transplants — and a
@@ -768,9 +782,14 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
 
     // The completion walk: entries below the base, in order, each
     // consulted the same way (stored answer, then online), until
-    // nothing the donors could fill is missing.
+    // nothing the donors could fill is missing. The base is
+    // re-tested after every donor: a timing fill that promotes
+    // the base to line-synced makes its syllable lack visible to
+    // the walk as well (the per-donor fill already attempted it
+    // on the lines the fill timed).
     func isMissing() -> Bool {
-        cascadeTranslationMissing(base, selectedLanguage: selectedLanguage)
+        cascadeLineTimingMissing(base)
+            || cascadeTranslationMissing(base, selectedLanguage: selectedLanguage)
             || cascadeSyllablesMissing(base)
     }
 

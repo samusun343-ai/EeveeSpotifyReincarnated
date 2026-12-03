@@ -142,7 +142,11 @@ enum LyricsGenuineAlignment {
     /// reduction the lyricsfile word pairing uses — with the "♪" a
     /// textless line is served with counting as the empty line it
     /// stands for (the genuine response serves those lines empty).
-    private static func comparisonForm(_ text: String) -> String {
+    /// Internal, not private: the completion's line-timing
+    /// pairing (LyricsCompletion) proves line identity by this
+    /// same reduction, and the two must never drift into separate
+    /// copies of it.
+    static func comparisonForm(_ text: String) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
         if trimmed == "♪" {

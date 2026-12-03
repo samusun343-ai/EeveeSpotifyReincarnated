@@ -371,15 +371,27 @@ private func v3TranslationMissing(_ fields: [ProtoField], selectedLanguage: Stri
 
 /// Whether any genuine line lacks syncData the donors could fill:
 /// an unsynced response has no real line starts to anchor spans
-/// to and is never filled, as on the v2 route. Only while karaoke
-/// is enabled: transplanted syncData makes the client render
-/// karaoke-style highlighting regardless of Eevee's karaoke
-/// setting, so with karaoke off nothing counts as missing, no
-/// donor is fetched, and no syncType upgrade happens.
+/// to, so at the point this test runs — before any timing fill —
+/// it is not filled, as on the v2 route. (The completion below
+/// re-tests the lack against the response as its timing fill
+/// leaves it: lines the fill timed can then take syncData.)
+/// Only while karaoke is enabled: transplanted syncData makes
+/// the client render karaoke-style highlighting regardless of
+/// Eevee's karaoke setting, so with karaoke off nothing counts
+/// as missing, no donor is fetched, and no syncType upgrade
+/// happens.
 private func v3SyllablesMissing(_ fields: [ProtoField], lines: [V3GenuineLine]) -> Bool {
     guard UserDefaults.karaokeOptions.enabled else { return false }
     let syncType = fields.first { $0.number == 1 }?.varintValue ?? 0
     return syncType != 0 && lines.contains { !$0.hasSyncData }
+}
+
+/// Whether the genuine response lacks line timing the donors
+/// could fill: an unsynced response (syncType 0, or the field
+/// absent) times no line, as on the v2 route.
+private func v3TimingMissing(_ fields: [ProtoField], lines: [V3GenuineLine]) -> Bool {
+    guard !lines.isEmpty else { return false }
+    return (fields.first { $0.number == 1 }?.varintValue ?? 0) == 0
 }
 
 /// What one genuine-base completion did, for the serve's log
@@ -393,13 +405,19 @@ private struct V3CompletionOutcome {
 
 /// Completes a genuine V3 LyricsResponse at the byte level, in the
 /// cascade's direction: the genuine response is the base, donors
-/// only fill what it lacks — the translation in the user's selected
-/// language (field 5, with the language list at field 18) and
-/// syllable timing (syncData, field 4 of a line), each under the
-/// same alignment proofs the v2 cascade's fills require
-/// (LyricsGenuineAlignment). Everything else in the body — fields
-/// Eevee does not model — is re-emitted byte for byte. The
-/// outcome's data is nil when nothing was filled.
+/// only fill what it lacks — line timing for an unsynced response
+/// (field 1/2 of a line, under the completion's coverage gate),
+/// the translation in the user's selected language (field 5,
+/// with the language list at field 18) and syllable timing
+/// (syncData, field 4 of a line), each under the same proofs the
+/// v2 cascade's fills require (LyricsCompletion /
+/// LyricsGenuineAlignment). The elements are attempted per donor
+/// in the completion's dependency order, re-testing the lacks
+/// against the response as each fill leaves it — an unsynced
+/// base's lines can take syncData once the timing fill has timed
+/// them. Everything else in the body — fields Eevee does not
+/// model — is re-emitted byte for byte. The outcome's data is
+/// nil when nothing was filled.
 private func completedV3ResponseData(
     _ response: Data,
     donors: [(label: String, fetch: () -> Lyrics?)],
@@ -411,24 +429,47 @@ private func completedV3ResponseData(
     guard !genuineLines.isEmpty else { return outcome }
 
     let syncType = fields.first { $0.number == 1 }?.varintValue ?? 0
+    // Each genuine line's start, as the completion reads it: an
+    // unsynced response times no line, whatever the fields carry.
+    // Tracked across the fills, like the v2 fill tracks its
+    // base's starts — a line the timing fill just timed anchors
+    // the syllable fill that follows it in the same pass.
+    var lineStarts: [Int?] = genuineLines.map {
+        syncType == 0 ? nil : $0.startMs
+    }
+    var timingMissing = v3TimingMissing(fields, lines: genuineLines)
     var translationMissing = v3TranslationMissing(fields, selectedLanguage: selectedLanguage)
-    var syllablesMissing = v3SyllablesMissing(fields, lines: genuineLines)
     // The language list can be completed without any donor: when a
     // translation is present but field 18 is absent, its language
     // is readable from the translation itself.
     var languagesMissing = !fields.contains { $0.number == 18 }
         && fields.contains { $0.number == 5 }
 
-    guard translationMissing || syllablesMissing || languagesMissing else {
-        return outcome
-    }
-
     var filledLinePayloads: [Int: Data] = [:]
+    // The field indices of lines that gained syncData in this
+    // completion (a timing-rebuilt payload alone does not count).
+    var syncFilledFieldIndices: Set<Int> = []
     var appendedFields = Data()
     var filledAny = false
 
+    // The syllable lack, against the response as it currently
+    // stands: karaoke on, some line timed (originally or by the
+    // timing fill), and some line still without syncData.
+    func syllablesMissingNow() -> Bool {
+        guard UserDefaults.karaokeOptions.enabled else { return false }
+        guard lineStarts.contains(where: { $0 != nil }) else { return false }
+        return genuineLines.indices.contains {
+            !genuineLines[$0].hasSyncData
+                && !syncFilledFieldIndices.contains(genuineLines[$0].fieldIndex)
+        }
+    }
+
+    guard timingMissing || translationMissing || syllablesMissingNow() || languagesMissing else {
+        return outcome
+    }
+
     for donorSource in donors {
-        if !translationMissing && !syllablesMissing { break }
+        if !timingMissing && !translationMissing && !syllablesMissingNow() { break }
         outcome.consultedDonors.append(donorSource.label)
         guard let donor = donorSource.fetch() else { continue }
         let donorData = donor.data
@@ -436,6 +477,60 @@ private func completedV3ResponseData(
 
         let baseLines = genuineLines.map { (startMs: $0.startMs, text: $0.text) }
         let donorLines = donorData.lines.map { (startMs: Int($0.offsetMs), text: $0.content) }
+
+        if timingMissing {
+            // Line timing: the donor's starts transplant onto
+            // the unsynced response's lines under the coverage
+            // gate (LyricsCompletion.lineTimingFill), exactly as
+            // on the v2 route. A filled line's payload is rebuilt
+            // with the filled start/end in place of fields 1/2 —
+            // the end derived over the response as now timed,
+            // the next later start above this one or start + 4s,
+            // as the v1 fill derives it — and every other field
+            // of the line re-emits byte for byte.
+            let timingFill = LyricsCompletion.lineTimingFill(
+                base: zip(lineStarts, genuineLines).map {
+                    (startMs: $0.0, text: $0.1.text)
+                },
+                donor: donorData.lines.map {
+                    (
+                        startMs: donorData.syncType == .unsynced ? nil : Int($0.offsetMs),
+                        text: $0.content
+                    )
+                }
+            )
+
+            if !timingFill.isEmpty {
+                for (index, startMs) in timingFill {
+                    lineStarts[index] = startMs
+                }
+                for (index, startMs) in timingFill {
+                    let genuineLine = genuineLines[index]
+                    let nextStart = lineStarts[(index + 1)...]
+                        .compactMap { $0 }
+                        .first { $0 > startMs }
+                    let endMs = nextStart ?? startMs + 4000
+                    var payload = protoFieldVarint(1, UInt64(bitPattern: Int64(startMs)))
+                    payload += protoFieldVarint(2, UInt64(bitPattern: Int64(endMs)))
+                    for field in protoFields(fields[genuineLine.fieldIndex].payload)
+                    where field.number != 1 && field.number != 2 {
+                        payload += field.raw
+                    }
+                    filledLinePayloads[genuineLine.fieldIndex] = payload
+                }
+                filledAny = true
+                if !outcome.filledElements.contains("lineTiming") {
+                    outcome.filledElements.append("lineTiming")
+                }
+                if LyricsCompletion.allTextLinesTimed(
+                    zip(lineStarts, genuineLines).map {
+                        (startMs: $0.0, text: $0.1.text)
+                    }
+                ) {
+                    timingMissing = false
+                }
+            }
+        }
 
         if translationMissing, let selectedLanguage,
            let alternative = donorData.alternatives.first(where: {
@@ -476,23 +571,35 @@ private func completedV3ResponseData(
             outcome.filledElements.append("translation")
         }
 
-        if syllablesMissing {
-            var filledAll = true
+        if syllablesMissingNow() {
+            // The pairing runs over the timed lines only — an
+            // untimed line has nothing to anchor spans to — which
+            // after a timing fill in this same pass includes the
+            // lines the fill just timed, as on the v2 route.
+            let timedIndices = lineStarts.indices.filter { lineStarts[$0] != nil }
+            let pairingBase = timedIndices.map {
+                (startMs: lineStarts[$0]!, text: genuineLines[$0].text)
+            }
+            var filledSyncData = false
 
             for pairing in LyricsGenuineAlignment.syllablePairings(
-                base: baseLines,
+                base: pairingBase,
                 donor: donorLines
             ) {
-                let genuineLine = genuineLines[pairing.baseIndex]
+                let genuineLine = genuineLines[timedIndices[pairing.baseIndex]]
                 let donorSyllables = donorData.lines[pairing.donorIndex].syllables
 
                 guard !genuineLine.hasSyncData,
-                      filledLinePayloads[genuineLine.fieldIndex] == nil,
+                      !syncFilledFieldIndices.contains(genuineLine.fieldIndex),
                       !donorSyllables.isEmpty else {
                     continue
                 }
 
-                var payload = fields[genuineLine.fieldIndex].payload
+                // The line's payload as it currently stands: a
+                // line the timing fill rebuilt keeps its filled
+                // start/end, and the syncData appends to that.
+                var payload = filledLinePayloads[genuineLine.fieldIndex]
+                    ?? fields[genuineLine.fieldIndex].payload
                 for syllable in donorSyllables {
                     var syncData = Data()
                     syncData += protoFieldVarint(
@@ -505,17 +612,12 @@ private func completedV3ResponseData(
                     payload += protoFieldBytes(4, syncData)
                 }
                 filledLinePayloads[genuineLine.fieldIndex] = payload
+                syncFilledFieldIndices.insert(genuineLine.fieldIndex)
                 filledAny = true
+                filledSyncData = true
             }
 
-            for genuineLine in genuineLines
-            where !genuineLine.hasSyncData && filledLinePayloads[genuineLine.fieldIndex] == nil {
-                filledAll = false
-            }
-            if filledAll {
-                syllablesMissing = false
-            }
-            if !filledLinePayloads.isEmpty,
+            if filledSyncData,
                !outcome.filledElements.contains("syllables") {
                 outcome.filledElements.append("syllables")
             }
@@ -534,16 +636,37 @@ private func completedV3ResponseData(
 
     guard filledAny else { return outcome }
 
-    // A response that gained syncData is rich-synced, whatever its
-    // lines were timed as before.
-    let upgradeSyncType = !filledLinePayloads.isEmpty && syncType == 1
+    // The syncType the completed response carries: a response
+    // that gained syncData is rich-synced, whatever its lines
+    // were timed as before; an unsynced response whose text
+    // lines all carry a start after the timing fill is
+    // line-synced. Anything else keeps the genuine value. An
+    // unsynced response may not carry field 1 at all (the zero
+    // default); then the promoted value is appended with the
+    // other appended fields — field order does not matter to a
+    // protobuf reader.
+    var targetSyncType = syncType
+    if !syncFilledFieldIndices.isEmpty {
+        targetSyncType = 2
+    } else if syncType == 0,
+              LyricsCompletion.allTextLinesTimed(
+                  zip(lineStarts, genuineLines).map {
+                      (startMs: $0.0, text: $0.1.text)
+                  }
+              ) {
+        targetSyncType = 1
+    }
+    let syncTypeIndex = fields.firstIndex(where: { $0.number == 1 })
+    if targetSyncType != syncType, syncTypeIndex == nil {
+        appendedFields += protoFieldVarint(1, targetSyncType)
+    }
 
     var result = Data()
     for (index, field) in fields.enumerated() {
         if let payload = filledLinePayloads[index] {
             result += protoFieldBytes(2, payload)
-        } else if upgradeSyncType && index == fields.firstIndex(where: { $0.number == 1 }) {
-            result += protoFieldVarint(1, 2)
+        } else if targetSyncType != syncType && index == syncTypeIndex {
+            result += protoFieldVarint(1, targetSyncType)
         } else {
             result += field.raw
         }
@@ -665,6 +788,14 @@ private func eeveeLyricsWrapperDataUnshared(_ path: String, genuineData: Data, t
         return try v1FlowAnswer(reason: "no genuine lyrics")
     }
 
+    // No stored arrangement, no cascade on this route either:
+    // there is no default order to consult, and the v1 flow's
+    // pre-cascade chain serves the selected source alone, as on
+    // the v2 route.
+    guard UserDefaults.hasStoredLyricsCascadeSettings else {
+        return try v1FlowAnswer(reason: "no cascade arrangement stored")
+    }
+
     guard cascadeSettings.enabled else {
         return try v1FlowAnswer(reason: "cascade off")
     }
@@ -701,9 +832,10 @@ private func eeveeLyricsWrapperDataUnshared(_ path: String, genuineData: Data, t
     // without any provider traffic.
     let responseFields = protoFields(response)
     let genuineLines = v3GenuineLines(responseFields)
-    let needsDonors = v3TranslationMissing(
-        responseFields, selectedLanguage: selectedLanguage
-    ) || v3SyllablesMissing(responseFields, lines: genuineLines)
+    let needsDonors = v3TimingMissing(responseFields, lines: genuineLines)
+        || v3TranslationMissing(
+            responseFields, selectedLanguage: selectedLanguage
+        ) || v3SyllablesMissing(responseFields, lines: genuineLines)
     let outcome = completedV3ResponseData(
         response,
         donors: needsDonors ? v3DonorLyrics(path) : [],

@@ -877,141 +877,263 @@ func applyLyricsColors(_ lyrics: inout Lyrics, originalLyrics: Lyrics?) {
     }
 }
 
-/// Completes a base response with the attributes a lower entry's
+/// Completes a base response with the elements a lower entry's
 /// answer carries and the base lacks — the cascade's fill.
 /// Which response is the base and which entries donate is the
 /// cascade serve's business (cascadeServedLyricsData in
 /// OfflineLyricsSupport, under the user's configured order);
-/// this function is the fill itself, applied per donor. Two
-/// attributes fill, the ones a donor's answer can have while the
-/// base for the same track does not:
+/// this function is the fill itself, applied per donor. The
+/// fill is a walk over LyricsCompletion's elements, in
+/// dependency order, re-testing after every fill what the base
+/// still lacks (LyricsCompletion.isMissing against the base as
+/// it currently stands):
 ///
-/// - a translation in the language the user selected in Spotify's
-///   own translation UI, when the base has no real
-///   alternative in it;
-/// - syllable timing for lines the base timed only by
-///   line, from a donor whose lines carry it — only while karaoke
-///   is enabled, since syllable timing in a native response renders
-///   as karaoke highlighting regardless of the setting.
+/// - line timing for lines the base carries no start for —
+///   an unsynced base, from a donor whose pairing with the base
+///   covers at least 95% of the pairable lines
+///   (LyricsCompletion.lineTimingFill's gate);
+/// - syllable timing for timed lines that have none, from a
+///   donor whose lines carry it — only while karaoke is enabled,
+///   since syllable timing in a native response renders as
+///   karaoke highlighting regardless of the setting. An unsynced
+///   base is filled only on the lines the timing fill just
+///   timed: those are the lines with a real start to anchor to;
+/// - a translation in the language the user selected in
+///   Spotify's own translation UI, when the base has no real
+///   alternative in it.
 ///
-/// Each fill is gated by LyricsGenuineAlignment's proof that the
-/// two responses' lines are the same lines — a different edit of
-/// the song fails the proof and the base stands alone, because a
+/// Each fill is gated by a proof that the two responses' lines
+/// are the same lines (LyricsGenuineAlignment's, and the timing
+/// fill's coverage gate) — a different edit of the song fails
+/// the proof and the base stands alone, because a timing,
 /// translation or syllable span belonging to another version's
 /// lines is worse than none. applyLyricsColors is the same move
-/// for colors, from before the cascade had a name.
+/// for colors, from before the cascade had a name — colors are
+/// the user's setting, not an element, and are never filled
+/// from a donor.
+///
+/// The wire carries no per-line timing presence — a response's
+/// lines are timed exactly when its syncType says so, and an
+/// unsynced response's offsets are all the zero default — so the
+/// base's starts are tracked in plain values across this donor's
+/// fills, and a base a partial timing fill left unsynced
+/// presents all its lines as untimed to the NEXT donor: that
+/// donor's timing fill re-proves its pairing over the whole
+/// pairable set, lines it pairs take its timings, and lines it
+/// does not pair keep the earlier fill's.
 ///
 /// Returns the names of the elements this donor filled
-/// ("translation", "syllables"), so the cascade's serve can log
-/// what a serve actually completed; empty when the donor filled
-/// nothing.
+/// ("lineTiming", "syllables", "translation"), so the cascade's
+/// serve can log what a serve actually completed; empty when
+/// the donor filled nothing.
 @discardableResult
 func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLanguage: String?) -> [String] {
     guard let donorData = donor?.data, !donorData.lines.isEmpty else {
         return []
     }
 
-    var filledElements: [String] = []
+    let karaokeEnabled = UserDefaults.karaokeOptions.enabled
 
-    let baseLines = lyrics.data.lines.map { (startMs: Int($0.offsetMs), text: $0.content) }
-    let donorLines = donorData.lines.map { (startMs: Int($0.offsetMs), text: $0.content) }
-
-    // Translation: the whole response is filled or nothing is —
-    // alternatives map onto the body positionally, so the donor's
-    // body must first prove out as the base's lines in the same
-    // order. LyricsCompletion.translationFill makes the choice
-    // (the window proof, and the ambiguity rule for passages
-    // repeated verbatim).
-    if let translationLanguage, !translationLanguage.isEmpty,
-       !lyrics.data.alternatives.contains(where: {
-           $0.language == translationLanguage && !$0.lines.isEmpty
-       }),
-       let alternative = donorData.alternatives.first(where: {
-           $0.language == translationLanguage && !$0.lines.isEmpty
-       }),
-       alternative.lines.count == donorData.lines.count {
-        if let filledLines = LyricsCompletion.translationFill(
-            base: baseLines,
-            donor: donorLines,
-            alternativeLines: alternative.lines
-        ) {
-            var filled = alternative
-            filled.lines = filledLines
-
-            if let existingIndex = lyrics.data.alternatives.firstIndex(where: {
-                $0.language == translationLanguage
-            }) {
-                lyrics.data.alternatives[existingIndex] = filled
-            } else {
-                lyrics.data.alternatives.append(filled)
-            }
-
-            filledElements.append("translation")
-
-            // Real schema field 19 is the response's list of the
-            // languages a translation exists in; keep it naming
-            // exactly the languages with a real (non-empty)
-            // alternative after the fill.
-            lyrics.data.translationLanguages = lyrics.data.alternatives
-                .filter { !$0.lines.isEmpty }
-                .map(\.language)
-                .reduce(into: [String]()) { languages, language in
-                    if !languages.contains(language) {
-                        languages.append(language)
-                    }
-                }
-        }
+    var baseStarts: [Int?] = lyrics.data.lines.map {
+        lyrics.data.syncType == .unsynced ? nil : Int($0.offsetMs)
+    }
+    let donorStarts: [Int?] = donorData.lines.map {
+        donorData.syncType == .unsynced ? nil : Int($0.offsetMs)
     }
 
-    // Syllables: fill, line by line, the timed lines that have
-    // none, re-anchored onto each base line's own start. Per line,
-    // not per response: a line that cannot prove its pairing keeps
-    // the base's line timing and the rest still complete. An
-    // unsynced base has no real line starts to anchor to and is
-    // never filled. Only while karaoke is enabled: the client
-    // renders served syllables as karaoke highlighting whatever
-    // the setting says (it keys off syncType), so with karaoke off
-    // the base keeps its line timing and is never upgraded to
-    // syllableSynced.
-    if LyricsCompletion.syllableFillRuns(
-        karaokeEnabled: UserDefaults.karaokeOptions.enabled,
-        baseIsUnsynced: lyrics.data.syncType == .unsynced
-    ) {
-        var filledAny = false
+    func baseTimingLines() -> [(startMs: Int?, text: String)] {
+        zip(baseStarts, lyrics.data.lines).map { (startMs: $0.0, text: $0.1.content) }
+    }
 
-        let fills = LyricsCompletion.syllableFills(
-            base: baseLines,
-            donor: donorLines,
-            donorSpans: donorData.lines.map { line in
-                line.syllables.map { (startMs: $0.startTimeMs, endMs: $0.endTimeMs) }
+    func donorTimingLines() -> [(startMs: Int?, text: String)] {
+        zip(donorStarts, donorData.lines).map { (startMs: $0.0, text: $0.1.content) }
+    }
+
+    func baseView() -> LyricsCompletion.BaseView {
+        LyricsCompletion.BaseView(
+            lines: zip(baseStarts, lyrics.data.lines).map {
+                (
+                    startMs: $0.0, text: $0.1.content,
+                    hasSyllables: !$0.1.syllables.isEmpty
+                )
+            },
+            alternatives: lyrics.data.alternatives.map {
+                (language: $0.language, lineCount: $0.lines.count)
             }
         )
+    }
 
-        for fill in fills {
-            guard lyrics.data.lines[fill.baseIndex].syllables.isEmpty else {
-                continue
+    var filledElements: [String] = []
+
+    for element in LyricsCompletion.elementOrder {
+        guard LyricsCompletion.isMissing(
+            element, in: baseView(),
+            selectedLanguage: translationLanguage, karaokeEnabled: karaokeEnabled
+        ) else { continue }
+
+        switch element {
+        case .lineTiming:
+            // Line timing: the donor's starts transplant onto
+            // the base's untimed lines under the coverage gate
+            // (LyricsCompletion.lineTimingFill) — the whole donor
+            // is refused below the gate, because a low-coverage
+            // pairing is a different edit of the song, not a
+            // noisier copy of this one.
+            let timingFill = LyricsCompletion.lineTimingFill(
+                base: baseTimingLines(),
+                donor: donorTimingLines()
+            )
+
+            if !timingFill.isEmpty {
+                for (index, startMs) in timingFill {
+                    baseStarts[index] = startMs
+                    lyrics.data.lines[index].offsetMs = Int32(startMs)
+                    // The native block needs a per-line end to
+                    // highlight and seek — the derivation
+                    // LyricsDto's own encoding makes: the next
+                    // line's start (the first later start above
+                    // this one, over the base as now timed), or
+                    // start + 4s for the last line.
+                    let nextStart = baseStarts[(index + 1)...]
+                        .compactMap { $0 }
+                        .first { $0 > startMs }
+                    lyrics.data.lines[index].endTimeMs = Int64(nextStart ?? startMs + 4000)
+                }
+
+                filledElements.append(LyricsCompletion.Element.lineTiming.rawValue)
+
+                // A base whose text lines all carry a start now
+                // is line-synced, whatever it was served as; the
+                // preview lines are copies of the opening lines
+                // and follow the fill, as after a syllable fill.
+                if lyrics.data.syncType == .unsynced,
+                   LyricsCompletion.allTextLinesTimed(baseTimingLines()) {
+                    lyrics.data.syncType = .lineSynced
+                }
+
+                if !lyrics.data.previewLines.isEmpty {
+                    lyrics.data.previewLines = Array(
+                        lyrics.data.lines.prefix(lyrics.data.previewLines.count)
+                    )
+                }
             }
 
-            lyrics.data.lines[fill.baseIndex].syllables = zip(
-                donorData.lines[fill.donorIndex].syllables,
-                fill.spans
-            ).map { syllable, span in
-                var syllable = syllable
-                syllable.startTimeMs = span.startMs
-                syllable.endTimeMs = span.endMs
-                return syllable
-            }
-            filledAny = true
-        }
+        case .syllables:
+            // Syllables: fill, line by line, the timed lines
+            // that have none, re-anchored onto each base line's
+            // own start. Per line, not per response: a line that
+            // cannot prove its pairing keeps the base's line
+            // timing and the rest still complete. The fill runs
+            // only while karaoke is enabled (the client renders
+            // served syllables as karaoke highlighting whatever
+            // the setting says — it keys off syncType — so with
+            // karaoke off the base is never upgraded to
+            // syllableSynced) and only when the base as it now
+            // stands has real line starts to anchor to: after a
+            // timing fill in this same pass, that includes the
+            // lines the fill just timed, and the pairing runs
+            // over the timed lines only.
+            if LyricsCompletion.syllableFillRuns(
+                karaokeEnabled: karaokeEnabled,
+                baseIsUnsynced: baseStarts.allSatisfy { $0 == nil }
+            ) {
+                var filledAny = false
 
-        if filledAny {
-            filledElements.append("syllables")
-            lyrics.data.syncType = .syllableSynced
-
-            if !lyrics.data.previewLines.isEmpty {
-                lyrics.data.previewLines = Array(
-                    lyrics.data.lines.prefix(lyrics.data.previewLines.count)
+                let timedBaseIndices = baseStarts.indices.filter { baseStarts[$0] != nil }
+                let fills = LyricsCompletion.syllableFills(
+                    base: timedBaseIndices.map {
+                        (startMs: baseStarts[$0]!, text: lyrics.data.lines[$0].content)
+                    },
+                    donor: donorData.lines.map {
+                        (startMs: Int($0.offsetMs), text: $0.content)
+                    },
+                    donorSpans: donorData.lines.map { line in
+                        line.syllables.map { (startMs: $0.startTimeMs, endMs: $0.endTimeMs) }
+                    }
                 )
+
+                for fill in fills {
+                    let baseIndex = timedBaseIndices[fill.baseIndex]
+
+                    guard lyrics.data.lines[baseIndex].syllables.isEmpty else {
+                        continue
+                    }
+
+                    lyrics.data.lines[baseIndex].syllables = zip(
+                        donorData.lines[fill.donorIndex].syllables,
+                        fill.spans
+                    ).map { syllable, span in
+                        var syllable = syllable
+                        syllable.startTimeMs = span.startMs
+                        syllable.endTimeMs = span.endMs
+                        return syllable
+                    }
+                    filledAny = true
+                }
+
+                if filledAny {
+                    filledElements.append(LyricsCompletion.Element.syllables.rawValue)
+                    lyrics.data.syncType = .syllableSynced
+
+                    if !lyrics.data.previewLines.isEmpty {
+                        lyrics.data.previewLines = Array(
+                            lyrics.data.lines.prefix(lyrics.data.previewLines.count)
+                        )
+                    }
+                }
+            }
+
+        case .translation:
+            // Translation: the whole response is filled or
+            // nothing is — alternatives map onto the body
+            // positionally, so the donor's body must first prove
+            // out as the base's lines in the same order.
+            // LyricsCompletion.translationFill makes the choice
+            // (the window proof, and the ambiguity rule for
+            // passages repeated verbatim).
+            if let translationLanguage, !translationLanguage.isEmpty,
+               let alternative = donorData.alternatives.first(where: {
+                   $0.language == translationLanguage && !$0.lines.isEmpty
+               }),
+               alternative.lines.count == donorData.lines.count {
+                let baseLines = zip(baseStarts, lyrics.data.lines).map {
+                    (startMs: $0.0 ?? 0, text: $0.1.content)
+                }
+                let donorLines = zip(donorStarts, donorData.lines).map {
+                    (startMs: $0.0 ?? 0, text: $0.1.content)
+                }
+
+                if let filledLines = LyricsCompletion.translationFill(
+                    base: baseLines,
+                    donor: donorLines,
+                    alternativeLines: alternative.lines
+                ) {
+                    var filled = alternative
+                    filled.lines = filledLines
+
+                    if let existingIndex = lyrics.data.alternatives.firstIndex(where: {
+                        $0.language == translationLanguage
+                    }) {
+                        lyrics.data.alternatives[existingIndex] = filled
+                    } else {
+                        lyrics.data.alternatives.append(filled)
+                    }
+
+                    filledElements.append(LyricsCompletion.Element.translation.rawValue)
+
+                    // Real schema field 19 is the response's list of the
+                    // languages a translation exists in; keep it naming
+                    // exactly the languages with a real (non-empty)
+                    // alternative after the fill.
+                    lyrics.data.translationLanguages = lyrics.data.alternatives
+                        .filter { !$0.lines.isEmpty }
+                        .map(\.language)
+                        .reduce(into: [String]()) { languages, language in
+                            if !languages.contains(language) {
+                                languages.append(language)
+                            }
+                        }
+                }
             }
         }
     }

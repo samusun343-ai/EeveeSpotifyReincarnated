@@ -4,11 +4,15 @@ import SwiftUI
 /// sources are switched on, and the order they are consulted in
 /// (design.md §11). Spotify's own lyrics are one row like any
 /// other — switch them off or drag them down and a provider's
-/// answer becomes the base instead. Until the order is changed,
-/// the selected lyrics source is the top row: it is the cascade's
-/// top source, and its row is marked as the selected one. The
-/// last switched-on source cannot be switched off: a cascade
-/// with no sources would have nothing to consult.
+/// answer becomes the base instead. Until the user changes
+/// anything here, the list shows the unconfigured arrangement:
+/// only the selected lyrics source is switched on (its row is
+/// marked as the selected one), everything else is off, and the
+/// cascade does not run — the selected source serves alone, as
+/// before. The first change stores the arrangement as shown,
+/// and from then on it is the order that serves. The last
+/// switched-on source cannot be switched off: a cascade with
+/// no sources would have nothing to consult.
 struct EeveeLyricsCascadeSettingsSection: View {
     @Binding var settings: LyricsCascadeSettings
     let selectedEntry: LyricsCascadeSource?
