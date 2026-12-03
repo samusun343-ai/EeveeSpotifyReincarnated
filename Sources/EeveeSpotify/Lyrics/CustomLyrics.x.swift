@@ -37,8 +37,23 @@ private let petitLyricsRepository = PetitLyricsRepository()
 
 // Overload for 9.1.6 where we only have track ID from URL
 private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
+    try loadCustomLyricsForTrackId(trackId, source: UserDefaults.lyricsSource, isCascadeDonor: false)
+}
 
-    var source = UserDefaults.lyricsSource
+/// A cascade donor's online answer: one provider's lyrics for a
+/// track, fetched exactly as the selected provider's fetch fetches
+/// them (same metadata resolution, same repository), but with none
+/// of the selected fetch's side effects — no lyrics-header state,
+/// no karaoke publication, no playback save, no timing correction,
+/// no Genius fallback (Genius is a cascade entry of its own). The
+/// answer is mined for what a base lacks, never served as-is.
+func loadCascadeDonorLyricsForTrackId(_ trackId: String, source donorSource: LyricsSource) throws -> Lyrics {
+    try loadCustomLyricsForTrackId(trackId, source: donorSource, isCascadeDonor: true)
+}
+
+private func loadCustomLyricsForTrackId(_ trackId: String, source requestedSource: LyricsSource, isCascadeDonor: Bool) throws -> Lyrics {
+
+    var source = requestedSource
 
     var currentTitle: String? = nil
     var currentArtist: String? = nil
@@ -169,14 +184,39 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
     // sources), captured so its word timing can ride the DTO as syllables.
     var repositoryKaraoke: KaraokeLyricsDto?
 
-    updateLyricsState { $0 = LyricsLoadingState() }
+    if !isCascadeDonor {
+        updateLyricsState { $0 = LyricsLoadingState() }
+    }
 
     // Upstream #277's fetch guard, combined with the explicit
     // removals below: the previous entry stays while the fetch
     // runs, and settle drops it at the end if this fetch (fresh
     // fetch or fallback) never set a new one.
     let karaokeMark = KaraokeLyricsStore.shared.mark()
-    defer { KaraokeLyricsStore.shared.settle(trackId: searchQuery.spotifyTrackId, since: karaokeMark) }
+    // A donor fetch's repositories publish their own karaoke into
+    // the shared store while fetching, like any fetch. The custom
+    // view follows the selected provider, never a donor, so what a
+    // donor fetch set is restored away at the end: the entry that
+    // predates the fetch (the selected fetch's, if any) goes back,
+    // and an entry this fetch created goes.
+    let priorKaraoke = isCascadeDonor
+        ? KaraokeLyricsStore.shared.lyrics(forTrackId: searchQuery.spotifyTrackId)
+        : nil
+    defer {
+        if isCascadeDonor {
+            if KaraokeLyricsStore.shared.wasSet(trackId: searchQuery.spotifyTrackId, since: karaokeMark) {
+                if let priorKaraoke {
+                    KaraokeLyricsStore.shared.set(
+                        trackId: searchQuery.spotifyTrackId, lyrics: priorKaraoke
+                    )
+                } else {
+                    KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
+                }
+            }
+        } else {
+            KaraokeLyricsStore.shared.settle(trackId: searchQuery.spotifyTrackId, since: karaokeMark)
+        }
+    }
 
     // A fresh fetch keeps any existing entry for this track until its
     // outcome is known. Removing it up front made the custom lyrics
@@ -188,15 +228,20 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
         lyricsDto = try repository.getLyrics(searchQuery, options: options)
     }
     catch let error {
-        if let lyricsError = error as? LyricsError {
-            updateLyricsState { $0.fallbackError = lyricsError }
-        } else {
-            updateLyricsState { $0.fallbackError = .unknownError }
+        if !isCascadeDonor {
+            if let lyricsError = error as? LyricsError {
+                updateLyricsState { $0.fallbackError = lyricsError }
+            } else {
+                updateLyricsState { $0.fallbackError = .unknownError }
+            }
         }
 
         // Attempt Genius fallback if enabled and the primary source isn't already Genius.
         // Genius requires title + artist to search — only attempt if we have them.
-        let canFallbackToGenius = source != .genius
+        // A donor fetch never falls back: Genius is a cascade entry
+        // of its own and is consulted at its own place in the order.
+        let canFallbackToGenius = !isCascadeDonor
+            && source != .genius
             && UserDefaults.lyricsOptions.geniusFallback
             && !(currentTitle ?? "").isEmpty
             && !(currentArtist ?? "").isEmpty
@@ -223,22 +268,38 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
             }
         } else {
             // This fetch produced nothing: the entry preserved during
-            // the fetch goes now (see the branch's note).
-            KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
+            // the fetch goes now (see the branch's note). A donor
+            // fetch leaves the store to its restore-on-exit instead.
+            if !isCascadeDonor {
+                KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
+            }
             throw error
         }
     }
-    SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
-
-    repositoryKaraoke = KaraokeLyricsStore.shared.lyrics(forTrackId: searchQuery.spotifyTrackId)
-    if repositoryKaraoke == nil {
-        // The fetch published no karaoke of its own, so an entry still
-        // in the store is the one preserved from before it. Drop it so
-        // publishLineSyncedKaraokeLyrics installs this fetch's karaoke
-        // below instead of leaving the previous one in place.
-        KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
+    if !isCascadeDonor {
+        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
     }
-    SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
+
+    if isCascadeDonor {
+        // Only karaoke this fetch itself published is this donor's;
+        // an entry still in the store from before it belongs to the
+        // selected fetch and must not ride this donor's DTO.
+        repositoryKaraoke = KaraokeLyricsStore.shared.wasSet(
+            trackId: searchQuery.spotifyTrackId, since: karaokeMark
+        )
+            ? KaraokeLyricsStore.shared.lyrics(forTrackId: searchQuery.spotifyTrackId)
+            : nil
+    } else {
+        repositoryKaraoke = KaraokeLyricsStore.shared.lyrics(forTrackId: searchQuery.spotifyTrackId)
+        if repositoryKaraoke == nil {
+            // The fetch published no karaoke of its own, so an entry still
+            // in the store is the one preserved from before it. Drop it so
+            // publishLineSyncedKaraokeLyrics installs this fetch's karaoke
+            // below instead of leaving the previous one in place.
+            KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
+        }
+        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
+    }
 
     // The fetch's own word timing also rides the DTO as syllables,
     // so the native response can be syllable-synced, not just the
@@ -248,12 +309,26 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
         lyricsDto = lyricsDto.attachingSyllables(from: repositoryKaraoke)
     }
     
-    updateLyricsState {
-        $0.wasRomanized = lyricsDto.romanization == .romanized
-            || (lyricsDto.romanization == .canBeRomanized && UserDefaults.lyricsOptions.romanization)
+    if !isCascadeDonor {
+        updateLyricsState {
+            $0.wasRomanized = lyricsDto.romanization == .romanized
+                || (lyricsDto.romanization == .canBeRomanized && UserDefaults.lyricsOptions.romanization)
+        }
     }
 
     writeDebugLog("[Lyrics] \(trackId): \(source.description), \(lyricsDto.lines.count) lines, synced=\(lyricsDto.timeSynced), metadata=\(metadataStep), reportedId=\(reportedTrackId ?? "nil")")
+
+    if isCascadeDonor {
+        // A donor's answer is mined for what a base lacks, never
+        // served as it stands: no karaoke publication, no playback
+        // save, no timing correction (the base carries its own),
+        // and no ISRC alias recording — those are all the selected
+        // fetch's provenance.
+        return Lyrics.with {
+            $0.data = lyricsDto.toSpotifyLyricsData(source: source.description)
+        }
+    }
+
     publishLineSyncedKaraokeLyrics(lyricsDto, trackId: searchQuery.spotifyTrackId, source: source, since: karaokeMark)
     savePlaybackLyrics(trackId: searchQuery.spotifyTrackId, dto: lyricsDto, source: source)
 

@@ -168,9 +168,6 @@ private func savedSelectedProviderLyrics(trackId: String, originalLyrics: Lyrics
           let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: false),
           var lyrics = savedDisplayLyrics(entry) else { return nil }
     let buttonLyrics = entry.karaoke.flatMap { try? JSONDecoder().decode(KaraokeLyricsDto.self, from: $0) }
-    // The saved answer is a base like any other: what it lacks can
-    // be completed from another provider's saved answer.
-    lyrics = completedProviderLyrics(lyrics, trackId: trackId)
     applyLyricsColors(&lyrics, originalLyrics: originalLyrics)
     guard let data = try? lyrics.serializedData() else { return nil }
     // What the provider's fetch does: this request marks the playing song, and the button
@@ -447,11 +444,10 @@ func eeveeLyricsData(_ path: String, originalLyrics: Lyrics? = nil, task: URLSes
 /// genuine response; the v3 entry point (eeveeLyricsWrapperData)
 /// reads it from the genuine wrapper body instead, because that body
 /// does not parse as V1 Lyrics. In the chain below the fact gates
-/// the other-provider saved fallback: with Spotify's own lyrics,
-/// those stay as before. (Where the genuine response is parsed, the
-/// playback branch never reaches that fallback — the genuine
-/// response is the base and the layers only complete it, see
-/// completedGenuineLyricsData.)
+/// the legacy (cascade-off) chain's other-provider saved fallback:
+/// with Spotify's own lyrics, those stay as before. The cascade
+/// serve does not use the fact — Spotify's own lyrics are one of
+/// its entries, consulted in the user's order like any other.
 func eeveeLyricsData(_ path: String, originalLyrics: Lyrics?, spotifyHasOwnLyrics: Bool, task: URLSessionTask) throws -> Data {
     guard path.contains("/download/track/") else {
         // The sharing the comment above promises, applied to playback too
@@ -474,16 +470,17 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
         guard let trackId = extractTrackId(from: path) else {
             return try getLyricsDataForCurrentTrack(path, originalLyrics: originalLyrics)
         }
-        // 0. Spotify's own lyrics are the base whenever they arrived
-        // with lines: the layers below only complete what they lack.
-        // Which source is selected orders those layers; it never
-        // decides the base. (The fork's policy, deliberately unlike
-        // upstream's replace-with-the-selected-source behavior: the
-        // genuine response already reached this device, and replacing
-        // it discards the official translation and syllable sync
-        // whenever the selected source's answer is thinner.)
-        if let originalLyrics, !originalLyrics.data.lines.isEmpty {
-            return try completedGenuineLyricsData(path, genuine: originalLyrics, trackId: trackId)
+        // The cascade (LyricsCascadeSettings) is the default serve:
+        // the enabled sources — Spotify's own lyrics among them —
+        // are consulted in the user's order, the first answer with
+        // lines becomes the base, and the entries below it fill
+        // what it lacks. With the cascade switched off, the chain
+        // below is the pre-cascade one, unchanged: the selected
+        // provider's answer replaces Spotify's, and Spotify's own
+        // response only stands when the chain throws (the hooks
+        // then deliver the genuine buffer).
+        if UserDefaults.lyricsCascadeSettings.enabled {
+            return try cascadeServedLyricsData(path, genuine: originalLyrics, trackId: trackId)
         }
         // 1. The selected provider's saved lyrics, without asking it again.
         if let saved = savedSelectedProviderLyrics(trackId: trackId, originalLyrics: originalLyrics) { return saved }
@@ -491,14 +488,7 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
         // for this song (another provider, or a fetch that stopped before asking) is not this one's.
         SelectedProviderFailure.shared.take(trackId: trackId)
         do {
-            let data = try getLyricsDataForCurrentTrack(path, originalLyrics: originalLyrics)
-            // The provider's answer is the base here (Spotify has no
-            // lyrics of its own): complete what it lacks from the
-            // layers below before serving it. An answer that does
-            // not parse, or lacks nothing, is served exactly as the
-            // provider chain produced it.
-            guard let lyrics = try? Lyrics(serializedBytes: data) else { return data }
-            return (try? completedProviderLyrics(lyrics, trackId: trackId).serializedData()) ?? data
+            return try getLyricsDataForCurrentTrack(path, originalLyrics: originalLyrics)
         }
         catch {
             // 3. Spotify has no lyrics of its own (its card may be one Eevee added for saved
@@ -508,11 +498,6 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
             guard !spotifyHasOwnLyrics, UserDefaults.offlineLyricsEnabled, (error as? URLError)?.code != .cancelled,
                   let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: true),
                   var lyrics = savedDisplayLyrics(entry) else { throw error }
-            // This saved answer is the base of last resort; another
-            // provider's saved answer can still complete it (when
-            // the only other entry is this one, the fills all guard
-            // off — a response lacks nothing its own copy carries).
-            lyrics = completedProviderLyrics(lyrics, trackId: trackId)
             applyLyricsColors(&lyrics, originalLyrics: nil)
             // Upstream's header names the selected provider's error; after a Genius fallback
             // `error` is Genius's, so take the one upstream's fetch recorded for this song.
@@ -539,31 +524,10 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
     }
 }
 
-/// Spotify's own lyrics for a track, completed from the layers
-/// below them and served as one response — the cascade the fork's
-/// policy sets. The genuine response is the base; what it lacks is
-/// filled in layer order (the selected source first — its saved
-/// answer, then online — then other providers' saved answers), and
-/// consultation stops as soon as nothing is missing: a track whose
-/// genuine response already carries the selected translation and
-/// syllable timing costs no provider traffic at all, where the
-/// replace policy fetched and discarded. What counts as missing:
-///
-/// - the translation in the language the user selected in
-///   Spotify's own translation UI (the stored selection is the
-///   user's expressed intent; no selection, no fill), and
-/// - syllable timing on any timed line that has none.
-///
-/// Fills are the guarded transplants in applyLyricsCompletion
-/// (CustomLyrics.x.swift). A layer that errors or proves nothing
-/// is skipped, so the worst case is the genuine response exactly
-/// as Spotify sent it.
-/// What a cascade base lacks, for either base kind (Spotify's own
-/// response, or a provider's): a real translation alternative in
+/// What a cascade base lacks: a real translation alternative in
 /// the language the user selected in Spotify's translation UI, or
 /// — only while karaoke is enabled — syllable timing on a timed
-/// line that has none. Shared by the genuine-base cascade below
-/// and completedProviderLyrics.
+/// line that has none.
 private func cascadeTranslationMissing(_ lyrics: Lyrics, selectedLanguage: String?) -> Bool {
     guard let selectedLanguage, !selectedLanguage.isEmpty else { return false }
     return !lyrics.data.alternatives.contains {
@@ -582,93 +546,199 @@ private func cascadeSyllablesMissing(_ lyrics: Lyrics) -> Bool {
         && lyrics.data.lines.contains { $0.syllables.isEmpty }
 }
 
-/// A provider's own answer, completed from the layers below it —
-/// the cascade one floor down. When Spotify has no lyrics, the
-/// selected provider's answer is the base, and what IT lacks (a
-/// translation in the selected language, syllable timing) can
-/// still sit in another provider's saved answer; the same guarded
-/// fills (applyLyricsCompletion) move it, in the same layer order
-/// as everywhere else. Online cross-provider fetching is not this
-/// layer's job: sources answer only for
-/// themselves, and this layer only
-/// ever mines what is already saved — mirroring the genuine-base
-/// cascade, whose deepest layer is also saved answers only.
-private func completedProviderLyrics(_ lyrics: Lyrics, trackId: String) -> Lyrics {
-    var lyrics = lyrics
-
-    let selectedLanguage = UserDefaults.standard.string(
-        forKey: LyricsDto.selectedTranslationLanguageKey
+/// One provider's stored answer for the cascade: the entry saved
+/// under exactly that provider, gated by the offline feature's
+/// switch like every other use of a saved answer.
+/// (savedOfflineLyricsEntry is the selected provider's form of
+/// this lookup, with the cross-provider fallback the legacy
+/// chain's last step adds.) Shared with the v3 route's donor
+/// layers (LyricsV3Wrapper).
+func cascadeSavedEntry(trackId: String, source: LyricsSource) -> OfflineLyricsStore.Entry? {
+    guard UserDefaults.offlineLyricsEnabled else { return nil }
+    return OfflineLyricsStore.shared.entry(
+        trackId: trackId, source: source.rawValue, options: UserDefaults.lyricsOptions
     )
-
-    guard cascadeTranslationMissing(lyrics, selectedLanguage: selectedLanguage)
-            || cascadeSyllablesMissing(lyrics) else {
-        return lyrics
-    }
-
-    if UserDefaults.offlineLyricsEnabled,
-       let entry = otherProviderLyricsEntry(trackId: trackId, source: UserDefaults.lyricsSource),
-       let donor = savedDisplayLyrics(entry) {
-        applyLyricsCompletion(&lyrics, donor: donor, translationLanguage: selectedLanguage)
-    }
-
-    return lyrics
 }
 
-private func completedGenuineLyricsData(_ path: String, genuine: Lyrics, trackId: String) throws -> Data {
-    var lyrics = genuine
-
+/// The cascade's serve for one playback request, under the user's
+/// configuration (LyricsCascadeSettings; design.md §11). The
+/// enabled sources are consulted in the user's order — Spotify's
+/// own lyrics are one entry in that order, not a fixed layer —
+/// and the first entry that yields an answer with lines becomes
+/// the base. What the base lacks (the translation in the selected
+/// language, syllable timing) is then filled from the entries
+/// below it, in order, and consultation stops as soon as nothing
+/// is missing: a base that already carries both costs no provider
+/// traffic at all. An entry that errors or proves nothing is
+/// skipped, so the worst case is the best base exactly as its
+/// source produced it. What fills is only what the response can
+/// carry — applyLyricsCompletion's guarded transplants — and a
+/// lack no donor proves out simply stays missing.
+///
+/// How an entry yields its answer:
+/// - Spotify's own lyrics: the genuine response, when it arrived
+///   with lines.
+/// - A provider: its stored answer first (the offline feature's
+///   data, under its switch), then online. The selected provider's
+///   online answer is the full selected fetch through
+///   getLyricsDataForCurrentTrack (its Genius fallback included —
+///   that fallback is part of how the selected provider's pipeline
+///   produces an answer, and the answer's credit names Genius when
+///   it served). Any other provider's online answer is a donor
+///   fetch (loadCascadeDonorLyricsForTrackId): the same fetch with
+///   none of the selected fetch's side effects.
+///
+/// The finished base gets the colors and header state its origin
+/// gets everywhere else: Spotify's own base is colored like every
+/// genuine-base serve before it; the selected provider's saved
+/// base performs the standalone saved serve's side effects (the
+/// header learns the saved state, the button gets the entry's
+/// karaoke); a saved base from another provider names the selected
+/// provider's error in the header, as the legacy chain's last
+/// resort did; an online base from another provider records the
+/// plain success, since a donor fetch sets no state of its own.
+private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: String) throws -> Data {
+    let settings = UserDefaults.lyricsCascadeSettings
+    let selectedSource = UserDefaults.lyricsSource
     let selectedLanguage = UserDefaults.standard.string(
         forKey: LyricsDto.selectedTranslationLanguageKey
     )
 
-    func translationMissing() -> Bool {
-        cascadeTranslationMissing(lyrics, selectedLanguage: selectedLanguage)
+    // An error recorded by an earlier request for this song is not
+    // this one's (the legacy chain's step-2 preamble, kept): the
+    // stale record goes now, and this serve's own fetches record
+    // fresh ones.
+    SelectedProviderFailure.shared.take(trackId: trackId)
+    var selectedError: Error?
+
+    // A provider's stored answer, mined silently: no header
+    // state, no karaoke changes — the way saved answers have
+    // always been mined as donors.
+    func savedAnswer(_ provider: LyricsSource) -> Lyrics? {
+        cascadeSavedEntry(trackId: trackId, source: provider)
+            .flatMap { savedDisplayLyrics($0) }
     }
 
-    func syllablesMissing() -> Bool {
-        cascadeSyllablesMissing(lyrics)
+    // A provider's online answer, or nil when it yields nothing.
+    func onlineAnswer(_ provider: LyricsSource) -> Lyrics? {
+        if provider == selectedSource {
+            do {
+                let data = try getLyricsDataForCurrentTrack(path, originalLyrics: genuine)
+                return try? Lyrics(serializedBytes: data)
+            } catch {
+                selectedError = error
+                return nil
+            }
+        }
+        return try? loadCascadeDonorLyricsForTrackId(trackId, source: provider)
     }
 
-    guard translationMissing() || syllablesMissing() else {
-        // Nothing to complete, but the served response still gets the
-        // lyrics colors every provider answer gets: with the genuine
-        // response as the base, Spotify's own colors would otherwise
-        // pass through and the lyrics-colors settings would silently
-        // stop applying to every track Spotify has lyrics for. (With
-        // "display original colors" on, applyLyricsColors copies the
-        // genuine colors, so this is a no-op there.)
-        applyLyricsColors(&lyrics, originalLyrics: genuine)
-        return try lyrics.serializedData()
+    // The base walk: the first entry, in the user's order, that
+    // yields an answer with lines.
+    enum BaseOrigin {
+        case official, selectedSaved, selectedOnline, otherSaved, otherOnline
+    }
+    var base: Lyrics?
+    var baseEntry: LyricsCascadeSource?
+    var baseOrigin: BaseOrigin?
+    var baseSavedEntry: OfflineLyricsStore.Entry?
+
+    for entry in settings.activeOrder {
+        switch entry {
+        case .official:
+            if let genuine, !genuine.data.lines.isEmpty {
+                base = genuine
+                baseEntry = entry
+                baseOrigin = .official
+            }
+        default:
+            guard let provider = entry.provider else { continue }
+            if let savedEntry = cascadeSavedEntry(trackId: trackId, source: provider),
+               let saved = savedDisplayLyrics(savedEntry) {
+                base = saved
+                baseEntry = entry
+                baseOrigin = provider == selectedSource ? .selectedSaved : .otherSaved
+                baseSavedEntry = savedEntry
+            } else if let online = onlineAnswer(provider) {
+                base = online
+                baseEntry = entry
+                baseOrigin = provider == selectedSource ? .selectedOnline : .otherOnline
+            }
+        }
+        if base != nil { break }
     }
 
-    // Layer 1, the selected source: its saved answer first (the
-    // offline feature's data, under its switch, like every other
-    // use of a saved answer).
-    if UserDefaults.offlineLyricsEnabled,
-       let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: false),
-       let donor = savedDisplayLyrics(entry) {
-        applyLyricsCompletion(&lyrics, donor: donor, translationLanguage: selectedLanguage)
+    guard var base, let baseEntry, let baseOrigin else {
+        throw selectedError ?? LyricsError.noSuchSong
     }
 
-    // Layer 1 continued: the selected source online.
-    if translationMissing() || syllablesMissing() {
-        SelectedProviderFailure.shared.take(trackId: trackId)
+    // The completion walk: entries below the base, in order, each
+    // consulted the same way (stored answer, then online), until
+    // nothing the donors could fill is missing.
+    func isMissing() -> Bool {
+        cascadeTranslationMissing(base, selectedLanguage: selectedLanguage)
+            || cascadeSyllablesMissing(base)
+    }
 
-        if let donorData = try? getLyricsDataForCurrentTrack(path, originalLyrics: genuine),
-           let donor = try? Lyrics(serializedBytes: donorData) {
-            applyLyricsCompletion(&lyrics, donor: donor, translationLanguage: selectedLanguage)
+    if isMissing() {
+        for entry in settings.donors(below: baseEntry) {
+            if !isMissing() { break }
+            switch entry {
+            case .official:
+                if let genuine, !genuine.data.lines.isEmpty {
+                    applyLyricsCompletion(&base, donor: genuine, translationLanguage: selectedLanguage)
+                }
+            default:
+                guard let provider = entry.provider else { continue }
+                if let donor = savedAnswer(provider) {
+                    applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage)
+                }
+                if isMissing(), let donor = onlineAnswer(provider) {
+                    applyLyricsCompletion(&base, donor: donor, translationLanguage: selectedLanguage)
+                }
+            }
         }
     }
 
-    // Layer 2: other providers' saved answers.
-    if (translationMissing() || syllablesMissing()) && UserDefaults.offlineLyricsEnabled,
-       let entry = otherProviderLyricsEntry(trackId: trackId, source: UserDefaults.lyricsSource),
-       let donor = savedDisplayLyrics(entry) {
-        applyLyricsCompletion(&lyrics, donor: donor, translationLanguage: selectedLanguage)
+    switch baseOrigin {
+    case .official:
+        applyLyricsColors(&base, originalLyrics: genuine)
+    case .selectedSaved:
+        if let baseSavedEntry {
+            let buttonLyrics = baseSavedEntry.karaoke.flatMap {
+                try? JSONDecoder().decode(KaraokeLyricsDto.self, from: $0)
+            }
+            KaraokePlaybackTracker.shared.updateTrackIdFromLyricsFetch(trackId)
+            applySavedLyricsState(baseSavedEntry)
+            if let buttonLyrics {
+                KaraokeLyricsStore.shared.set(trackId: trackId, lyrics: buttonLyrics)
+            } else {
+                KaraokeLyricsStore.shared.remove(trackId: trackId)
+            }
+            writeDebugLog("[Lyrics] \(trackId): saved \(selectedSource.description) lyrics, no request")
+        }
+        applyLyricsColors(&base, originalLyrics: genuine)
+    case .selectedOnline:
+        // Colored by getLyricsDataForCurrentTrack; the header
+        // state and the button's karaoke were set by the fetch.
+        break
+    case .otherSaved:
+        if let baseSavedEntry {
+            applySavedLyricsState(
+                baseSavedEntry,
+                failure: SelectedProviderFailure.shared.take(trackId: trackId) ?? selectedError
+            )
+        }
+        applyLyricsColors(&base, originalLyrics: genuine)
+    case .otherOnline:
+        var state = LyricsLoadingState()
+        state.isEmpty = base.data.lines.isEmpty
+        state.loadedSuccessfully = true
+        updateLyricsState { $0 = state }
+        applyLyricsColors(&base, originalLyrics: genuine)
     }
 
-    applyLyricsColors(&lyrics, originalLyrics: genuine)
-    return try lyrics.serializedData()
+    return try base.serializedData()
 }
 
 /// Completion of a successful Spotify `/download/track/` request. The provider

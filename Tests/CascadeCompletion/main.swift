@@ -178,6 +178,144 @@ let editedFills = LyricsCompletion.syllableFills(
 check(editedFills.map { $0.baseIndex } == [0, 2],
       "a differing line fills nothing, its neighbours still fill")
 
+// MARK: - Cascade configuration (order, enabled, official's place)
+
+// The serve's decisions over the user's configuration, in the
+// shapes the engine walks them: the base is the first active
+// source that yields lyrics, and completion mines only the
+// active sources below it.
+func walk(
+    _ settings: LyricsCascadeSettings,
+    hasLyrics: (LyricsCascadeSource) -> Bool
+) -> (base: LyricsCascadeSource?, donors: [LyricsCascadeSource]) {
+    guard settings.enabled else { return (nil, []) }
+    guard let base = settings.activeOrder.first(where: hasLyrics) else {
+        return (nil, [])
+    }
+    return (base, settings.donors(below: base))
+}
+
+// The default arrangement: every source on, Spotify's own lyrics
+// first, the providers below in their picker order.
+let defaultSettings = LyricsCascadeSettings()
+check(defaultSettings.enabled, "the cascade is on by default")
+check(
+    defaultSettings.activeOrder == LyricsCascadeSource.allCases,
+    "by default every source is active, official first"
+)
+check(
+    LyricsCascadeSource.allCases.dropFirst().compactMap(\.provider)
+        == LyricsSource.allCases,
+    "the provider entries follow the source picker's order"
+)
+check(
+    LyricsCascadeSource.official.provider == nil
+        && LyricsCascadeSource.entry(for: .notReplaced) == nil
+        && LyricsSource.allCases.allSatisfy {
+            LyricsCascadeSource.entry(for: $0)?.provider == $0
+        },
+    "official is the only non-provider entry; every provider maps to its entry"
+)
+
+// Default walk: Spotify's own lyrics answer, so they are the
+// base and every provider sits below as a potential donor.
+let defaultWalk = walk(defaultSettings) { _ in true }
+check(defaultWalk.base == .official, "default walk: official is the base when it has lyrics")
+check(
+    defaultWalk.donors == Array(LyricsCascadeSource.allCases.dropFirst()),
+    "default walk: every provider is a donor below official"
+)
+
+// Spotify's lyrics switched off: they are not consulted at all,
+// even though they would have answered — the first provider with
+// lyrics is the base instead.
+var noOfficial = LyricsCascadeSettings()
+noOfficial.disabledSources = [.official]
+let noOfficialWalk = walk(noOfficial) { _ in true }
+check(noOfficialWalk.base == .spicylyrics,
+      "official disabled: the first provider becomes the base")
+check(!noOfficialWalk.donors.contains(.official),
+      "official disabled: official is never a donor either")
+
+// Spotify's lyrics moved below a provider: the provider is the
+// base, and Spotify's own lyrics fill from below like any donor.
+var officialSecond = LyricsCascadeSettings()
+officialSecond.order = [.lrclib, .official, .spicylyrics, .lrcRed, .liriQo, .genius, .petit]
+let officialSecondWalk = walk(officialSecond) { _ in true }
+check(officialSecondWalk.base == .lrclib,
+      "official ranked second: the provider above it is the base")
+check(officialSecondWalk.donors.first == .official,
+      "official ranked second: official is the first donor")
+
+// A switched-off provider is skipped wherever it would have been
+// consulted — as a base candidate and as a donor.
+var noLrclib = LyricsCascadeSettings()
+noLrclib.disabledSources = [.lrclib]
+let noLrclibWalk = walk(noLrclib) { $0 == .lrclib || $0 == .lrcRed }
+check(noLrclibWalk.base == .lrcRed,
+      "a disabled provider never becomes the base")
+let donorWalk = walk(noLrclib) { $0 == .official }
+check(!donorWalk.donors.contains(.lrclib) && donorWalk.donors.first == .spicylyrics,
+      "a disabled provider is skipped among the donors")
+
+// Nothing below the last active source: no donors at all. And a
+// source outside the active order has no donors either.
+check(defaultSettings.donors(below: .petit).isEmpty,
+      "the last source has no donors below it")
+check(noOfficial.donors(below: .official).isEmpty,
+      "a disabled source has no donors below it")
+
+// With the cascade off there is no walk: the engine serves the
+// selected provider's own chain instead.
+var cascadeOff = LyricsCascadeSettings()
+cascadeOff.enabled = false
+check(walk(cascadeOff) { _ in true }.base == nil,
+      "cascade off: no source is consulted as a cascade entry")
+
+// Reordering follows the list's drag semantics over the whole
+// arrangement, disabled sources included.
+var reordered = LyricsCascadeSettings()
+reordered.move(fromOffsets: IndexSet(integer: 0), toOffset: reordered.normalizedOrder.count)
+check(reordered.normalizedOrder.first == .spicylyrics
+      && reordered.normalizedOrder.last == .official,
+      "moving the first source to the end puts official last")
+var movedUp = LyricsCascadeSettings()
+movedUp.move(fromOffsets: IndexSet(integer: 3), toOffset: 1)
+check(movedUp.normalizedOrder[1] == .lrcRed
+      && movedUp.normalizedOrder[0] == .official,
+      "moving a source up inserts it at the destination")
+
+// A stored order that predates a source (or repeats one) is
+// normalized, not rejected: each known source exactly once, the
+// missing ones appended in their default relative places.
+var stale = LyricsCascadeSettings()
+stale.order = [.genius, .official, .genius]
+check(
+    stale.normalizedOrder.first == .genius
+        && stale.normalizedOrder.count == LyricsCascadeSource.allCases.count
+        && Set(stale.normalizedOrder) == Set(LyricsCascadeSource.allCases),
+    "a stale stored order normalizes to every source exactly once"
+)
+
+// Until the user stores an arrangement, the selected provider
+// sits directly below Spotify's own lyrics — the place the
+// cascade gave it before the order became configurable.
+check(
+    LyricsCascadeSettings.defaultArrangement(selectedSource: .lrcRed).order
+        == [.official, .lrcRed, .spicylyrics, .lrclib, .liriQo, .genius, .petit],
+    "default arrangement: the selected provider sits below official"
+)
+check(
+    LyricsCascadeSettings.defaultArrangement(selectedSource: .spicylyrics).order
+        == LyricsCascadeSource.allCases,
+    "default arrangement for the first provider is the plain order"
+)
+check(
+    LyricsCascadeSettings.defaultArrangement(selectedSource: .notReplaced).order
+        == LyricsCascadeSource.allCases,
+    "default arrangement without a selected provider is the plain order"
+)
+
 if failures > 0 {
     print("\(failures) check(s) failed")
     exit(1)

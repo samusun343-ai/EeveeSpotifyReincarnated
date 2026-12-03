@@ -3,6 +3,7 @@ import SwiftUI
 struct EeveeLyricsSettingsView: View {
     @StateObject var viewModel = EeveeLyricsSettingsViewModel()
     @State private var karaokeOptions: KaraokeOptions = UserDefaults.karaokeOptions
+    @State private var cascadeSettings: LyricsCascadeSettings = UserDefaults.lyricsCascadeSettings
     @State private var timingOffsets: LyricsTimingOffsets = UserDefaults.lyricsTimingOffsets
     @State var spicyLyricsApiKey: String = UserDefaults.spicyLyricsApiKey
 
@@ -11,6 +12,8 @@ struct EeveeLyricsSettingsView: View {
             lyricsSourceSection()
 
             if viewModel.lyricsSource != .notReplaced {
+                EeveeLyricsCascadeSettingsSection(settings: $cascadeSettings)
+
                 if viewModel.lyricsSource != .genius {
                     geniusFallbackSection()
                 }
@@ -34,6 +37,13 @@ struct EeveeLyricsSettingsView: View {
             // The playing track's karaoke affordances re-evaluate now,
             // not at the next track change (see the function).
             invalidateKaraokeOptionsChange()
+        }
+        .onChange(of: cascadeSettings) {
+            UserDefaults.lyricsCascadeSettings = $0
+            // A waiting prefetched answer was produced under the
+            // previous arrangement of sources; it must not be
+            // served under the new one.
+            discardPrefetchedLyrics()
         }
         .onChange(of: timingOffsets) { UserDefaults.lyricsTimingOffsets = $0 }
         .onChange(of: spicyLyricsApiKey) { UserDefaults.spicyLyricsApiKey = $0 }

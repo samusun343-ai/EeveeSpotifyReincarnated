@@ -407,37 +407,33 @@ private func completedV3ResponseData(
            let alternative = donorData.alternatives.first(where: {
                $0.language == selectedLanguage && !$0.lines.isEmpty
            }),
-           alternative.lines.count == donorData.lines.count {
-            let windows = LyricsGenuineAlignment.translationWindows(
-                base: baseLines,
-                donor: donorLines
+           alternative.lines.count == donorData.lines.count,
+           let filledLines = LyricsCompletion.translationFill(
+               base: baseLines,
+               donor: donorLines,
+               alternativeLines: alternative.lines
+           ) {
+            var message = Data()
+            let language = v3LanguageData(
+                code: alternative.language,
+                isRtl: alternative.isRtlLanguage
             )
-            let candidates = windows.map { Array(alternative.lines[$0]) }
-
-            if let filledLines = candidates.first,
-               candidates.allSatisfy({ $0 == filledLines }) {
-                var message = Data()
-                let language = v3LanguageData(
-                    code: alternative.language,
-                    isRtl: alternative.isRtlLanguage
-                )
-                if !language.isEmpty {
-                    message += protoFieldBytes(1, language)
-                }
-                for line in filledLines {
-                    message += protoFieldString(2, line)
-                }
-                appendedFields += protoFieldBytes(5, message)
-                let listedLanguages = fields
-                    .filter { $0.number == 18 }
-                    .compactMap(\.stringValue)
-                if !listedLanguages.contains(selectedLanguage) {
-                    appendedFields += protoFieldString(18, selectedLanguage)
-                }
-                languagesMissing = false
-                translationMissing = false
-                filledAny = true
+            if !language.isEmpty {
+                message += protoFieldBytes(1, language)
             }
+            for line in filledLines {
+                message += protoFieldString(2, line)
+            }
+            appendedFields += protoFieldBytes(5, message)
+            let listedLanguages = fields
+                .filter { $0.number == 18 }
+                .compactMap(\.stringValue)
+            if !listedLanguages.contains(selectedLanguage) {
+                appendedFields += protoFieldString(18, selectedLanguage)
+            }
+            languagesMissing = false
+            translationMissing = false
+            filledAny = true
         }
 
         if syllablesMissing {
@@ -511,88 +507,110 @@ private func completedV3ResponseData(
     return result
 }
 
-/// The donor layers for a genuine V3 base, in the cascade's layer
-/// order — the selected source's saved answer, the selected source
-/// online, other providers' saved answers — the same layers, under
-/// the same gates, as completedGenuineLyricsData consults for v2.
-/// The layers are lazy: each closure fetches its layer only when
-/// the completion loop reaches it, and the loop stops reaching
-/// once nothing fillable is missing — the same cutoff shape as
-/// v2, where a saved answer that fills the lack means the online
-/// fetch never runs.
+/// The donor layers for a genuine V3 base, in the cascade's
+/// configured order: the entries below Spotify's own lyrics in
+/// the user's order (LyricsCascadeSettings), each consulted the
+/// same way as on the v2 route — a provider's stored answer
+/// first, then online (the selected provider through
+/// getLyricsDataForCurrentTrack, any other provider through a
+/// donor fetch). The layers are lazy: each closure fetches its
+/// layer only when the completion loop reaches it, and the loop
+/// stops reaching once nothing fillable is missing — the same
+/// cutoff shape as v2, where a saved answer that fills the lack
+/// means the online fetch never runs.
 private func v3DonorLyrics(_ path: String) -> [() -> Lyrics?] {
-    [
-        {
-            guard UserDefaults.offlineLyricsEnabled,
-                  let trackId = extractTrackId(from: path),
-                  let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: false)
+    let selectedSource = UserDefaults.lyricsSource
+    var donors: [() -> Lyrics?] = []
+
+    for entry in UserDefaults.lyricsCascadeSettings.donors(below: .official) {
+        guard let provider = entry.provider else { continue }
+
+        donors.append {
+            guard let trackId = extractTrackId(from: path),
+                  let savedEntry = cascadeSavedEntry(trackId: trackId, source: provider)
             else { return nil }
-            return savedDisplayLyrics(entry)
-        },
-        {
-            guard let donorData = try? getLyricsDataForCurrentTrack(path, originalLyrics: nil)
-            else { return nil }
-            return try? Lyrics(serializedBytes: donorData)
-        },
-        {
-            guard UserDefaults.offlineLyricsEnabled,
-                  let trackId = extractTrackId(from: path),
-                  let entry = otherProviderLyricsEntry(trackId: trackId, source: UserDefaults.lyricsSource)
-            else { return nil }
-            return savedDisplayLyrics(entry)
+            return savedDisplayLyrics(savedEntry)
         }
-    ]
+        donors.append {
+            if provider == selectedSource {
+                guard let donorData = try? getLyricsDataForCurrentTrack(path, originalLyrics: nil)
+                else { return nil }
+                return try? Lyrics(serializedBytes: donorData)
+            }
+            guard let trackId = extractTrackId(from: path) else { return nil }
+            return try? loadCascadeDonorLyricsForTrackId(trackId, source: provider)
+        }
+    }
+
+    return donors
 }
 
 /// Lyrics hook entry point for v3 requests. Spotify's own answer is
-/// the base on this route too: when the genuine wrapper carries
-/// lines, it is completed from the layers below (see
+/// the base on this route too — the completion works on the genuine
+/// body at the byte level, so a provider base cannot take its place
+/// here — provided Spotify's own lyrics are an active cascade
+/// entry: when the genuine wrapper carries lines, it is completed
+/// from the entries below it in the user's order (see
 /// completedV3ResponseData) and otherwise served unchanged. When
 /// the genuine answer carries no lyrics (this route answers 404
-/// for tracks without official lyrics), the answer is the same
+/// for tracks without official lyrics), or Spotify's own lyrics
+/// are switched off in the cascade, the answer is the same
 /// per-task v1 flow the v2 route produces (eeveeLyricsData),
-/// re-encoded as a wrapper.
+/// re-encoded as a wrapper. With the cascade switched off, a
+/// genuine wrapper is served exactly as Spotify sent it, as on
+/// this route before the cascade existed.
 func eeveeLyricsWrapperData(_ path: String, genuineData: Data, task: URLSessionTask) throws -> Data {
+    let cascadeSettings = UserDefaults.lyricsCascadeSettings
+
     if wrapperHasLyrics(genuineData) {
-        let wrapperFields = protoFields(genuineData)
+        if !cascadeSettings.enabled {
+            return genuineData
+        }
 
-        if let responseIndex = wrapperFields.firstIndex(where: {
-            $0.number == 2 && $0.wireType == 2
-        }) {
-            let selectedLanguage = UserDefaults.standard.string(
-                forKey: LyricsDto.selectedTranslationLanguageKey
-            )
-            let response = wrapperFields[responseIndex].payload
+        if cascadeSettings.activeOrder.contains(.official) {
+            let wrapperFields = protoFields(genuineData)
 
-            // Donors are consulted only when the genuine response
-            // lacks something they could fill; a response missing
-            // only its translation language list is completed
-            // without any provider traffic.
-            let responseFields = protoFields(response)
-            let genuineLines = v3GenuineLines(responseFields)
-            let needsDonors = v3TranslationMissing(
-                responseFields, selectedLanguage: selectedLanguage
-            ) || v3SyllablesMissing(responseFields, lines: genuineLines)
-            let completed = completedV3ResponseData(
-                response,
-                donors: needsDonors ? v3DonorLyrics(path) : [],
-                selectedLanguage: selectedLanguage
-            )
+            if let responseIndex = wrapperFields.firstIndex(where: {
+                $0.number == 2 && $0.wireType == 2
+            }) {
+                let selectedLanguage = UserDefaults.standard.string(
+                    forKey: LyricsDto.selectedTranslationLanguageKey
+                )
+                let response = wrapperFields[responseIndex].payload
 
-            if let completed {
-                var wrapper = Data()
-                for (index, field) in wrapperFields.enumerated() {
-                    wrapper += index == responseIndex
-                        ? protoFieldBytes(2, completed)
-                        : field.raw
+                // Donors are consulted only when the genuine response
+                // lacks something they could fill; a response missing
+                // only its translation language list is completed
+                // without any provider traffic.
+                let responseFields = protoFields(response)
+                let genuineLines = v3GenuineLines(responseFields)
+                let needsDonors = v3TranslationMissing(
+                    responseFields, selectedLanguage: selectedLanguage
+                ) || v3SyllablesMissing(responseFields, lines: genuineLines)
+                let completed = completedV3ResponseData(
+                    response,
+                    donors: needsDonors ? v3DonorLyrics(path) : [],
+                    selectedLanguage: selectedLanguage
+                )
+
+                if let completed {
+                    var wrapper = Data()
+                    for (index, field) in wrapperFields.enumerated() {
+                        wrapper += index == responseIndex
+                            ? protoFieldBytes(2, completed)
+                            : field.raw
+                    }
+                    return wrapper
                 }
-                return wrapper
             }
         }
 
         return genuineData
     }
 
+    // Spotify's own lyrics are switched off in the cascade (or
+    // the genuine answer carried none): the v1 flow answers, and
+    // its answer is re-encoded as a wrapper.
     let v1Data = try eeveeLyricsData(path, originalLyrics: nil, spotifyHasOwnLyrics: false, task: task)
     let lyrics = try Lyrics(serializedBytes: v1Data)
     return lyricsWrapperData(from: lyrics)

@@ -91,7 +91,9 @@ for main_swift in Tests/*/main.swift; do
             ;;
         CascadeCompletion)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/LyricsGenuineAlignment.swift"
-                "Sources/EeveeSpotify/Lyrics/Models/LyricsCompletion.swift")
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsCompletion.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsSource.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsCascadeSettings.swift")
             ;;
         OfflineLyricsStore)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/OfflineLyricsStore.swift"
