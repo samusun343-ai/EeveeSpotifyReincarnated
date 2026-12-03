@@ -127,6 +127,15 @@ final class NativeOfflineLyrics {
 
     private func publish(active: Bool, reason: String) {
         writeDebugLog("[Lyrics][NativeOffline] \(active ? "active" : "disabled") on Spotify \(Self.spotifyIdentity): \(reason)")
+        // Becoming active is what the launch path's activation of
+        // the native has_lyrics marking waits for, and this runs
+        // after that check may already have raced past it: run the
+        // activation from here as well, under the launch gate's own
+        // condition (a replacing source) evaluated now that the
+        // fact it waited for is true.
+        if active, UserDefaults.lyricsSource.isReplacingLyrics {
+            activateNativeLyricsAvailabilityGroupIfNeeded()
+        }
     }
 
     /// Called once, at launch. The checks run on `queue`: opening the database can wait

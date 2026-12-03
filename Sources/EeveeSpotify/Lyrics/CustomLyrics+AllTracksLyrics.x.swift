@@ -3,6 +3,41 @@ import UIKit
 
 private var shouldOverrideLocalTrackURI = false
 
+private let lyricsAvailabilityActivationLock = NSLock()
+private var lyricsAvailabilityGroupActivated = false
+
+/// Activates the has_lyrics forcing (LyricsAvailabilityGroup) when
+/// it is not active yet, under the same target checks the launch
+/// path makes. Launch activates the group only inside the
+/// launch-source gate (Tweak.x.swift, which calls this too), so a
+/// launch under "not replaced" followed by a settings change to a
+/// provider used to leave the forcing off for the whole session:
+/// the client never requested lyrics for tracks Spotify has none
+/// for, so no card could appear until a restart — even though the
+/// serve hooks themselves are live regardless of the launch source
+/// and follow the current one. The settings binding calls this on
+/// every change to a replacing source. Activation is one-way and
+/// happens at most once; the hook's per-call source check keeps a
+/// later change back to "not replaced" honest.
+func activateLyricsAvailabilityGroupIfNeeded() {
+    guard let cls = NSClassFromString("SPTPlayerTrack"),
+          class_getInstanceMethod(cls, NSSelectorFromString("metadata")) != nil else {
+        writeDebugLog("[Lyrics] has_lyrics forcing not activated (SPTPlayerTrack or metadata missing)")
+        return
+    }
+
+    lyricsAvailabilityActivationLock.lock()
+    if lyricsAvailabilityGroupActivated {
+        lyricsAvailabilityActivationLock.unlock()
+        return
+    }
+    lyricsAvailabilityGroupActivated = true
+    lyricsAvailabilityActivationLock.unlock()
+
+    LyricsAvailabilityGroup().activate()
+    writeDebugLog("[Lyrics] has_lyrics forcing activated")
+}
+
 // 9.1.x+ counterpart of SPTPlayerTrackHook's metadata() forcing, below.
 // The original hook sits in LyricsErrorHandlingGroup, which the 9.1.x init
 // path never activates — so on current Spotify the has_lyrics injection
@@ -32,6 +67,15 @@ class SPTPlayerTrackAvailabilityHook: ClassHook<NSObject> {
     // call. The mutable copy is only taken when the flag actually changes.
     func metadata() -> NSDictionary {
         let meta = orig.metadata()
+        // The group can be activated after launch (a settings change
+        // to a replacing source activates it then — see
+        // activateLyricsAvailabilityGroupIfNeeded), and activation
+        // is one-way, so the forcing follows the CURRENT source,
+        // read on every call: with the source set back to Spotify
+        // itself, track metadata is left exactly as Spotify made it,
+        // as it is on a launch under that source (where the group
+        // is never activated at all).
+        guard UserDefaults.lyricsSource.isReplacingLyrics else { return meta }
         let current = meta["has_lyrics"]
         // Already true (some builds answer with a number, not the string
         // "true"): return the original dictionary untouched — this method is

@@ -55,6 +55,20 @@ extension EeveeLyricsSettingsViewModel {
                 // would keep serving the old provider's lyrics.
                 invalidateLyricsForSourceChange()
 
+                // The has_lyrics forcing (and its native
+                // counterpart) was gated on the LAUNCH source:
+                // launched under "not replaced", it stayed off for
+                // the whole session, and tracks without Spotify
+                // lyrics never got a card until a restart. Activate
+                // it now, under the same checks launch makes; the
+                // hooks follow the current source from here on, so
+                // changing back turns the forcing off without a
+                // restart too.
+                if newSource.isReplacingLyrics {
+                    activateLyricsAvailabilityGroupIfNeeded()
+                    activateNativeLyricsAvailabilityGroupIfNeeded()
+                }
+
                 // Queue the new provider's text for every saved track; offline the
                 // old provider's text stays visible until each one is replaced.
                 NativeOfflineLyrics.shared.reconcileAll()
