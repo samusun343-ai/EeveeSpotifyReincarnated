@@ -11,7 +11,7 @@ struct LyricsDto {
     /// (currently the lrc.red stage of the combined source: its search
     /// hit must match the query on normalized title/artist — an
     /// unverified first-hit fallback never sets this). A fetch records
-    /// it in the track → ISRC alias map (TrackIsrcAliases), so
+    /// it in the timing offsets' track → ISRC alias map, so
     /// duplicate track IDs of the same recording share one
     /// timing-offset identity (LyricsIdentity). It is provenance, not
     /// display data, and is never adopted from another track's

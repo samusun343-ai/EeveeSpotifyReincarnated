@@ -117,7 +117,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
     // also the only step that can supply the track's ISRC (the response
     // carries `external_ids.isrc`): the request is keyed by this exact
     // track ID, so the ISRC is certainly this track's own — the trust
-    // the ISRC alias recording (TrackIsrcAliases) requires.
+    // the track → ISRC alias recording requires.
     if !hasMetadata, let token = spotifyAccessToken {
         if let info = fetchTrackDetails(trackId: trackId, token: token) {
             currentTitle = info.title
@@ -261,24 +261,26 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
     // The karaoke overlay compensates on the playback-position side (see
     // KaraokeLyricsView), so the DTO handed to it above stays unshifted.
     // The correction is shared across duplicate track IDs of one
-    // recording: the ISRC on file for this track (recorded when one of
-    // its fetches resolved it — see TrackIsrcAliases) is the key,
+    // recording: the ISRC on file for this track (recorded with the
+    // timing offsets when one of its fetches resolved it) is the key,
     // falling back to this resolution's own ISRC when present.
-    let timingIdentityIsrc = TrackIsrcAliases.shared.isrc(forTrackId: searchQuery.spotifyTrackId)
+    var timingOffsets = UserDefaults.lyricsTimingOffsets
+    let timingIdentityIsrc = timingOffsets.isrc(forTrackId: searchQuery.spotifyTrackId)
         ?? searchQuery.isrc
-    let timingOffsetMs = UserDefaults.lyricsTimingOffsets.effectiveMs(
+    let timingOffsetMs = timingOffsets.effectiveMs(
         forTrackId: searchQuery.spotifyTrackId,
         isrc: timingIdentityIsrc
     )
 
-    // Teach the ISRC alias map what this fetch resolved, so later
-    // plays of this track — whose metadata resolution usually never
-    // reaches the Web API step — and its timing-offset sharing can
-    // find the recording identity without re-deriving it.
-    TrackIsrcAliases.shared.record(
-        trackId: searchQuery.spotifyTrackId,
-        isrc: lyricsDto.resolvedIsrc ?? searchQuery.isrc
+    // Teach the alias map what this fetch resolved, so later plays of
+    // this track — whose metadata resolution usually never reaches the
+    // Web API step — and its timing-offset sharing can find the
+    // recording identity without re-deriving it.
+    timingOffsets.recordIsrc(
+        lyricsDto.resolvedIsrc ?? searchQuery.isrc,
+        forTrackId: searchQuery.spotifyTrackId
     )
+    UserDefaults.lyricsTimingOffsets = timingOffsets
 
     let lyrics = Lyrics.with {
         $0.data = lyricsDto

@@ -2,6 +2,8 @@ import Foundation
 
 /// User-adjustable corrections for synced-lyrics timing: one global value
 /// applied to every track, plus per-track values keyed by Spotify track ID.
+/// The store also keeps the track → ISRC aliases that the per-track
+/// values' recording-identity sharing (below) is keyed by.
 ///
 /// Positive values delay the lyrics (each line is shown later than its
 /// timestamp); negative values show them earlier. Only tracks the user
@@ -11,6 +13,13 @@ import Foundation
 struct LyricsTimingOffsets: Codable, Hashable {
     var globalMs: Int = 0
     var perTrackMs: [String: Int] = [:]
+
+    /// Track ID → the ISRC a fetch resolved for that track. A track's
+    /// own metadata resolution usually never reaches the step that
+    /// could supply its ISRC, so the ISRC is remembered here, with the
+    /// offsets whose sharing it keys, and later plays look it up
+    /// instead of re-deriving it.
+    var isrcByTrackId: [String: String] = [:]
 
     /// The correction in effect for a track: its own value on top of the
     /// global one.
@@ -44,6 +53,25 @@ struct LyricsTimingOffsets: Codable, Hashable {
 
     static func identityKey(forIsrc isrc: String) -> String {
         LyricsIdentity.isrcKey(isrc)
+    }
+
+    /// The ISRC on file for a track, if one of its fetches ever
+    /// resolved one.
+    func isrc(forTrackId trackId: String?) -> String? {
+        guard let trackId, !trackId.isEmpty else { return nil }
+        return isrcByTrackId[trackId]
+    }
+
+    /// Records the ISRC a fetch resolved for a track. An alias is only
+    /// ever recorded from a trusted resolution — the producing stage's
+    /// verified match (`LyricsDto.resolvedIsrc`) or the track's own
+    /// metadata from the ID-keyed Web API step (`LyricsSearchQuery.isrc`)
+    /// — so an alias can never point one track at another song's
+    /// recording. Nil or empty values record nothing: an unresolved
+    /// fetch must not erase (or invent) an identity.
+    mutating func recordIsrc(_ isrc: String?, forTrackId trackId: String) {
+        guard !trackId.isEmpty, let isrc, !isrc.isEmpty else { return }
+        isrcByTrackId[trackId] = isrc
     }
 
     func perTrackMs(forTrackId trackId: String?, isrc: String?) -> Int {

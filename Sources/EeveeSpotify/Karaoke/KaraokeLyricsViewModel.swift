@@ -72,11 +72,12 @@ final class KaraokeLyricsViewModel: ObservableObject {
     }
 
     /// The ISRC on file for the current track, if one of its fetches
-    /// ever resolved one (see TrackIsrcAliases). Timing corrections
-    /// are shared across duplicate track IDs of one recording under
-    /// this key (and only this key — see LyricsTimingOffsets).
+    /// ever resolved one (kept with the timing offsets). Timing
+    /// corrections are shared across duplicate track IDs of one
+    /// recording under this key (and only this key — see
+    /// LyricsTimingOffsets).
     private var identityIsrc: String? {
-        trackId.flatMap { TrackIsrcAliases.shared.isrc(forTrackId: $0) }
+        trackId.flatMap { UserDefaults.lyricsTimingOffsets.isrc(forTrackId: $0) }
     }
 
     private func refreshTimingOffset() {

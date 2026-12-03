@@ -8,8 +8,8 @@ struct LyricsSearchQuery: Hashable {
     /// (currently only the Web API step returns it — its response is the
     /// one place that carries `external_ids.isrc`). It is only ever set
     /// from a resolution step that positively matched this query's
-    /// track ID, and feeds the track → ISRC alias recording
-    /// (TrackIsrcAliases) — never the provider searches themselves.
+    /// track ID, and feeds the timing offsets' track → ISRC alias
+    /// recording — never the provider searches themselves.
     var isrc: String? = nil
     /// The track's duration in seconds, when the resolution step that
     /// supplied the metadata carried one (currently only the Web API
