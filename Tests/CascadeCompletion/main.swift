@@ -594,6 +594,102 @@ check(
     "walk: the third donor fills the translation"
 )
 
+// MARK: - Omission-form translations
+
+// translationFill's own precondition: an alternative shorter
+// than the donor's body (an omission form that was never
+// expanded) fills nothing — and must not trap on the window
+// range while deciding so. The serve-side gates used to be the
+// only thing standing between this shape and a crash.
+check(
+    LyricsCompletion.translationFill(
+        base: base, donor: base,
+        alternativeLines: ["一行目", "二行目"]
+    ) == nil,
+    "a short alternative fills nothing instead of trapping"
+)
+
+// A stub detector for the expansion cases: kana marks Japanese,
+// ASCII letters mark English, anything else is undetectable.
+func stubLineLanguage(_ text: String) -> String? {
+    if text.contains(where: { $0.unicodeScalars.contains(where: { (0x3040...0x30FF).contains($0.value) }) }) {
+        return "ja"
+    }
+    if text.contains(where: { $0.isLetter }) {
+        return "en"
+    }
+    return nil
+}
+
+// A mixed body: two Japanese lines, one line already in the
+// target language, one ♪ spacer. The omission-form translation
+// carries only the two Japanese lines' translations.
+let mixedDonor = [
+    "朝の光の中で", "We were running fast", "夜の静けさ", "♪"
+]
+let omissionAlternative = ["In the morning light", "The quiet of the night"]
+
+check(
+    LyricsCompletion.expandedAlternativeLines(
+        donorLines: mixedDonor,
+        alternativeLines: omissionAlternative,
+        targetLanguage: "en-US",
+        lineLanguage: stubLineLanguage
+    ) == ["In the morning light", "We were running fast", "The quiet of the night", "♪"],
+    "the omission form expands with the omitted lines' own text"
+)
+
+// The expanded alternative then fills through the ordinary
+// window proof, end to end.
+check(
+    LyricsCompletion.translationFill(
+        base: lines([(1000, "朝の光の中で"), (3000, "We were running fast"), (5000, "夜の静けさ"), (7000, "♪")]),
+        donor: lines([(1000, "朝の光の中で"), (3000, "We were running fast"), (5000, "夜の静けさ"), (7000, "♪")]),
+        alternativeLines: LyricsCompletion.expandedAlternativeLines(
+            donorLines: mixedDonor,
+            alternativeLines: omissionAlternative,
+            targetLanguage: "en",
+            lineLanguage: stubLineLanguage
+        ) ?? []
+    ) == ["In the morning light", "We were running fast", "The quiet of the night", "♪"],
+    "the expanded alternative fills the translation"
+)
+
+// A shortage that does not equal the omittable lines refuses:
+// one line too many for the omissions there are.
+check(
+    LyricsCompletion.expandedAlternativeLines(
+        donorLines: mixedDonor,
+        alternativeLines: ["In the morning light", "An extra line", "The quiet of the night"],
+        targetLanguage: "en",
+        lineLanguage: stubLineLanguage
+    ) == nil,
+    "a shortage that is not the omissions refuses the expansion"
+)
+
+// A consumed line confidently in another language breaks the
+// hypothesis: this is not this body's translation.
+check(
+    LyricsCompletion.expandedAlternativeLines(
+        donorLines: mixedDonor,
+        alternativeLines: ["朝の光のなかで", "The quiet of the night"],
+        targetLanguage: "en",
+        lineLanguage: stubLineLanguage
+    ) == nil,
+    "a consumed line in the wrong language refuses the expansion"
+)
+
+// A full-length alternative is not an omission form at all.
+check(
+    LyricsCompletion.expandedAlternativeLines(
+        donorLines: mixedDonor,
+        alternativeLines: ["One", "Two", "Three", "Four"],
+        targetLanguage: "en",
+        lineLanguage: stubLineLanguage
+    ) == nil,
+    "a full-length alternative is not expanded"
+)
+
 if failures > 0 {
     print("\(failures) check(s) failed")
     exit(1)

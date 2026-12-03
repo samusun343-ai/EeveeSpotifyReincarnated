@@ -536,11 +536,14 @@ private func completedV3ResponseData(
            let alternative = donorData.alternatives.first(where: {
                $0.language == selectedLanguage && !$0.lines.isEmpty
            }),
-           alternative.lines.count == donorData.lines.count,
+           let alternativeLines = donorAlternativeLines(
+               alternative,
+               donorLineTexts: donorData.lines.map(\.content)
+           ),
            let filledLines = LyricsCompletion.translationFill(
                base: baseLines,
                donor: donorLines,
-               alternativeLines: alternative.lines
+               alternativeLines: alternativeLines
            ) {
             var message = Data()
             let language = v3LanguageData(
@@ -755,7 +758,31 @@ func eeveeLyricsWrapperData(_ path: String, genuineData: Data, task: URLSessionT
     }
 }
 
+/// The v3 route under the session memo (LyricsServeMemo), keyed
+/// apart from the v1 route's payloads (lyricsServeKey): a serve of
+/// this track under the current settings already ran — or a fetch
+/// for it finished late on the v1 side and the v1 flow this route
+/// delegates to would find its payload — so replay the recorded
+/// wrapper instead of running the completion and its donor
+/// fetches again. An official-base completion is the expensive
+/// case this exists for: its donors' online answers are never
+/// saved, so without the memo every reopen re-fetched them all.
 private func eeveeLyricsWrapperDataUnshared(_ path: String, genuineData: Data, task: URLSessionTask) throws -> Data {
+    guard let trackId = extractTrackId(from: path) else {
+        return try eeveeLyricsWrapperDataUnsharedImpl(path, genuineData: genuineData, task: task)
+    }
+    let fingerprint = lyricsServeFingerprint(forTrackId: trackId)
+    let memoKey = lyricsServeKey(route: "v3", trackId: trackId)
+    if let memoized = LyricsServeMemo.shared.data(forKey: memoKey, fingerprint: fingerprint) {
+        writeDebugLog("[Lyrics][Cascade] v3 \(trackId): serve memo hit — the chain did not re-run")
+        return memoized
+    }
+    let data = try eeveeLyricsWrapperDataUnsharedImpl(path, genuineData: genuineData, task: task)
+    LyricsServeMemo.shared.store(data, forKey: memoKey, fingerprint: fingerprint)
+    return data
+}
+
+private func eeveeLyricsWrapperDataUnsharedImpl(_ path: String, genuineData: Data, task: URLSessionTask) throws -> Data {
     let cascadeSettings = UserDefaults.lyricsCascadeSettings
     let trackId = extractTrackId(from: path) ?? "unknown"
     let genuineHasLyrics = wrapperHasLyrics(genuineData)

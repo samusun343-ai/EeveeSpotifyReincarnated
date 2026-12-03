@@ -66,6 +66,9 @@ for main_swift in Tests/*/main.swift; do
         LyricsTaskState)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/LyricsTaskState.swift")
             ;;
+        LyricsServeMemo)
+            extra_sources+=("Sources/EeveeSpotify/Lyrics/LyricsServeMemo.swift")
+            ;;
         LyricsNotFoundStore)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/LyricsNotFoundStore.swift")
             ;;

@@ -545,25 +545,28 @@ class LiriQoLyricsRepository: LyricsRepository {
 
     /// Accepts a track's `translation` string only in its timestamped
     /// (LRC) form, and only when LyricsTranslationAlignment can pair
-    /// it with the body with certainty: same line count, unique
-    /// timestamps, and every pair agreeing within a small tolerance —
-    /// the translation's centisecond stamps and the body's
+    /// it with the body with certainty: unique timestamps, and every
+    /// stamp pairing with a distinct body offset within a small
+    /// tolerance — the translation's centisecond stamps and the body's
     /// word-timing offsets are two roundings of the same performance
     /// and routinely differ by a few milliseconds (measured 0–9ms on
     /// 米津玄師 "Lemon" via qq_portato), so the verbatim-offset rule
     /// this replaces discarded genuine translations over 1ms. The
-    /// plain-text form LiriQo currently serves for NetEase tracks
-    /// fails the count check on real songs (米津玄師 "Lemon":
-    /// 42 translation lines vs 43 body lines — the untranslated credit
-    /// line is simply omitted) and carries no timestamps to pair by,
-    /// so it is not used. The language code is detected from the text
-    /// itself rather than guessed.
+    /// pairing tolerates omissions: a translation that leaves out
+    /// the lines already in its own language has fewer stamps than
+    /// the body, and the unpaired body lines take their own text
+    /// (alignedLinesAllowingOmissions). The plain-text form LiriQo
+    /// currently serves for NetEase tracks (米津玄師 "Lemon":
+    /// 42 translation lines vs 43 body lines — the untranslated
+    /// credit line is simply omitted) carries no timestamps to pair
+    /// by, so it is still not used. The language code is detected
+    /// from the text itself rather than guessed.
     private func translationFromTimedLrc(_ translationText: String, dtoLines: [LyricsLineDto]) -> LyricsTranslationDto? {
         let parsed = Self.parseLrc(translationText)
 
-        guard let lines = LyricsTranslationAlignment.alignedLines(
+        guard let lines = LyricsTranslationAlignment.alignedLinesAllowingOmissions(
             translationTimed: parsed.timed,
-            bodyOffsetsMs: dtoLines.map(\.offsetMs)
+            bodyLines: dtoLines.map { (offsetMs: $0.offsetMs, text: $0.content) }
         ) else {
             return nil
         }

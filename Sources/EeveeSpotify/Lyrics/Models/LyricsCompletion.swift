@@ -46,6 +46,17 @@ enum LyricsCompletion {
             base: base,
             donor: donor
         )
+        // The alternative maps onto the donor's body positionally,
+        // so a window reaching past the alternative's end has no
+        // lines to select. The serve-side callers gate the counts
+        // before calling, but the precondition belongs to the
+        // function itself: an alternative shorter than the donor's
+        // body (an omission-form translation that was not
+        // expanded, say) fills nothing here — it must never trap
+        // on the range and take the host app down with it.
+        guard windows.allSatisfy({ $0.upperBound <= alternativeLines.count }) else {
+            return nil
+        }
         let candidates = windows.map { Array(alternativeLines[$0]) }
 
         guard let filled = candidates.first,
@@ -54,6 +65,92 @@ enum LyricsCompletion {
         }
 
         return filled
+    }
+
+    /// An omission-form translation, expanded to the donor body's
+    /// full length, or nil when the omission cannot be proven.
+    ///
+    /// Some translations omit the lines that need no translating —
+    /// the ones already in the target language (a mixed-language
+    /// song's English lines inside its English translation, an
+    /// untranslated credit line). Such an alternative is shorter
+    /// than the body it translates, and the serve's count gate
+    /// used to refuse it wholesale: mixed-language songs, where
+    /// the form is systematic, got no translation at all.
+    ///
+    /// The expansion is a proof, not a guess, in three parts:
+    /// - the shortage must be exactly the lines that could have
+    ///   been omitted: lines whose own text is in the target
+    ///   language (per `lineLanguage`), plus the lines with no
+    ///   linguistic content (♪ / blank — their translation is
+    ///   themselves in every form);
+    /// - every remaining donor line consumes the next alternative
+    ///   line, in order, and no consumed line may be confidently
+    ///   in a language other than the target — a translation's
+    ///   lines are in the target language, so a substantial line
+    ///   the detector places elsewhere breaks the hypothesis;
+    /// - the alternative must be consumed exactly: nothing left
+    ///   over, nothing missing.
+    /// The expanded lines put the donor's own text back at the
+    /// omitted positions, which is what the full form carries
+    /// there. Anything unprovable returns nil and the alternative
+    /// is refused, exactly as before this expansion existed.
+    /// `lineLanguage` is injected (the production adapter is
+    /// NSLinguisticTagger) so the proof itself stays a plain
+    /// function of the two line lists.
+    static func expandedAlternativeLines(
+        donorLines: [String],
+        alternativeLines: [String],
+        targetLanguage: String,
+        lineLanguage: (String) -> String?
+    ) -> [String]? {
+        guard !alternativeLines.isEmpty,
+              alternativeLines.count < donorLines.count else {
+            return nil
+        }
+
+        let target = targetLanguage
+            .lowercased()
+            .split(separator: "-")
+            .first
+            .map(String.init) ?? targetLanguage.lowercased()
+
+        // The lines this translation could have omitted: already
+        // in the target language, or with no language to detect.
+        let omittable = donorLines.map { line in
+            LyricsGenuineAlignment.comparisonForm(line).isEmpty
+                || lineLanguage(line) == target
+        }
+
+        guard donorLines.count - alternativeLines.count
+                == omittable.filter({ $0 }).count
+        else { return nil }
+
+        var expanded: [String] = []
+        expanded.reserveCapacity(donorLines.count)
+        var alternativeIndex = 0
+
+        for (index, donorLine) in donorLines.enumerated() {
+            if omittable[index] {
+                expanded.append(donorLine)
+                continue
+            }
+            guard alternativeIndex < alternativeLines.count else { return nil }
+            let consumed = alternativeLines[alternativeIndex]
+            alternativeIndex += 1
+            // A consumed line confidently in another language —
+            // and long enough for the detection to mean anything —
+            // breaks the hypothesis: either this is not this
+            // body's translation, or the omissions are elsewhere.
+            if let language = lineLanguage(consumed), language != target,
+               LyricsGenuineAlignment.comparisonForm(consumed).count >= 4 {
+                return nil
+            }
+            expanded.append(consumed)
+        }
+
+        guard alternativeIndex == alternativeLines.count else { return nil }
+        return expanded
     }
 
     /// Whether the syllable fill runs at all. Only while karaoke

@@ -12,23 +12,60 @@ struct LyricsAvailabilityGroup: HookGroup { }   // 9.1.x+: has_lyrics forcing on
 
 var lyricsState = LyricsLoadingState()
 
-// lyricsState is mutated by whichever fetch is running (a prefetch and a
-// real fetch can overlap during rapid skipping) and read by the attributes
-// UI. All access goes through this lock so the struct is never observed
-// half-updated. Concurrent fetches can still replace each other's state,
-// but always as a whole — last writer wins.
+// lyricsState is the lyrics header's view of ONE track's fetch — but
+// fetches overlap: a prefetch and a real fetch can run at once during
+// rapid skipping, and a slow fetch can finish after the user has moved
+// to another track. The state is therefore TAGGED with the track it
+// describes, and every write names its track: a fetch for one track
+// can no longer leave its outcome (a failure, an empty result, a
+// romanization) sitting in the header state of the track now on
+// screen. All access goes through this lock so neither the state nor
+// its tag is ever observed half-updated.
+private var lyricsStateTrackId: String?
 private let lyricsStateLock = NSLock()
 
-func updateLyricsState(_ update: (inout LyricsLoadingState) -> Void) {
+/// Begins a fresh header state for `trackId` — a fetch's first
+/// write, a saved answer's serve — moving the tag with the state,
+/// atomically.
+func beginLyricsState(forTrackId trackId: String, _ update: (inout LyricsLoadingState) -> Void = { _ in }) {
     lyricsStateLock.lock()
+    lyricsState = LyricsLoadingState()
+    lyricsStateTrackId = trackId
     update(&lyricsState)
     lyricsStateLock.unlock()
 }
 
-func currentLyricsState() -> LyricsLoadingState {
+/// A partial write to the header state of `trackId` — a fetch
+/// recording its outcome on the state it began. Dropped when the
+/// state has since been begun for another track: that track's fetch
+/// owns the header now, and this outcome is not its news.
+func updateLyricsState(forTrackId trackId: String, _ update: (inout LyricsLoadingState) -> Void) {
+    lyricsStateLock.lock()
+    if lyricsStateTrackId == trackId {
+        update(&lyricsState)
+    }
+    lyricsStateLock.unlock()
+}
+
+/// The header state recorded for `trackId`, or a blank state when
+/// the recorded state is another track's.
+func currentLyricsState(forTrackId trackId: String) -> LyricsLoadingState {
     lyricsStateLock.lock()
     defer { lyricsStateLock.unlock() }
-    return lyricsState
+    return lyricsStateTrackId == trackId ? lyricsState : LyricsLoadingState()
+}
+
+/// The header state as the header of the track on screen may show
+/// it: the recorded state when it is tagged with that track (or when
+/// nothing has been tagged yet), a blank state otherwise.
+func currentLyricsState() -> LyricsLoadingState {
+    // Read before locking: the tracker has its own queue, and no
+    // lock here may ever be held across it.
+    let currentTrackId = KaraokePlaybackTracker.shared.currentTrackId()
+    lyricsStateLock.lock()
+    defer { lyricsStateLock.unlock() }
+    guard let tag = lyricsStateTrackId else { return lyricsState }
+    return tag == currentTrackId ? lyricsState : LyricsLoadingState()
 }
 
 
@@ -185,7 +222,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String, source requestedSourc
     var repositoryKaraoke: KaraokeLyricsDto?
 
     if !isCascadeDonor {
-        updateLyricsState { $0 = LyricsLoadingState() }
+        beginLyricsState(forTrackId: trackId)
     }
 
     // Upstream #277's fetch guard, combined with the explicit
@@ -254,9 +291,9 @@ private func loadCustomLyricsForTrackId(_ trackId: String, source requestedSourc
     catch let error {
         if !isCascadeDonor {
             if let lyricsError = error as? LyricsError {
-                updateLyricsState { $0.fallbackError = lyricsError }
+                updateLyricsState(forTrackId: trackId) { $0.fallbackError = lyricsError }
             } else {
-                updateLyricsState { $0.fallbackError = .unknownError }
+                updateLyricsState(forTrackId: trackId) { $0.fallbackError = .unknownError }
             }
         }
 
@@ -301,7 +338,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String, source requestedSourc
         }
     }
     if !isCascadeDonor {
-        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
+        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState(forTrackId: searchQuery.spotifyTrackId).fallbackError)
     }
 
     if isCascadeDonor {
@@ -327,7 +364,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String, source requestedSourc
             // below instead of leaving the previous one in place.
             KaraokeLyricsStore.shared.remove(trackId: searchQuery.spotifyTrackId)
         }
-        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState().fallbackError)
+        SelectedProviderFailure.shared.record(trackId: searchQuery.spotifyTrackId, error: currentLyricsState(forTrackId: searchQuery.spotifyTrackId).fallbackError)
     }
 
     // The fetch's own word timing also rides the DTO as syllables,
@@ -339,7 +376,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String, source requestedSourc
     }
     
     if !isCascadeDonor {
-        updateLyricsState {
+        updateLyricsState(forTrackId: trackId) {
             $0.wasRomanized = lyricsDto.romanization == .romanized
                 || (lyricsDto.romanization == .canBeRomanized && UserDefaults.lyricsOptions.romanization)
         }
@@ -531,6 +568,7 @@ private var prefetchingTrackId: String?
 /// fetch it waits on: if the fetch finishes after the caller has already
 /// given up and fallen back to Spotify's own response, the result is handed
 /// over via storeLateLyricsResult instead of being dropped.
+/// (The handoff's storage is the serve memo — see there.)
 private final class LyricsFetchHandoff {
     let lock = NSLock()
     var callerGaveUp = false
@@ -541,16 +579,57 @@ private final class LyricsFetchHandoff {
 // settings UI, so every check-and-set sequence below runs under this lock.
 private let prefetchStateLock = NSLock()
 
+/// What a serve's payload depends on, beyond the track itself:
+/// the source that answered, whether a cascade arrangement is
+/// stored and what it says, the lyrics / karaoke / color options
+/// the payload was built under, the offline feature's switch (the
+/// saved answers a serve may use live under it), and this track's
+/// timing correction (baked into the payload's line times).
+/// Encoded into the fingerprint LyricsServeMemo stamps its
+/// entries with, so a payload is only ever replayed under the
+/// settings that produced it — including changes no invalidation
+/// point announces (a timing-offset edit, above all).
+func lyricsServeFingerprint(forTrackId trackId: String) -> String {
+    func encoded<T: Encodable>(_ value: T) -> String {
+        (try? JSONEncoder().encode(value))?.base64EncodedString() ?? "?"
+    }
+    let offsets = UserDefaults.lyricsTimingOffsets
+    let timingOffsetMs = offsets.effectiveMs(
+        forTrackId: trackId, isrc: offsets.isrc(forTrackId: trackId)
+    )
+    return [
+        "source=\(UserDefaults.lyricsSource.rawValue)",
+        "cascadeStored=\(UserDefaults.hasStoredLyricsCascadeSettings)",
+        "cascade=\(encoded(UserDefaults.lyricsCascadeSettings))",
+        "options=\(encoded(UserDefaults.lyricsOptions))",
+        "karaoke=\(encoded(UserDefaults.karaokeOptions))",
+        "colors=\(encoded(UserDefaults.lyricsColors))",
+        "offline=\(UserDefaults.offlineLyricsEnabled)",
+        "timingOffsetMs=\(timingOffsetMs)"
+    ].joined(separator: ";")
+}
+
+/// The memo key for one route's serve of one track: the v1
+/// payload and the v3 wrapper of the same track are different
+/// bytes, so the routes remember theirs separately.
+func lyricsServeKey(route: String, trackId: String) -> String {
+    "\(route):\(trackId)"
+}
+
 /// Drops the prefetched answer waiting for Spotify's lyrics
 /// request, if any, along with the in-flight marker. The waiting
 /// answer was serialized under whatever settings produced it, so a
 /// settings change that alters what a served response may contain
-/// must drop it for the next serve to reflect the change.
+/// must drop it for the next serve to reflect the change. The
+/// serve memo's payloads were produced under the same settings, so
+/// they go with it (their fingerprints would refuse them anyway;
+/// this is the same announcement, made once).
 func discardPrefetchedLyrics() {
     prefetchStateLock.lock()
     prefetchedResult = nil
     prefetchingTrackId = nil
     prefetchStateLock.unlock()
+    LyricsServeMemo.shared.clear()
 }
 
 /// Drops everything remembered from the previous provider. Call when the lyrics
@@ -573,7 +652,16 @@ func invalidateLyricsForSourceChange() {
 func prefetchLyricsIfNeeded(trackId: String) {
     let source = UserDefaults.lyricsSource
     guard source.isReplacingLyrics else { return }
-    
+
+    // A finished payload already waits in the serve memo for this
+    // track under the current settings (a late result, above all):
+    // fetching the same answer again would be the waste the memo
+    // exists to remove.
+    if LyricsServeMemo.shared.data(
+        forKey: lyricsServeKey(route: "v1", trackId: trackId),
+        fingerprint: lyricsServeFingerprint(forTrackId: trackId)
+    ) != nil { return }
+
     prefetchStateLock.lock()
     // A waiting result from another provider is stale, not "already done".
     if let waiting = prefetchedResult, waiting.source != source { prefetchedResult = nil }
@@ -644,11 +732,11 @@ func prefetchLyricsIfNeeded(trackId: String) {
 /// request, and the finished lyrics used to be dropped on the floor — they
 /// reached KaraokeLyricsStore (so the custom lyrics button and the one-line
 /// bar appeared), but nothing ever served them to the card. Storing the
-/// colored, serialized payload as the track's prefetched result means the
-/// next lyrics request for the same track (re-entering Now Playing,
-/// replaying the track, a queue revisit) is served instantly, and the Now
-/// Playing scroll view is nudged to re-render in case its lyrics provider
-/// re-evaluates on reload.
+/// colored, serialized payload in the serve memo, keyed by the track,
+/// means the next lyrics request for the same track (re-entering Now
+/// Playing, replaying the track, a queue revisit) is served instantly,
+/// and the Now Playing scroll view is nudged to re-render in case its
+/// lyrics provider re-evaluates on reload.
 private func storeLateLyricsResult(_ fetched: Lyrics, trackId: String, source: LyricsSource, originalLyrics: Lyrics?) {
     // The provider may have been switched while this was in flight.
     guard UserDefaults.lyricsSource == source else {
@@ -687,19 +775,20 @@ private func storeLateLyricsResult(_ fetched: Lyrics, trackId: String, source: L
 
     guard let data = try? lyrics.serializedData() else { return }
 
-    prefetchStateLock.lock()
-    // Single slot, same rule as the prefetch path: never evict another
-    // track's waiting result for this one.
-    let slotFree = prefetchedResult == nil || prefetchedResult?.trackId == trackId
-    if slotFree {
-        prefetchedResult = PrefetchedLyrics(trackId: trackId, source: source, data: data)
-    }
-    prefetchStateLock.unlock()
-
-    guard slotFree else {
-        writeDebugLog("[Lyrics] late result for \(trackId) not stored: a result for another track is waiting")
-        return
-    }
+    // The payload waits in the serve memo, keyed by this track.
+    // The handoff used to share the prefetch's single slot, with
+    // the prefetch path's rule (never evict another track's
+    // waiting result) applied to it: a slow track's finished
+    // lyrics were dropped whenever a different track's prefetch
+    // was waiting — exactly the fast-skip situation that produces
+    // late results in the first place. Keyed by track, the result
+    // waits for its own track's next request, and no other
+    // track's traffic can displace it.
+    LyricsServeMemo.shared.store(
+        data,
+        forKey: lyricsServeKey(route: "v1", trackId: trackId),
+        fingerprint: lyricsServeFingerprint(forTrackId: trackId)
+    )
 
     writeDebugLog("[Lyrics] late result for \(trackId) stored; will be served on the next lyrics request for this track")
 
@@ -738,6 +827,20 @@ func getLyricsDataForCurrentTrack(_ originalPath: String, originalLyrics: Lyrics
     KaraokePlaybackTracker.shared.updateTrackIdFromLyricsFetch(trackIdentifier)
 
     clearCapturedTrackMetadata(unlessTrackId: trackIdentifier)
+
+    // A finished payload may already wait in the serve memo for
+    // this track under the current settings — a late result from
+    // an earlier request whose bounded wait gave up, above all.
+    // Taking it here is that request's answer, delivered at last.
+    // The take is one-shot: the serve this call feeds re-records
+    // its result on the memo's serve side.
+    if let memoized = LyricsServeMemo.shared.take(
+        forKey: lyricsServeKey(route: "v1", trackId: trackIdentifier),
+        fingerprint: lyricsServeFingerprint(forTrackId: trackIdentifier)
+    ) {
+        writeDebugLog("[Lyrics] using the serve memo's waiting result for \(trackIdentifier)")
+        return memoized
+    }
 
     // Use a prefetched result if one finished in time for this track.
     // Note: if displayOriginalColors is on, the prefetched payload won't carry
@@ -780,16 +883,29 @@ func getLyricsDataForCurrentTrack(_ originalPath: String, originalLyrics: Lyrics
     // waiting; a slow fetch isn't wasted, it's just no longer something
     // Spotify's own thread sits through.
     //
-    // The bound is 18s. Callers of this function no longer wait on
-    // Spotify's delegate queue (the hooks deliver asynchronously and
-    // share one fetch per task), so the bound only decides whether THIS
-    // request gets the answer or the finished result lands on the next
-    // one. The chain's slowest stage (LiriQo) is allowed 30s by its own
-    // session and typically answers in ~6s after two fast misses, so a
-    // 12s bound cut off chains that were about to succeed; 18s matches
-    // the outer envelope the hooks previously allowed themselves. Past
-    // it, the late-result handoff above still applies unchanged.
-    let fallbackTimeout: TimeInterval = 18.0
+    // The bound is 45s, sized from the chain's own budgets rather
+    // than from the caller's patience. The slowest provider stage
+    // is allowed 30s by its own session (LiriQo; SpicyLyrics'
+    // queued-retry envelope runs ≈26s of sleeps, the same order),
+    // and when a primary spends its envelope failing, the Genius
+    // fallback that follows it inside the fetch is allowed ≈15s
+    // of its own (its calls wait at most 5s each, a few in
+    // sequence). The previous bound, 18s, sat BELOW the slowest
+    // provider's own budget: a fetch that would have succeeded
+    // inside the time its provider allows itself was cut off
+    // here, this request fell back to Spotify's own response —
+    // and for a track Spotify has no lyrics for, no card appeared
+    // at all — with the finished answer landing only on some
+    // later request. Callers of this function no longer wait on
+    // Spotify's delegate queue (the hooks deliver asynchronously
+    // and share one fetch per task), so the bound only decides
+    // whether THIS request gets the answer or the finished result
+    // is handed over late (storeLateLyricsResult). 45s is the
+    // slowest provider's envelope plus the fallback's: a chain
+    // that cannot finish inside what its own stages allow
+    // themselves is not cut off by an outer bound tighter than
+    // theirs.
+    let fallbackTimeout: TimeInterval = 45.0
     let semaphore = DispatchSemaphore(value: 0)
     var fetchedLyrics: Lyrics?
     var fetchedError: Error?
@@ -875,6 +991,41 @@ func applyLyricsColors(_ lyrics: inout Lyrics, originalLyrics: Lyrics?) {
             $0.activeLineColor = Color.white.uInt32
         }
     }
+}
+
+/// The primary language subtag of one line of text, as
+/// NSLinguisticTagger sees it, or nil when it cannot tell (a ♪
+/// line, a name, too little text to judge). The detector the
+/// omission-form translation expansion proves itself against
+/// (LyricsCompletion.expandedAlternativeLines).
+func lyricsLinePrimaryLanguage(_ text: String) -> String? {
+    guard let language = NSLinguisticTagger.dominantLanguage(for: text) else {
+        return nil
+    }
+    let lowered = language.lowercased()
+    return lowered.split(separator: "-").first.map(String.init) ?? lowered
+}
+
+/// A donor alternative's lines made positional against the
+/// donor's body: the lines themselves when they already map
+/// one-to-one, or — for an omission-form translation, shorter
+/// than the body because it leaves out the lines already in the
+/// target language — the proven expansion
+/// (LyricsCompletion.expandedAlternativeLines), or nil when the
+/// alternative cannot be made to map onto the body at all.
+func donorAlternativeLines(
+    _ alternative: LyricsAlternative,
+    donorLineTexts: [String]
+) -> [String]? {
+    if alternative.lines.count == donorLineTexts.count {
+        return alternative.lines
+    }
+    return LyricsCompletion.expandedAlternativeLines(
+        donorLines: donorLineTexts,
+        alternativeLines: alternative.lines,
+        targetLanguage: alternative.language,
+        lineLanguage: lyricsLinePrimaryLanguage
+    )
 }
 
 /// Completes a base response with the elements a lower entry's
@@ -1095,7 +1246,10 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
                let alternative = donorData.alternatives.first(where: {
                    $0.language == translationLanguage && !$0.lines.isEmpty
                }),
-               alternative.lines.count == donorData.lines.count {
+               let alternativeLines = donorAlternativeLines(
+                   alternative,
+                   donorLineTexts: donorData.lines.map(\.content)
+               ) {
                 let baseLines = zip(baseStarts, lyrics.data.lines).map {
                     (startMs: $0.0 ?? 0, text: $0.1.content)
                 }
@@ -1106,7 +1260,7 @@ func applyLyricsCompletion(_ lyrics: inout Lyrics, donor: Lyrics?, translationLa
                 if let filledLines = LyricsCompletion.translationFill(
                     base: baseLines,
                     donor: donorLines,
-                    alternativeLines: alternative.lines
+                    alternativeLines: alternativeLines
                 ) {
                     var filled = alternative
                     filled.lines = filledLines

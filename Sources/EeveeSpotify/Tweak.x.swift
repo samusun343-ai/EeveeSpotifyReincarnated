@@ -389,13 +389,12 @@ struct EeveeSpotify: Tweak {
                 // requests lyrics for tracks Spotify has none for — without
                 // the request there is nothing for the hooks above to
                 // replace. Inside the lyricsEnabled gate, so the default
-                // (notReplaced) source leaves track metadata untouched.
-                if let cls = NSClassFromString("SPTPlayerTrack"),
-                   class_getInstanceMethod(cls, NSSelectorFromString("metadata")) != nil {
-                    LyricsAvailabilityGroup().activate()
-                } else {
-                    writeDebugLog("[INIT] Skipped LyricsAvailabilityGroup (SPTPlayerTrack or metadata missing)")
-                }
+                // (notReplaced) source leaves track metadata untouched —
+                // at launch. The same activation also runs on a later
+                // settings change to a replacing source (the settings
+                // binding calls it), and the hook follows the current
+                // source per call, so neither direction needs a restart.
+                activateLyricsAvailabilityGroupIfNeeded()
 
                 // Revive the statefulPlayer capture on this path: the hook
                 // used to sit in a premium-patching group that only the
@@ -409,15 +408,13 @@ struct EeveeSpotify: Tweak {
                     writeDebugLog("[INIT] Skipped StatefulPlayerCaptureGroup (provideStatefulPlayerWithFeatureIdentifier: unavailable on this build)")
                 }
 
-                if NativeOfflineLyrics.shared.isActive,
-                   let cls = NSClassFromString("SPTPlayerTrack"),
-                   class_getInstanceMethod(cls, NSSelectorFromString("metadata")) != nil,
-                   class_getInstanceMethod(cls, NSSelectorFromString("URI")) != nil {
-                    NativeLyricsAvailabilityGroup().activate()
-                    writeDebugLog("[INIT] Native lyrics availability: has_lyrics for tracks with saved provider lyrics")
-                } else {
-                    writeDebugLog("[INIT] Skipped NativeLyricsAvailabilityGroup (native offline lyrics inactive or SPTPlayerTrack metadata/URI missing)")
-                }
+                // The native counterpart: has_lyrics for tracks with
+                // saved provider lyrics. The same activation also
+                // runs when the native integration publishes itself
+                // active (its start verifies on its own queue, after
+                // this check may already have run) and on a settings
+                // change to a replacing source.
+                activateNativeLyricsAvailabilityGroupIfNeeded()
 
             }
 

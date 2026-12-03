@@ -103,4 +103,85 @@ check(LyricsTranslationVerification.verified(
     originalLines: englishBody
 ) == nil, "a drifted rebroadcast of the original lyrics survived both layers")
 
+// MARK: - Omission-tolerant pairing
+
+// The Lemon shape: the translation omits a line (the credit
+// line, already in the translation's language). Every stamp
+// pairs within tolerance; the omitted body line takes its own
+// text, as the translation's full form would carry it.
+let lemonBody: [(offsetMs: Int?, text: String)] = [
+    (offsetMs: 1000, text: "作詞：米津玄師"),
+    (offsetMs: 5000, text: "夢ならばどれほどよかったでしょう"),
+    (offsetMs: 9000, text: "未だにあなたのことを夢にみる")
+]
+check(
+    LyricsTranslationAlignment.alignedLinesAllowingOmissions(
+        translationTimed: [
+            (startMs: 5004, text: "How good would it have been if this were a dream"),
+            (startMs: 8995, text: "I still dream about you")
+        ],
+        bodyLines: lemonBody
+    ) == [
+        "作詞：米津玄師",
+        "How good would it have been if this were a dream",
+        "I still dream about you"
+    ],
+    "omission-tolerant pairing did not fill the omitted line with its own text"
+)
+
+// A stamp that pairs with nothing refuses the whole sheet.
+check(
+    LyricsTranslationAlignment.alignedLinesAllowingOmissions(
+        translationTimed: [(startMs: 50000, text: "From another song")],
+        bodyLines: lemonBody
+    ) == nil,
+    "an unpairable stamp was adopted"
+)
+
+// A duplicated stamp is ambiguous and refuses.
+check(
+    LyricsTranslationAlignment.alignedLinesAllowingOmissions(
+        translationTimed: [
+            (startMs: 5000, text: "One"),
+            (startMs: 5000, text: "Two")
+        ],
+        bodyLines: lemonBody
+    ) == nil,
+    "duplicated stamps were adopted"
+)
+
+// A body line without an offset refuses, as in the strict pairing.
+check(
+    LyricsTranslationAlignment.alignedLinesAllowingOmissions(
+        translationTimed: [(startMs: 5000, text: "One")],
+        bodyLines: [(offsetMs: nil, text: "No time")]
+    ) == nil,
+    "an untimed body line was adopted"
+)
+
+// Equal counts behave exactly like the strict pairing: a drift
+// beyond tolerance refuses, a drift inside it pairs.
+check(
+    LyricsTranslationAlignment.alignedLinesAllowingOmissions(
+        translationTimed: [
+            (startMs: 1000, text: "One"),
+            (startMs: 5100, text: "Two"),
+            (startMs: 9000, text: "Three")
+        ],
+        bodyLines: lemonBody
+    ) == nil,
+    "an out-of-tolerance pair was adopted at equal counts"
+)
+check(
+    LyricsTranslationAlignment.alignedLinesAllowingOmissions(
+        translationTimed: [
+            (startMs: 1001, text: "One"),
+            (startMs: 5005, text: "Two"),
+            (startMs: 8995, text: "Three")
+        ],
+        bodyLines: lemonBody
+    ) == ["One", "Two", "Three"],
+    "an in-tolerance equal-count sheet was refused"
+)
+
 print("LyricsTranslationAlignment: all checks passed")

@@ -160,14 +160,17 @@ final class SelectedProviderFailure {
 
 /// What upstream's lyrics header shows for this answer, set as upstream's fetch sets it.
 /// `failure`: the online request's error, when a saved text stands in for it.
-func applySavedLyricsState(_ entry: OfflineLyricsStore.Entry, failure: Error? = nil) {
+/// The state is tagged with the entry's track (beginLyricsState):
+/// a saved answer served for one track must not become the header
+/// state of another track the user has since moved to.
+func applySavedLyricsState(_ entry: OfflineLyricsStore.Entry, trackId: String, failure: Error? = nil) {
     var state = LyricsLoadingState()
     state.wasRomanized = entry.romanized
     state.fallbackError = failure.map(LyricsError.init(failure:))
         ?? LyricsError.saved.first { $0.savedName == entry.fallbackReason }
     state.isEmpty = (try? Lyrics(serializedBytes: entry.data))?.data.lines.isEmpty ?? false
     state.loadedSuccessfully = true
-    updateLyricsState { $0 = state }
+    beginLyricsState(forTrackId: trackId) { $0 = state }
 }
 
 /// Colors used whenever there is no server response to take them from.
@@ -223,7 +226,7 @@ private func savedSelectedProviderLyrics(trackId: String, originalLyrics: Lyrics
     // What the provider's fetch does: this request marks the playing song, and the button
     // shows only lyrics this answer brings.
     KaraokePlaybackTracker.shared.updateTrackIdFromLyricsFetch(trackId)
-    applySavedLyricsState(entry)
+    applySavedLyricsState(entry, trackId: trackId)
     if let buttonLyrics { KaraokeLyricsStore.shared.set(trackId: trackId, lyrics: buttonLyrics) }
     else { KaraokeLyricsStore.shared.remove(trackId: trackId) }
     writeDebugLog("[Lyrics] \(trackId): saved \(UserDefaults.lyricsSource.description) lyrics, no request")
@@ -264,9 +267,9 @@ func publishSavedLyrics(trackId: String) {
         let source = UserDefaults.lyricsSource
         let selected = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: false)
         if let entry = selected ?? otherProviderLyricsEntry(trackId: trackId, source: source) {
-            applySavedLyricsState(entry)
+            applySavedLyricsState(entry, trackId: trackId)
         } else {
-            updateLyricsState { $0 = LyricsLoadingState() }
+            beginLyricsState(forTrackId: trackId)
         }
         guard UserDefaults.karaokeOptions.enabled, source.supportsCustomLyricsView,
               KaraokeLyricsStore.shared.lyrics(forTrackId: trackId) == nil,
@@ -488,7 +491,7 @@ func savedLyrics(forFailed url: URL, error: Error?) -> Data? {
           let saved = cachedOfflineEntry(trackId: trackId, offline: true) else { return nil }
     if !url.path.contains("/download/") {
         KaraokePlaybackTracker.shared.updateTrackIdFromLyricsFetch(trackId)
-        applySavedLyricsState(saved.entry)
+        applySavedLyricsState(saved.entry, trackId: trackId)
     }
     return try? saved.lyrics.serializedData()
 }
@@ -537,60 +540,36 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
         guard let trackId = extractTrackId(from: path) else {
             return try getLyricsDataForCurrentTrack(path, originalLyrics: originalLyrics)
         }
-        // The cascade (LyricsCascadeSettings) serves when the
-        // user has stored an arrangement of their own: the
-        // enabled sources — Spotify's own lyrics among them, in
-        // the place the user put them — are consulted in the
-        // stored order, the first answer with lines becomes the
-        // base, and the entries below it fill what it lacks.
-        // There is no default order: until an arrangement is
-        // stored, and whenever the cascade is switched off, the
-        // chain below is the pre-cascade one, unchanged: the
-        // selected provider's answer replaces Spotify's, and
-        // Spotify's own response only stands when the chain
-        // throws (the hooks then deliver the genuine buffer).
-        //
-        // The cascade is a way of replacing lyrics, so the source
-        // setting gates it like it gates every other replacement:
-        // with the source set to Spotify itself ("not replaced"),
-        // the user's explicit choice is that nothing replaces
-        // Spotify's lyrics — the chain below runs instead, whose
-        // saved-answer lookups decline for a non-replacing source
-        // and whose fetch throws invalidSource, so Spotify's own
-        // response stands, uncolored and unfilled. (The cascade
-        // used to run here regardless, serving provider lyrics —
-        // and recoloring Spotify's — under a setting that says
-        // the opposite, with the settings section hidden in that
-        // state so the user could not even see why.)
-        if UserDefaults.hasStoredLyricsCascadeSettings,
-           UserDefaults.lyricsCascadeSettings.enabled,
-           UserDefaults.lyricsSource.isReplacingLyrics {
-            return try cascadeServedLyricsData(path, genuine: originalLyrics, trackId: trackId)
+        // The session memo (LyricsServeMemo): a serve of this
+        // track under the current settings already ran — or a
+        // fetch for it finished late and handed its payload over —
+        // so replay the recorded payload instead of running the
+        // chain again. Without it, every new request re-ran the
+        // whole chain: for a streaming track the provider was
+        // asked online every time, and for an official-base
+        // cascade serve every donor was re-fetched on every open,
+        // because a donor's online answer is never saved and an
+        // official base's completion is never filed. The memo is
+        // also what the late-result handoff writes to, so a slow
+        // fetch's answer lands here even when it missed its own
+        // request. A memo hit replays bytes only — the serve's
+        // side effects (header state, the button's karaoke) are
+        // the recorded serve's own, exactly as a consumed
+        // prefetch's are.
+        let fingerprint = lyricsServeFingerprint(forTrackId: trackId)
+        let memoKey = lyricsServeKey(route: "v1", trackId: trackId)
+        if let memoized = LyricsServeMemo.shared.data(forKey: memoKey, fingerprint: fingerprint) {
+            writeDebugLog("[Lyrics] \(trackId): serve memo hit — the chain did not re-run")
+            return memoized
         }
-        // 1. The selected provider's saved lyrics, without asking it again.
-        if let saved = savedSelectedProviderLyrics(trackId: trackId, originalLyrics: originalLyrics) { return saved }
-        // 2. The provider online, as upstream does. An error recorded by an earlier request
-        // for this song (another provider, or a fetch that stopped before asking) is not this one's.
-        SelectedProviderFailure.shared.take(trackId: trackId)
-        do {
-            return try getLyricsDataForCurrentTrack(path, originalLyrics: originalLyrics)
-        }
-        catch {
-            // 3. Spotify has no lyrics of its own (its card may be one Eevee added for saved
-            // lyrics) and the provider has none online: lyrics saved with an earlier provider,
-            // as offline. With Spotify's own lyrics, those stay as before. This is the
-            // offline feature's data, so its switch gates the fallback as well.
-            guard !spotifyHasOwnLyrics, UserDefaults.offlineLyricsEnabled, (error as? URLError)?.code != .cancelled,
-                  let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: true),
-                  var lyrics = savedDisplayLyrics(entry) else { throw error }
-            applyLyricsColors(&lyrics, originalLyrics: nil)
-            // Upstream's header names the selected provider's error; after a Genius fallback
-            // `error` is Genius's, so take the one upstream's fetch recorded for this song.
-            applySavedLyricsState(entry, failure: SelectedProviderFailure.shared.take(trackId: trackId) ?? error)
-            writeDebugLog("[Lyrics] \(trackId): provider has no lyrics online (\(error)); saved lyrics are shown")
-            return try lyrics.serializedData()
-        }
+        let data = try servePlaybackLyricsData(
+            path, originalLyrics: originalLyrics,
+            spotifyHasOwnLyrics: spotifyHasOwnLyrics, trackId: trackId
+        )
+        LyricsServeMemo.shared.store(data, forKey: memoKey, fingerprint: fingerprint)
+        return data
     }
+
     guard UserDefaults.lyricsSource.isReplacingLyrics, UserDefaults.offlineLyricsEnabled else {
         throw LyricsError.invalidSource
     }
@@ -606,6 +585,66 @@ private func eeveeLyricsDataUnshared(_ path: String, originalLyrics: Lyrics?, sp
             }
             throw error
         }
+    }
+}
+
+/// The playback serve itself — the cascade under the user's
+/// stored arrangement, or the pre-cascade chain below it —
+/// without the per-task sharing and the session memo the
+/// entry points wrap around it.
+private func servePlaybackLyricsData(_ path: String, originalLyrics: Lyrics?, spotifyHasOwnLyrics: Bool, trackId: String) throws -> Data {
+    // The cascade (LyricsCascadeSettings) serves when the
+    // user has stored an arrangement of their own: the
+    // enabled sources — Spotify's own lyrics among them, in
+    // the place the user put them — are consulted in the
+    // stored order, the first answer with lines becomes the
+    // base, and the entries below it fill what it lacks.
+    // There is no default order: until an arrangement is
+    // stored, and whenever the cascade is switched off, the
+    // chain below is the pre-cascade one, unchanged: the
+    // selected provider's answer replaces Spotify's, and
+    // Spotify's own response only stands when the chain
+    // throws (the hooks then deliver the genuine buffer).
+    //
+    // The cascade is a way of replacing lyrics, so the source
+    // setting gates it like it gates every other replacement:
+    // with the source set to Spotify itself ("not replaced"),
+    // the user's explicit choice is that nothing replaces
+    // Spotify's lyrics — the chain below runs instead, whose
+    // saved-answer lookups decline for a non-replacing source
+    // and whose fetch throws invalidSource, so Spotify's own
+    // response stands, uncolored and unfilled. (The cascade
+    // used to run here regardless, serving provider lyrics —
+    // and recoloring Spotify's — under a setting that says
+    // the opposite, with the settings section hidden in that
+    // state so the user could not even see why.)
+    if UserDefaults.hasStoredLyricsCascadeSettings,
+       UserDefaults.lyricsCascadeSettings.enabled,
+       UserDefaults.lyricsSource.isReplacingLyrics {
+        return try cascadeServedLyricsData(path, genuine: originalLyrics, trackId: trackId)
+    }
+    // 1. The selected provider's saved lyrics, without asking it again.
+    if let saved = savedSelectedProviderLyrics(trackId: trackId, originalLyrics: originalLyrics) { return saved }
+    // 2. The provider online, as upstream does. An error recorded by an earlier request
+    // for this song (another provider, or a fetch that stopped before asking) is not this one's.
+    SelectedProviderFailure.shared.take(trackId: trackId)
+    do {
+        return try getLyricsDataForCurrentTrack(path, originalLyrics: originalLyrics)
+    }
+    catch {
+        // 3. Spotify has no lyrics of its own (its card may be one Eevee added for saved
+        // lyrics) and the provider has none online: lyrics saved with an earlier provider,
+        // as offline. With Spotify's own lyrics, those stay as before. This is the
+        // offline feature's data, so its switch gates the fallback as well.
+        guard !spotifyHasOwnLyrics, UserDefaults.offlineLyricsEnabled, (error as? URLError)?.code != .cancelled,
+              let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: true),
+              var lyrics = savedDisplayLyrics(entry) else { throw error }
+        applyLyricsColors(&lyrics, originalLyrics: nil)
+        // Upstream's header names the selected provider's error; after a Genius fallback
+        // `error` is Genius's, so take the one upstream's fetch recorded for this song.
+        applySavedLyricsState(entry, trackId: trackId, failure: SelectedProviderFailure.shared.take(trackId: trackId) ?? error)
+        writeDebugLog("[Lyrics] \(trackId): provider has no lyrics online (\(error)); saved lyrics are shown")
+        return try lyrics.serializedData()
     }
 }
 
@@ -916,7 +955,7 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
                 try? JSONDecoder().decode(KaraokeLyricsDto.self, from: $0)
             }
             KaraokePlaybackTracker.shared.updateTrackIdFromLyricsFetch(trackId)
-            applySavedLyricsState(baseSavedEntry)
+            applySavedLyricsState(baseSavedEntry, trackId: trackId)
             if let buttonLyrics {
                 KaraokeLyricsStore.shared.set(trackId: trackId, lyrics: buttonLyrics)
             } else {
@@ -932,7 +971,7 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
     case .otherSaved:
         if let baseSavedEntry {
             applySavedLyricsState(
-                baseSavedEntry,
+                baseSavedEntry, trackId: trackId,
                 failure: SelectedProviderFailure.shared.take(trackId: trackId) ?? selectedError
             )
         }
@@ -941,7 +980,7 @@ private func cascadeServedLyricsData(_ path: String, genuine: Lyrics?, trackId: 
         var state = LyricsLoadingState()
         state.isEmpty = base.data.lines.isEmpty
         state.loadedSuccessfully = true
-        updateLyricsState { $0 = state }
+        beginLyricsState(forTrackId: trackId) { $0 = state }
         applyLyricsColors(&base, originalLyrics: genuine)
     }
 
