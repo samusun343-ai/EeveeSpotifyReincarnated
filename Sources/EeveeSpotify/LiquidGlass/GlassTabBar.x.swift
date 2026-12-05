@@ -180,10 +180,16 @@ final class GlassSystemTabBar: UITabBar, UITabBarDelegate {
             let stockViews = sources.compactMap { entry -> UIView? in
                 if case .stock(let view) = entry { return view } else { return nil }
             }
-            let selected = stockViews.contains(where: { $0 === source })
-                ? GlassTabBar.selectStockTab(source, among: stockViews)
-                : false
-            if !selected {
+            // A tap on the already-selected tab is a re-tap, not a
+            // selection: vanilla answers it with the root select (see
+            // GlassTabBar.popActiveStackOnReselect). Only when it is not
+            // one does the tap drive a selection change.
+            var handled = false
+            if stockViews.contains(where: { $0 === source }) {
+                handled = GlassTabBar.popActiveStackOnReselect(source, among: stockViews)
+                    || GlassTabBar.selectStockTab(source, among: stockViews)
+            }
+            if !handled {
                 eeveeLog("[EeveeSpotify][Glass] Tab %d '%@' tap FAILED", index, item.title ?? "")
             }
         case .custom(let tab):
@@ -423,6 +429,19 @@ enum GlassTabBar {
     // identified set is incomplete (or over-complete) and an inverted
     // ordinal could be off by the unidentified gaps, so the read is
     // distrusted rather than approximated.
+    // The position -> ordinal inversion itself, shared by the read-back
+    // above and the re-tap check in popActiveStackOnReselect.
+    private static func stockOrdinal(atPosition position: Int, stockCount: Int,
+                                     actionOrdinals: Set<Int>, controllerCount: Int) -> Int? {
+        guard stockCount - actionOrdinals.count == controllerCount else { return nil }
+        var rank = -1
+        for ordinal in 0..<stockCount where !actionOrdinals.contains(ordinal) {
+            rank += 1
+            if rank == position { return ordinal }
+        }
+        return nil
+    }
+
     private static func containerSelectedOrdinal(from stock: UIView, stockCount: Int, actionOrdinals: Set<Int>) -> Int? {
         var responder: UIResponder? = stock
         while let current = responder {
@@ -432,13 +451,8 @@ enum GlassTabBar {
                container.responds(to: NSSelectorFromString("selectedViewController")),
                let selected = container.value(forKey: "selectedViewController") as? UIViewController,
                let position = controllers.firstIndex(of: selected) {
-                guard stockCount - actionOrdinals.count == controllers.count else { return nil }
-                var rank = -1
-                for ordinal in 0..<stockCount where !actionOrdinals.contains(ordinal) {
-                    rank += 1
-                    if rank == position { return ordinal }
-                }
-                return nil
+                return stockOrdinal(atPosition: position, stockCount: stockCount,
+                                    actionOrdinals: actionOrdinals, controllerCount: controllers.count)
             }
             responder = current.next
         }
@@ -602,6 +616,77 @@ enum GlassTabBar {
         let titles = titles.filter { !$0.isEmpty }
         guard titles.count == count, titles != UserDefaults.knownTabs else { return }
         UserDefaults.knownTabs = titles
+    }
+
+    // A re-tap of the stock tab that is already selected. Vanilla handles
+    // this apart from selection: the current page is asked
+    // shouldRootSelectViewController:, the hosting view controller forwards
+    // the query to the page's selection/routing controllers, and with no
+    // respondent the answer defaults to YES — after which the active tab's
+    // stack is popped to its root (binary-verified against 9.2.4; see
+    // work-cascade-notes/settings-tab-behavior.md). Glass never goes
+    // through the host's tap handling (see the layer note below), so the
+    // query is never asked and a re-tap used to just re-set the same
+    // controller, leaving pushed pages open. This reproduces the
+    // default-YES outcome: when the tapped item is exactly the container's
+    // current selection, pop the active tab's stack to root and report the
+    // tap handled. It applies to every page on that stack alike — the host
+    // settings and the Eevee settings are both ordinary pages there, and
+    // neither answers the query with anything but the default (the fork's
+    // settings page implements no root-select response of its own).
+    //
+    // The current selection is read back from the container itself, the
+    // only trustworthy source (see displayIndex). When it cannot be read
+    // back exactly, the tap is NOT treated as a re-tap and falls through
+    // to the normal selection path: a missed re-tap in an unreadable
+    // configuration degrades to the old behavior, while a false positive
+    // would pop the current tab's stack on an ordinary switch. The check
+    // therefore never guesses from this bar's own selection record
+    // (lastStockOrdinal can be stale after navigation that bypassed the
+    // bar, e.g. deep links).
+    static func popActiveStackOnReselect(_ source: UIView, among stockViews: [UIView]) -> Bool {
+        guard let ordinal = stockViews.firstIndex(where: { $0 === source }) else { return false }
+        let stockCount = stockViews.count
+        let actionOrdinals = actionOrdinals(in: stockViews)
+        // Action items have no page and no stack; their taps belong to the
+        // stock item's own handling (see GlassSystemTabBar.hitTest).
+        guard !actionOrdinals.contains(ordinal) else { return false }
+        for start in [source, stock].compactMap({ $0 }) {
+            var responder: UIResponder? = start
+            while let current = responder {
+                if let container = current as? UIViewController,
+                   container.responds(to: NSSelectorFromString("setSelectedViewController:")),
+                   let controllers = tabControllers(of: container),
+                   container.responds(to: NSSelectorFromString("selectedViewController")),
+                   let selected = container.value(forKey: "selectedViewController") as? UIViewController,
+                   let position = controllers.firstIndex(of: selected),
+                   let currentOrdinal = stockOrdinal(atPosition: position, stockCount: stockCount,
+                                                     actionOrdinals: actionOrdinals,
+                                                     controllerCount: controllers.count) {
+                    guard currentOrdinal == ordinal else { return false }
+                    guard let stack = activeStack(for: selected) else { return false }
+                    stack.popToRootViewController(animated: true)
+                    lastStockOrdinal = ordinal
+                    eeveeLog("[EeveeSpotify][Glass] Tab %d re-tapped: popped the active stack to root (root select)", ordinal)
+                    return true
+                }
+                responder = current.next
+            }
+        }
+        return false
+    }
+
+    // The navigation stack the given tab view controller's pages live on.
+    // In the host's structure the tab's controller either is its
+    // PageNavigationController, or is a page (or a page host) whose
+    // navigationController is that stack — the same stack the fork has
+    // always pushed the Eevee settings onto through a settings page's
+    // navigationController. Nil when the tab has no stack at all, in which
+    // case a root select has nothing to pop.
+    private static func activeStack(for selected: UIViewController) -> UINavigationController? {
+        if let nav = selected as? UINavigationController { return nav }
+        if let nav = selected.navigationController { return nav }
+        return selected.children.first { $0 is UINavigationController } as? UINavigationController
     }
 
     // Selects a stock tab, in layers, most-proven first. There is no gesture-replay
