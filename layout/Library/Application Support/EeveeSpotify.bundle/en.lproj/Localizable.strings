@@ -61,6 +61,12 @@ hide_lyrics_on_error_description = "Remove the lyrics component if lyrics fail t
 romanized_lyrics = "Romanized Lyrics";
 romanized_lyrics_description = "Display romanized lyrics for Japanese, Korean, and Chinese.";
 
+lyrics_cache_title = "Cached Lyrics";
+lyrics_cache_empty = "No cached lyrics yet. Lyrics are saved automatically when a song loads them.";
+lyrics_cache_clear_all = "Delete All Cached Lyrics";
+lyrics_cache_clear_confirm_title = "Delete all cached lyrics?";
+lyrics_cache_clear_confirm_message = "They will be downloaded again the next time each song plays.";
+
 karaoke_word_synced_button = "Custom Lyrics view";
 
 // UI
@@ -131,6 +137,12 @@ liked_songs = "Liked songs";
 
 contributors = "Contributors";
 developer_note = "Developer's Note";
+retry = "Retry";
+developer_note_load_failed = "Failed to load developer note";
+developer_note_not_found = "No developer note found";
+contributors_load_failed = "Failed to load contributors";
+contributors_not_found = "No contributors found";
+artist_downloads = "Artist downloads";
 
 support_the_project = "Support the Project";
 support_the_project_description = "Fuel late-night code";
