@@ -1,26 +1,22 @@
 import Foundation
 
-/// Lyrics source backed by lrc.red: a large, CDN-cached catalogue
-/// keyed by ISRC with line- and word-synced lyrics, fast enough to
-/// hit on every track change. Word-synced results are published to
-/// `KaraokeLyricsStore` like SpicyLyrics does. If lrc.red has nothing
-/// for a track, the error propagates and the existing Genius fallback
-/// in CustomLyrics takes over as the final fallback.
+/// lrc.red as a standalone lyrics source.
 ///
-/// Where lrc.red supplies a translation that can be aligned to the
-/// lyric lines with certainty — a TTML translation keyed by line —
-/// it is revived into `LyricsDto.translation`; the display plumbing
-/// for it (LyricsDto.toSpotifyLyricsData) was never removed.
-/// Plain-text translations whose line count differs from the body
-/// are deliberately not used: a shifted translation is worse than
-/// none. Every adopted translation passes the shared guard in
-/// `LyricsTranslationVerification`, which drops a "translation" that is the
-/// original lyrics again.
+/// A free, public catalogue keyed by ISRC (the provider advertises
+/// ~30M tracks) with line- and word-synced lyrics, CDN-cached and
+/// fast. Word-synced results are published to KaraokeLyricsStore like
+/// SpicyLyrics'. Where lrc.red supplies a translation that can be
+/// aligned to the lyric lines with certainty (TTML translations keyed
+/// by line), it is revived into `LyricsDto.translation` through the
+/// shared translation guard (LyricsTranslationVerification).
 ///
 /// lrc.red's terms require an identifying User-Agent and a visible
 /// credit, so every request carries the app name + repository link
-/// (see `LyricsProviderSupport.userAgent`) and every returned
-/// LyricsDto carries providerCredit "lrc.red".
+/// and every returned LyricsDto carries providerCredit "lrc.red".
+///
+/// This was stage 1 of the former combined lrc.red + LRCLIB + LiriQo
+/// source; the sources are separate now and never fall back to each
+/// other.
 class LrcRedLyricsRepository: LyricsRepository {
     static let shared = LrcRedLyricsRepository()
 
@@ -29,26 +25,77 @@ class LrcRedLyricsRepository: LyricsRepository {
     private static let baseUrl = "https://lrc.red"
 
     private init() {
-        session = LyricsProviderSupport.makeSession(timeout: 10)
+        let lrcRedConfiguration = URLSessionConfiguration.ephemeral
+        lrcRedConfiguration.httpAdditionalHeaders = [
+            "User-Agent": LyricsProviderSupport.userAgent
+        ]
+        lrcRedConfiguration.timeoutIntervalForRequest = 10
+        lrcRedConfiguration.timeoutIntervalForResource = 10
+        lrcRedConfiguration.allowsExpensiveNetworkAccess = true
+        lrcRedConfiguration.allowsConstrainedNetworkAccess = true
+        lrcRedConfiguration.waitsForConnectivity = false
+        session = URLSession(configuration: lrcRedConfiguration)
     }
 
     // MARK: - LyricsRepository
 
     func getLyrics(_ query: LyricsSearchQuery, options: LyricsOptions) throws -> LyricsDto {
-        let isrc = try searchLrcRed(query: query)
-        let track = try fetchLrcRedTrack(isrc: isrc)
+        try getLrcRedLyrics(query)
+    }
+
+    private func getLrcRedLyrics(_ query: LyricsSearchQuery) throws -> LyricsDto {
+        let (isrc, track, verified) = try resolveLrcRedTrack(query)
+
+        var dto: LyricsDto
 
         switch track.sync ?? "" {
         case "word", "line":
-            return try fetchLrcRedSyncedLyrics(isrc: isrc, track: track, query: query)
+            dto = try fetchLrcRedSyncedLyrics(isrc: isrc, track: track, query: query)
         default:
             // "none" (or unknown): the track exists but has no timing.
             // The TTML still carries the text, so serve it as plain lyrics.
-            return try fetchLrcRedPlainLyrics(isrc: isrc, track: track)
+            dto = try fetchLrcRedPlainLyrics(isrc: isrc, track: track)
         }
+
+        // Propagate the resolved ISRC onto the DTO so the fetch can
+        // record the recording's identity in the ISRC alias map. Resolution
+        // only ever returns verified tracks now (see resolveLrcRedTrack),
+        // so the ISRC is always this recording's own; the flag is kept
+        // to make that contract explicit at the point of adoption.
+        if verified {
+            dto.resolvedIsrc = isrc
+        }
+
+        return dto
     }
 
-    private func searchLrcRed(query: LyricsSearchQuery) throws -> String {
+    /// Resolves the query to an lrc.red track whose metadata verifies
+    /// against the query, returning its ISRC and track record.
+    ///
+    /// When the query already knows the track's own ISRC (the Web API
+    /// resolution step supplies it), the catalogue is keyed by ISRC, so
+    /// the track is fetched directly — no text search at all. The
+    /// fetched record is still verified: an ISRC names a recording,
+    /// but the metadata it resolves to must be the queried song before
+    /// its lyrics are served under this track.
+    ///
+    /// Otherwise the text search runs (raw title, then stripped title),
+    /// and only a hit that verifies may be used. The previous
+    /// unverified first-hit fallback is gone: when no hit verified,
+    /// the audit measured it serving a different work's lyrics (an
+    /// instrumental "Spring" received a choir piece's text), so a
+    /// non-verifying hit list is a miss for this stage and the chain
+    /// moves on. The chosen hit's track record is verified once more
+    /// after fetching — it, not the search snippet, is the record
+    /// whose lyrics get served.
+    private func resolveLrcRedTrack(_ query: LyricsSearchQuery) throws -> (isrc: String, track: LrcRedTrackResponse, verified: Bool) {
+        if let queryIsrc = query.isrc, !queryIsrc.isEmpty,
+           let track = try? fetchLrcRedTrack(isrc: queryIsrc),
+           lrcRedTrack(track, matches: query) {
+            writeDebugLog("[lrc.red] Resolved \(query.title)/\(query.primaryArtist) directly by ISRC \(queryIsrc)")
+            return (queryIsrc, track, true)
+        }
+
         var hits = try fetchLrcRedSearchHits(title: query.title, artist: query.primaryArtist)
 
         if hits.isEmpty {
@@ -56,7 +103,7 @@ class LrcRedLyricsRepository: LyricsRepository {
             // "(feat. …)"-style suffixes that Spotify track titles carry —
             // searching with the raw title returns zero hits for such tracks
             // (verified with Koruru "Our Memories (feat. Nakasa)"). Retry
-            // once with the stripped title before giving up.
+            // once with the stripped title before giving up on this stage.
             let strippedTitle = query.title.strippedTrackTitle
 
             if strippedTitle != query.title {
@@ -65,17 +112,27 @@ class LrcRedLyricsRepository: LyricsRepository {
             }
         }
 
-        guard !hits.isEmpty else {
+        guard let hit = bestLrcRedHit(hits, query: query),
+              let isrc = hit.isrc, !isrc.isEmpty else {
             throw LyricsError.noSuchSong
         }
 
-        let hit = bestLrcRedHit(hits, query: query) ?? hits[0]
+        let track = try fetchLrcRedTrack(isrc: isrc)
 
-        guard let isrc = hit.isrc, !isrc.isEmpty else {
+        guard lrcRedTrack(track, matches: query) else {
+            writeDebugLog("[lrc.red] Track record for \(isrc) failed verification against \(query.title)/\(query.primaryArtist), treating as a miss")
             throw LyricsError.noSuchSong
         }
 
-        return isrc
+        return (isrc, track, true)
+    }
+
+    /// Whether an lrc.red track record is the queried track: title,
+    /// artist and (when both are known) duration must all agree.
+    private func lrcRedTrack(_ track: LrcRedTrackResponse, matches query: LyricsSearchQuery) -> Bool {
+        LyricsMatchVerification.titlesMatch(queryTitle: query.title, candidateTitle: track.title ?? "")
+            && LyricsMatchVerification.artistsMatch(queryArtist: query.primaryArtist, candidateArtist: track.artist ?? "")
+            && LyricsMatchVerification.durationsCompatible(querySeconds: query.durationSeconds, candidateSeconds: track.duration)
     }
 
     private func fetchLrcRedSearchHits(title: String, artist: String) throws -> [LrcRedSearchResponse.Hit] {
@@ -103,21 +160,29 @@ class LrcRedLyricsRepository: LyricsRepository {
         return response.hits ?? []
     }
 
-    /// Prefers a hit whose normalized title and artist both match the
-    /// query, then a title-only match. Normalization removes "(...)"
-    /// suffixes and "- ..." tails (via strippedTrackTitle), case, and
-    /// punctuation, so remaster/version variants still match.
+    /// The best hit that *verifies* against the query — title, artist
+    /// and (when both are known) duration must all agree (see
+    /// LyricsMatchVerification). A title-only match no longer counts:
+    /// it adopts a same-titled song by a different artist. When the
+    /// query's duration is known, the verified hit closest to it wins;
+    /// otherwise the first verified hit does.
     private func bestLrcRedHit(_ hits: [LrcRedSearchResponse.Hit], query: LyricsSearchQuery) -> LrcRedSearchResponse.Hit? {
-        let wantedTitle = LyricsProviderSupport.normalizedForMatch(query.title)
-        let wantedArtist = LyricsProviderSupport.normalizedForMatch(query.primaryArtist)
-
-        return hits.first { hit in
-            LyricsProviderSupport.normalizedForMatch(hit.title ?? "") == wantedTitle
-                && LyricsProviderSupport.normalizedForMatch(hit.artist ?? "") == wantedArtist
-        } ?? hits.first { hit in
-            LyricsProviderSupport.normalizedForMatch(hit.title ?? "") == wantedTitle
+        let verified = hits.filter { hit in
+            LyricsMatchVerification.titlesMatch(queryTitle: query.title, candidateTitle: hit.title ?? "")
+                && LyricsMatchVerification.artistsMatch(queryArtist: query.primaryArtist, candidateArtist: hit.artist ?? "")
+                && LyricsMatchVerification.durationsCompatible(querySeconds: query.durationSeconds, candidateSeconds: hit.duration)
         }
+
+        if let queryDuration = query.durationSeconds {
+            return verified.min { lhs, rhs in
+                abs((lhs.duration ?? .infinity) - Double(queryDuration))
+                    < abs((rhs.duration ?? .infinity) - Double(queryDuration))
+            }
+        }
+
+        return verified.first
     }
+
 
     private func fetchLrcRedTrack(isrc: String) throws -> LrcRedTrackResponse {
         let (data, statusCode) = try LyricsProviderSupport.perform(
@@ -265,15 +330,21 @@ class LrcRedLyricsRepository: LyricsRepository {
         }
 
         if !karaokeLines.isEmpty {
-            KaraokeLyricsStore.shared.set(
-                trackId: query.spotifyTrackId,
-                lyrics: KaraokeLyricsDto(
-                    lines: karaokeLines,
-                    songWriters: track.songwriters ?? [],
-                    providerCode: nil,
-                    providerName: "lrc.red"
-                )
+            let karaoke = KaraokeLyricsDto(
+                lines: karaokeLines,
+                songWriters: track.songwriters ?? [],
+                providerCode: nil,
+                providerName: "lrc.red"
             )
+            // A download saves the custom view's lyrics with its text; playback hands them to the view.
+            if LyricsDownloadHTTP.isDownloading {
+                LyricsDownloadHTTP.downloadedKaraoke = karaoke
+            } else {
+                KaraokeLyricsStore.shared.set(
+                    trackId: query.spotifyTrackId,
+                    lyrics: karaoke
+                )
+            }
         }
 
         var dto = LyricsDto(
@@ -300,6 +371,63 @@ class LrcRedLyricsRepository: LyricsRepository {
         }
 
         return dto
+    }
+
+    /// Fetches the track's TTML once more on the synced path and
+    /// extracts its embedded translation, but only when alignment
+    /// with the DTO built from the .lrc file is exact: the TTML's
+    /// line texts must equal the DTO's line texts in count and in
+    /// every position. The translation itself is then keyed by line
+    /// through the parser, which additionally requires every key to
+    /// resolve. Any failure — fetch, parse, count or text mismatch,
+    /// missing keys — returns nil; a missing or shifted translation
+    /// must never fail or corrupt a synced result that already works.
+    private func lrcRedSyncedTranslation(
+        isrc: String,
+        track: LrcRedTrackResponse,
+        lineTexts: [String]
+    ) -> LyricsTranslationDto? {
+        let ttmlUrl = track.files?.ttml ?? "\(Self.baseUrl)/s/\(isrc).ttml"
+
+        let data: Data
+
+        do {
+            let (fetchedData, statusCode) = try LyricsProviderSupport.perform(ttmlUrl, session: session, logTag: "lrc.red")
+
+            guard statusCode == 200 else {
+                LyricsProviderSupport.logHttpFailure(logTag: "lrc.red", statusCode: statusCode, context: "TTML (synced translation) for \(isrc)")
+                return nil
+            }
+
+            data = fetchedData
+        } catch {
+            writeDebugLog("[lrc.red] TTML fetch for synced translation of \(isrc) failed: \(error)")
+            return nil
+        }
+
+        let parserDelegate = LrcRedTTMLParser()
+        let xmlParser = XMLParser(data: data)
+        xmlParser.delegate = parserDelegate
+
+        guard xmlParser.parse() else {
+            return nil
+        }
+
+        let entries = parserDelegate.lineEntries
+
+        guard entries.count == lineTexts.count else {
+            writeDebugLog("[lrc.red] Synced translation for \(isrc) rejected: TTML has \(entries.count) lines, DTO has \(lineTexts.count)")
+            return nil
+        }
+
+        for (entry, lineText) in zip(entries, lineTexts) {
+            guard entry.text == lineText else {
+                writeDebugLog("[lrc.red] Synced translation for \(isrc) rejected: TTML line text differs from the synced lyrics")
+                return nil
+            }
+        }
+
+        return parserDelegate.translation(matchingLineKeys: entries.map(\.key))
     }
 
     /// Splits one enhanced-LRC line body into its plain text and its
@@ -364,7 +492,7 @@ class LrcRedLyricsRepository: LyricsRepository {
             throw LyricsError.noSuchSong
         }
 
-        let parserDelegate = LyricsTTMLParser()
+        let parserDelegate = LrcRedTTMLParser()
         let xmlParser = XMLParser(data: data)
         xmlParser.delegate = parserDelegate
 
@@ -391,70 +519,7 @@ class LrcRedLyricsRepository: LyricsRepository {
 
         return dto
     }
-
-
-    /// Fetches the track's TTML once more on the synced path and
-    /// extracts its embedded translation, but only when alignment
-    /// with the DTO built from the .lrc file is exact: the TTML's
-    /// line texts must equal the DTO's line texts in count and in
-    /// every position. The translation itself is then keyed by line
-    /// through the parser, which additionally requires every key to
-    /// resolve. Any failure — fetch, parse, count or text mismatch,
-    /// missing keys — returns nil; a missing or shifted translation
-    /// must never fail or corrupt a synced result that already works.
-    private func lrcRedSyncedTranslation(
-        isrc: String,
-        track: LrcRedTrackResponse,
-        lineTexts: [String]
-    ) -> LyricsTranslationDto? {
-        let ttmlUrl = track.files?.ttml ?? "\(Self.baseUrl)/s/\(isrc).ttml"
-
-        let data: Data
-
-        do {
-            let (fetchedData, statusCode) = try LyricsProviderSupport.perform(ttmlUrl, session: session, logTag: "lrc.red")
-
-            guard statusCode == 200 else {
-                LyricsProviderSupport.logHttpFailure(logTag: "lrc.red", statusCode: statusCode, context: "TTML (synced translation) for \(isrc)")
-                return nil
-            }
-
-            data = fetchedData
-        } catch {
-            writeDebugLog("[lrc.red] TTML fetch for synced translation of \(isrc) failed: \(error)")
-            return nil
-        }
-
-        let parserDelegate = LyricsTTMLParser()
-        let xmlParser = XMLParser(data: data)
-        xmlParser.delegate = parserDelegate
-
-        guard xmlParser.parse() else {
-            return nil
-        }
-
-        let entries = parserDelegate.lineEntries
-
-        guard entries.count == lineTexts.count else {
-            writeDebugLog("[lrc.red] Synced translation for \(isrc) rejected: TTML has \(entries.count) lines, DTO has \(lineTexts.count)")
-            return nil
-        }
-
-        for (entry, lineText) in zip(entries, lineTexts) {
-            guard entry.text == lineText else {
-                writeDebugLog("[lrc.red] Synced translation for \(isrc) rejected: TTML line text differs from the synced lyrics")
-                return nil
-            }
-        }
-
-        return LyricsTranslationVerification.verified(
-            parserDelegate.translation(matchingLineKeys: entries.map(\.key)),
-            originalLines: lineTexts
-        )
-    }
 }
-
-// MARK: - lrc.red response models
 
 private struct LrcRedSearchResponse: Decodable {
     struct Hit: Decodable {
@@ -479,6 +544,9 @@ private struct LrcRedTrackResponse: Decodable {
     var isrc: String?
     var title: String?
     var artist: String?
+    /// The recording's duration in seconds, decoded so the record can
+    /// be verified against the query (see lrcRedTrack(_:matches:)).
+    var duration: Double?
     var sync: String?
     var lines: Int?
     var songwriters: [String]?
@@ -489,3 +557,11 @@ private struct LrcRedTimedWord {
     var text: String
     var startMs: Int
 }
+
+/// Parses a TTML document of the shape lrc.red serves and LiriQo
+/// embeds: every `<p>` is one lyric line (all character data inside it,
+/// including nested `<span>` word elements, is concatenated), each
+/// carrying a line key when the document provides one (`lrc:key`), and
+/// the head can hold `<translations>` — `<text for="L1">` elements keyed
+/// to those same line keys, grouped per language in `<translation>`
+/// elements. Only the first translation language is collected.

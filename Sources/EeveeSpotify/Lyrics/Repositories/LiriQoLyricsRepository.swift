@@ -1,32 +1,21 @@
 import Foundation
 
-/// Lyrics source backed by LiriQo, an aggregator over 11 providers
-/// (Apple Music, Musixmatch, NetEase, PetitLyrics, LRCLIB, ...) that
-/// often has a song the other sources do not — but it is slow
-/// (several seconds) and tightly rate-limited, so it is only ever
-/// queried once per track, without retries. Outcomes are cached in
-/// memory for the session (LRU, 100 entries) so repeat plays never
-/// re-ask — but only definitive outcomes are cached: a 429, a server
-/// error or a network failure is never recorded as a miss, so a
-/// rate-limited track is asked about again on the next play instead
-/// of staying lyric-less for the whole session. If LiriQo has
-/// nothing for a track, the error propagates and the existing Genius
-/// fallback in CustomLyrics takes over as the final fallback.
+/// LiriQo as a standalone lyrics source.
 ///
-/// Where an upstream supplies a translation that can be aligned to
-/// the lyric lines with certainty — TTML translations keyed by
-/// line, or a timestamped translation whose timestamps match the
-/// lines exactly — it is revived into `LyricsDto.translation`; the
-/// display plumbing for it (LyricsDto.toSpotifyLyricsData) was
-/// never removed. Plain-text translations whose line count differs
-/// from the body (NetEase's, which skips untranslated credit lines)
-/// are deliberately not used: a shifted translation is worse than
-/// none. Every adopted translation passes the shared guard in
-/// `LyricsTranslationVerification`, which drops a "translation" that is the
-/// original lyrics again.
+/// An aggregator over 11 providers (Apple Music, Musixmatch, NetEase,
+/// PetitLyrics, LRCLIB, ...) that often has a song the other sources
+/// do not — but it is slow (several seconds) and tightly rate-limited,
+/// so it is only ever asked once per track, without retries. Outcomes
+/// are cached in memory for the session (LRU, 100 entries); only
+/// definitive outcomes are cached — a 429, a server error or a network
+/// failure is never recorded as a miss, so a rate-limited track is
+/// asked again on the next play instead of staying lyric-less for the
+/// whole session. LiriQo asks for attribution, so its credits name the
+/// upstream provider.
 ///
-/// LiriQo asks for attribution too, so its credits name the
-/// upstream provider (e.g. "LiriQo (Apple Music)").
+/// This was the final stage of the former combined
+/// lrc.red + LRCLIB + LiriQo source; the sources are separate now and
+/// never fall back to each other.
 class LiriQoLyricsRepository: LyricsRepository {
     static let shared = LiriQoLyricsRepository()
 
@@ -36,21 +25,20 @@ class LiriQoLyricsRepository: LyricsRepository {
 
     // MARK: - Session cache
 
-    /// One cached LiriQo outcome. A hit keeps only the DTOs needed to
-    /// replay the result — never the raw response or extra metadata —
-    /// and a miss is a bare marker. Memory-only: nothing is written to
-    /// disk or UserDefaults, and the cache dies with the process.
     private enum LiriQoCacheEntry {
         case hit(dto: LyricsDto, karaoke: KaraokeLyricsDto?)
         case miss
     }
 
-    private static let cacheCapacity = 100
+    private static let liriQoCacheCapacity = 100
 
     private let liriQoCacheLock = NSLock()
     private var liriQoCache: [String: LiriQoCacheEntry] = [:]
     private var liriQoCacheOrder: [String] = []
 
+    // In-flight de-duplication, kept from the 7.6.0 base (upstream T14):
+    // concurrent requests for the same track share one fetch instead of
+    // each asking the rate-limited provider again.
     private final class InFlightFetch {
         let done = DispatchSemaphore(value: 0)
         var outcome: Result<(dto: LyricsDto, karaoke: KaraokeLyricsDto?), Error>?
@@ -59,24 +47,25 @@ class LiriQoLyricsRepository: LyricsRepository {
     private var inFlight: [String: InFlightFetch] = [:]
 
     private init() {
-        // LiriQo answers in ~6s on a good day; give it room, but only
-        // ever ask once per track (see the type comment about its
-        // rate limit).
-        session = LyricsProviderSupport.makeSession(timeout: 30)
+        let liriQoConfiguration = URLSessionConfiguration.ephemeral
+        liriQoConfiguration.httpAdditionalHeaders = [
+            "User-Agent": LyricsProviderSupport.userAgent
+        ]
+        liriQoConfiguration.timeoutIntervalForRequest = 30
+        liriQoConfiguration.timeoutIntervalForResource = 30
+        liriQoConfiguration.allowsExpensiveNetworkAccess = true
+        liriQoConfiguration.allowsConstrainedNetworkAccess = true
+        liriQoConfiguration.waitsForConnectivity = false
+        session = URLSession(configuration: liriQoConfiguration)
     }
 
     // MARK: - LyricsRepository
 
-    /// Cache-fronted entry point. A cached hit replays its DTOs
-    /// (including the karaoke store handoff) without any network request;
-    /// a cached miss rethrows `noSuchSong` so callers keep their existing
-    /// fallback behaviour. Successes and definitive "no lyrics" outcomes
-    /// are stored, so such a track is never asked about twice in a
-    /// session — but transient failures (rate limit, server error,
-    /// network error, undecodable body) are NOT stored: recording them
-    /// as misses would pin a momentary failure as "no lyrics" until the
-    /// app restarts.
     func getLyrics(_ query: LyricsSearchQuery, options: LyricsOptions) throws -> LyricsDto {
+        try getLiriQoLyrics(query, options: options)
+    }
+
+    private func getLiriQoLyrics(_ query: LyricsSearchQuery, options: LyricsOptions) throws -> LyricsDto {
         let cacheKey = liriQoCacheKey(for: query, options: options)
 
         if let entry = cachedLiriQoEntry(for: cacheKey) {
@@ -85,7 +74,12 @@ class LiriQoLyricsRepository: LyricsRepository {
                 writeDebugLog("[LiriQo] Session cache hit for \(query.title)/\(query.primaryArtist)")
 
                 if let karaoke {
-                    KaraokeLyricsStore.shared.set(trackId: query.spotifyTrackId, lyrics: karaoke)
+                    // A download saves the custom view's lyrics with its text; playback hands them to the view.
+                    if LyricsDownloadHTTP.isDownloading {
+                        LyricsDownloadHTTP.downloadedKaraoke = karaoke
+                    } else {
+                        KaraokeLyricsStore.shared.set(trackId: query.spotifyTrackId, lyrics: karaoke)
+                    }
                 }
 
                 return dto
@@ -95,6 +89,9 @@ class LiriQoLyricsRepository: LyricsRepository {
             }
         }
 
+        // T14 (base) in-flight de-duplication, adapted to this file's
+        // download-aware karaoke handoff: a second caller for the same
+        // track waits for the running fetch and replays its outcome.
         liriQoCacheLock.lock()
         if let running = inFlight[cacheKey] {
             liriQoCacheLock.unlock()
@@ -107,7 +104,11 @@ class LiriQoLyricsRepository: LyricsRepository {
             switch outcome {
             case .success(let result):
                 if let karaoke = result.karaoke {
-                    KaraokeLyricsStore.shared.set(trackId: query.spotifyTrackId, lyrics: karaoke)
+                    if LyricsDownloadHTTP.isDownloading {
+                        LyricsDownloadHTTP.downloadedKaraoke = karaoke
+                    } else {
+                        KaraokeLyricsStore.shared.set(trackId: query.spotifyTrackId, lyrics: karaoke)
+                    }
                 }
                 return result.dto
             case .failure(let error):
@@ -133,13 +134,17 @@ class LiriQoLyricsRepository: LyricsRepository {
             storeLiriQoEntry(.hit(dto: dto, karaoke: karaoke), for: cacheKey)
 
             if let karaoke {
-                KaraokeLyricsStore.shared.set(trackId: query.spotifyTrackId, lyrics: karaoke)
+                // A download saves the custom view's lyrics with its text; playback hands them to the view.
+                if LyricsDownloadHTTP.isDownloading {
+                    LyricsDownloadHTTP.downloadedKaraoke = karaoke
+                } else {
+                    KaraokeLyricsStore.shared.set(trackId: query.spotifyTrackId, lyrics: karaoke)
+                }
             }
 
             return dto
         } catch {
             fetch.outcome = .failure(error)
-
             // Only a definitive "no lyrics" may be remembered. Anything
             // else (LiriQoTransientError, URLError, decodingError, ...)
             // leaves no trace, so the next play asks again.
@@ -193,16 +198,31 @@ class LiriQoLyricsRepository: LyricsRepository {
         liriQoCacheOrder.removeAll { $0 == key }
         liriQoCacheOrder.append(key)
 
-        while liriQoCacheOrder.count > Self.cacheCapacity {
+        while liriQoCacheOrder.count > Self.liriQoCacheCapacity {
             liriQoCache[liriQoCacheOrder.removeFirst()] = nil
         }
     }
 
     private func fetchLiriQoLyrics(_ query: LyricsSearchQuery, options: LyricsOptions) throws -> (dto: LyricsDto, karaoke: KaraokeLyricsDto?) {
-        let queryString = ([
+        // LiriQo accepts the track's ISRC and duration alongside
+        // title/artist, and resolves far more precisely with them
+        // (measured when the source was adopted: /lyrics?isrc=…
+        // returns the recording itself instead of a text match). Pass
+        // both whenever the query knows them.
+        var parameters: [String: String] = [
             "title": query.title,
             "artist": query.primaryArtist
-        ] as [String: String]).queryString
+        ]
+
+        if let isrc = query.isrc, !isrc.isEmpty {
+            parameters["isrc"] = isrc
+        }
+
+        if let durationSeconds = query.durationSeconds, durationSeconds > 0 {
+            parameters["duration"] = String(durationSeconds)
+        }
+
+        let queryString = parameters.queryString
 
         let (data, statusCode) = try LyricsProviderSupport.perform(
             "\(Self.baseUrl)/lyrics?\(queryString)",
@@ -215,7 +235,7 @@ class LiriQoLyricsRepository: LyricsRepository {
 
             // A rate limit or a server-side failure may clear by the next
             // play, so it must not be remembered as "no lyrics" (the
-            // session cache only stores noSuchSong — see getLyrics).
+            // session cache only stores noSuchSong — see getLiriQoLyrics).
             // A 404 means the aggregator has nothing for this query, and
             // other 4xx would repeat identically: both are definitive.
             if statusCode == 429 || statusCode >= 500 {
@@ -255,6 +275,29 @@ class LiriQoLyricsRepository: LyricsRepository {
             throw LyricsError.noSuchSong
         }
 
+        // The chosen candidate's ISRC becomes the DTO's identity only
+        // on a full normalized title+artist match: a lesser match may
+        // be a different recording, and its ISRC must not be adopted
+        // (same rule as the lrc.red stage's verified hits). The one
+        // exception is identity by construction: when the candidate's
+        // ISRC is the queried track's own ISRC, it names this
+        // recording regardless of how its title is spelled.
+        let resolvedIsrc: String? = {
+            guard let isrc = track.isrc, !isrc.isEmpty else { return nil }
+            if let queryIsrc = query.isrc, queryIsrc == isrc { return isrc }
+            let fullMatch = LyricsProviderSupport.normalizedForMatch(track.title ?? "") == LyricsProviderSupport.normalizedForMatch(query.title)
+                && LyricsProviderSupport.normalizedForMatch(track.artist ?? "") == LyricsProviderSupport.normalizedForMatch(query.primaryArtist)
+            return fullMatch ? isrc : nil
+        }()
+
+        func finish(_ dto: LyricsDto, _ karaoke: KaraokeLyricsDto?) -> (dto: LyricsDto, karaoke: KaraokeLyricsDto?) {
+            var dto = dto
+            if dto.resolvedIsrc == nil {
+                dto.resolvedIsrc = resolvedIsrc
+            }
+            return (dto: dto, karaoke: karaoke)
+        }
+
         let providerCredit: String
         if let upstreamProvider = track.upstreamProvider, !upstreamProvider.isEmpty {
             providerCredit = "LiriQo (\(upstreamProvider))"
@@ -264,11 +307,23 @@ class LiriQoLyricsRepository: LyricsRepository {
             providerCredit = "LiriQo"
         }
 
-        if let timed = track.timed, !timed.isEmpty {
+        // Placeholder text ("暂无歌词" — "no lyrics yet" — and its
+        // kin) is not lyric content: upstreams serve it in the timed
+        // payload of tracks that have no lyrics, and it used to be
+        // returned as a one-line "synced" result. Such lines are
+        // dropped before anything is built; a track whose timed
+        // content is only placeholders falls through to its lrc/plain
+        // forms, and to a miss if those are placeholders too.
+        let usableTimed = (track.timed ?? []).filter { line in
+            guard let text = line.text else { return false }
+            return !LyricsMatchVerification.isPlaceholderLyricLine(text)
+        }
+
+        if !usableTimed.isEmpty {
             // Upstream timing is not trustworthy as-is (zero-filled
             // starts, null ends, out-of-order lines have all been
             // observed), so everything below works on normalized lines.
-            let entries = normalizeTimedLines(timed)
+            let entries = normalizeTimedLines(usableTimed)
 
             guard !entries.isEmpty else {
                 throw LyricsError.noSuchSong
@@ -378,16 +433,24 @@ class LiriQoLyricsRepository: LyricsRepository {
                 karaoke = nil
             }
 
-            return (dto: dto, karaoke: karaoke)
+            return finish(dto, karaoke)
         }
 
         // Tracks that carry only an `lrc` string: parse it into timed
         // lines when it has timestamps, plain lines otherwise.
+        // Placeholder lines are dropped the same way as in the timed
+        // payload above.
         if let lrc = track.lrc, !lrc.isEmpty {
             let parsed = Self.parseLrc(lrc)
+            let timed = parsed.timed.filter {
+                !LyricsMatchVerification.isPlaceholderLyricLine($0.text)
+            }
+            let plain = parsed.plain.filter {
+                !LyricsMatchVerification.isPlaceholderLyricLine($0)
+            }
 
-            if !parsed.timed.isEmpty {
-                let lines = parsed.timed.map {
+            if !timed.isEmpty {
+                let lines = timed.map {
                     LyricsLineDto(content: $0.text.lyricsNoteIfEmpty, offsetMs: $0.startMs)
                 }
 
@@ -400,9 +463,9 @@ class LiriQoLyricsRepository: LyricsRepository {
 
                 if let translationText = track.translation {
                     dto.translation = LyricsTranslationVerification.verified(
-                    translationFromTimedLrc(translationText, dtoLines: lines),
-                    originalLines: lines.map(\.content)
-                )
+                        translationFromTimedLrc(translationText, dtoLines: lines),
+                        originalLines: lines.map(\.content)
+                    )
                 }
 
                 if options.romanization,
@@ -411,16 +474,16 @@ class LiriQoLyricsRepository: LyricsRepository {
                     dto = romanized
                 }
 
-                return (dto: dto, karaoke: nil)
+                return finish(dto, nil)
             }
 
-            if !parsed.plain.isEmpty {
-                return (dto: LyricsDto(
-                    lines: parsed.plain.map { LyricsLineDto(content: $0) },
+            if !plain.isEmpty {
+                return finish(LyricsDto(
+                    lines: plain.map { LyricsLineDto(content: $0) },
                     timeSynced: false,
-                    romanization: parsed.plain.canBeRomanized ? .canBeRomanized : .original,
+                    romanization: plain.canBeRomanized ? .canBeRomanized : .original,
                     providerCredit: providerCredit
-                ), karaoke: nil)
+                ), nil)
             }
         }
 
@@ -428,14 +491,22 @@ class LiriQoLyricsRepository: LyricsRepository {
             throw LyricsError.noSuchSong
         }
 
+        // A plain payload of only placeholder lines is a miss, not a
+        // one-line lyric sheet (measured: Migu answering "暂无歌词"
+        // for an instrumental concerto).
         let texts = plainLyrics.components(separatedBy: "\n")
+            .filter { !LyricsMatchVerification.isPlaceholderLyricLine($0) }
 
-        return (dto: LyricsDto(
+        guard texts.contains(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else {
+            throw LyricsError.noSuchSong
+        }
+
+        return finish(LyricsDto(
             lines: texts.map { LyricsLineDto(content: $0) },
             timeSynced: false,
             romanization: texts.canBeRomanized ? .canBeRomanized : .original,
             providerCredit: providerCredit
-        ), karaoke: nil)
+        ), nil)
     }
 
     /// One LiriQo timed line after normalization, with its TTML line key
@@ -512,7 +583,7 @@ class LiriQoLyricsRepository: LyricsRepository {
     /// returned only when every key resolves — a partial or shifted
     /// translation is never attached.
     private func ttmlTranslation(from ttml: String, lineKeys: [String?]) -> LyricsTranslationDto? {
-        let parserDelegate = LyricsTTMLParser()
+        let parserDelegate = LrcRedTTMLParser()
         let xmlParser = XMLParser(data: Data(ttml.utf8))
         xmlParser.delegate = parserDelegate
 
@@ -524,34 +595,29 @@ class LiriQoLyricsRepository: LyricsRepository {
     }
 
     /// Accepts a track's `translation` string only in its timestamped
-    /// (LRC) form, and only when alignment is provable: same line count
-    /// as the body, unique timestamps, and every body line's offset
-    /// present among them. The plain-text form LiriQo currently serves
-    /// for NetEase tracks fails this on real songs (米津玄師 "Lemon":
-    /// 42 translation lines vs 43 body lines — the untranslated credit
-    /// line is simply omitted), so it is not used. The language code is
-    /// detected from the text itself rather than guessed.
-    /// Accepts a track's `translation` string only in its timestamped
     /// (LRC) form, and only when LyricsTranslationAlignment can pair
-    /// it with the body with certainty: same line count, unique
-    /// timestamps, and every pair agreeing within a small tolerance —
-    /// the translation's centisecond stamps and the body's
+    /// it with the body with certainty: unique timestamps, and every
+    /// stamp pairing with a distinct body offset within a small
+    /// tolerance — the translation's centisecond stamps and the body's
     /// word-timing offsets are two roundings of the same performance
     /// and routinely differ by a few milliseconds (measured 0–9ms on
     /// 米津玄師 "Lemon" via qq_portato), so the verbatim-offset rule
     /// this replaces discarded genuine translations over 1ms. The
-    /// plain-text form LiriQo currently serves for NetEase tracks
-    /// fails the count check on real songs (米津玄師 "Lemon":
-    /// 42 translation lines vs 43 body lines — the untranslated credit
-    /// line is simply omitted) and carries no timestamps to pair by,
-    /// so it is not used. The language code is detected from the text
-    /// itself rather than guessed.
+    /// pairing tolerates omissions: a translation that leaves out
+    /// the lines already in its own language has fewer stamps than
+    /// the body, and the unpaired body lines take their own text
+    /// (alignedLinesAllowingOmissions). The plain-text form LiriQo
+    /// currently serves for NetEase tracks (米津玄師 "Lemon":
+    /// 42 translation lines vs 43 body lines — the untranslated
+    /// credit line is simply omitted) carries no timestamps to pair
+    /// by, so it is still not used. The language code is detected
+    /// from the text itself rather than guessed.
     private func translationFromTimedLrc(_ translationText: String, dtoLines: [LyricsLineDto]) -> LyricsTranslationDto? {
         let parsed = Self.parseLrc(translationText)
 
-        guard let lines = LyricsTranslationAlignment.alignedLines(
+        guard let lines = LyricsTranslationAlignment.alignedLinesAllowingOmissions(
             translationTimed: parsed.timed,
-            bodyOffsetsMs: dtoLines.map(\.offsetMs)
+            bodyLines: dtoLines.map { (offsetMs: $0.offsetMs, text: $0.content) }
         ) else {
             return nil
         }
@@ -623,26 +689,36 @@ class LiriQoLyricsRepository: LyricsRepository {
         return romanized
     }
 
-    /// Picks the best usable LiriQo candidate. A normalized title+artist
-    /// match beats a title-only match beats no match; at equal match
-    /// quality, word sync beats line sync beats plain — judged from the
-    /// payload itself (timed lines carrying word timings), not from the
-    /// server's syncLevel label. Candidates are listed primary-first and
-    /// earlier candidates win full ties, so the server's own choice still
-    /// prevails whenever nothing outranks it.
+    /// Picks the best usable LiriQo candidate. A candidate is only in
+    /// the running if it *verifies* against the query (title, artist
+    /// and duration — see LyricsMatchVerification) and carries real
+    /// lyric content: candidates matching nothing used to stay in the
+    /// pool, so when they were the only "usable" ones their content
+    /// was served for a different song (measured with an instrumental
+    /// concerto, whose match-nothing candidate's one timed line was a
+    /// "no lyrics yet" placeholder). Among verified candidates, an
+    /// exact normalized title+artist match beats a looser verified one;
+    /// at equal match quality, word sync beats line sync beats plain —
+    /// judged from the payload itself (timed lines carrying word
+    /// timings), not from the server's syncLevel label. Candidates are
+    /// listed primary-first and earlier candidates win full ties, so
+    /// the server's own choice still prevails whenever nothing
+    /// outranks it.
     private func bestLiriQoTrack(_ candidates: [LiriQoTrack], query: LyricsSearchQuery) -> LiriQoTrack? {
-        let usable = candidates.filter {
-            ($0.timed?.isEmpty == false) || ($0.plain?.isEmpty == false)
-                || ($0.lrc?.isEmpty == false)
+        let verified = candidates.filter { track in
+            hasUsableContent(track)
+                && LyricsMatchVerification.titlesMatch(queryTitle: query.title, candidateTitle: track.title ?? "")
+                && LyricsMatchVerification.artistsMatch(queryArtist: query.primaryArtist, candidateArtist: track.artist ?? "")
+                && LyricsMatchVerification.durationsCompatible(querySeconds: query.durationSeconds, candidateSeconds: track.duration)
         }
 
         let wantedTitle = LyricsProviderSupport.normalizedForMatch(query.title)
         let wantedArtist = LyricsProviderSupport.normalizedForMatch(query.primaryArtist)
 
         func rank(of track: LiriQoTrack, index: Int) -> (Int, Int, Int) {
-            let titleMatches = LyricsProviderSupport.normalizedForMatch(track.title ?? "") == wantedTitle
-            let artistMatches = LyricsProviderSupport.normalizedForMatch(track.artist ?? "") == wantedArtist
-            let match = titleMatches && artistMatches ? 2 : (titleMatches ? 1 : 0)
+            let exact = LyricsProviderSupport.normalizedForMatch(track.title ?? "") == wantedTitle
+                && LyricsProviderSupport.normalizedForMatch(track.artist ?? "") == wantedArtist
+            let match = exact ? 2 : 1
 
             let sync: Int
             if let timed = track.timed, !timed.isEmpty {
@@ -656,9 +732,40 @@ class LiriQoLyricsRepository: LyricsRepository {
             return (match, sync, -index)
         }
 
-        return usable.enumerated().max { lhs, rhs in
+        return verified.enumerated().max { lhs, rhs in
             rank(of: lhs.element, index: lhs.offset) < rank(of: rhs.element, index: rhs.offset)
         }?.element
+    }
+
+    /// Whether a candidate carries any real lyric content: at least
+    /// one non-placeholder line in its timed, lrc or plain form.
+    /// Placeholder-only payloads ("暂无歌词" and kin) are how several
+    /// upstreams say "no lyrics", and must not make a candidate usable.
+    private func hasUsableContent(_ track: LiriQoTrack) -> Bool {
+        if let timed = track.timed, timed.contains(where: { line in
+            line.text.map { !$0.isEmpty && !LyricsMatchVerification.isPlaceholderLyricLine($0) } ?? false
+        }) {
+            return true
+        }
+
+        if let lrc = track.lrc, !lrc.isEmpty {
+            let parsed = Self.parseLrc(lrc)
+
+            if parsed.timed.contains(where: { !LyricsMatchVerification.isPlaceholderLyricLine($0.text) })
+                || parsed.plain.contains(where: { !LyricsMatchVerification.isPlaceholderLyricLine($0) }) {
+                return true
+            }
+        }
+
+        if let plain = track.plain, !plain.isEmpty,
+           plain.components(separatedBy: "\n").contains(where: {
+               !$0.trimmingCharacters(in: .whitespaces).isEmpty
+                   && !LyricsMatchVerification.isPlaceholderLyricLine($0)
+           }) {
+            return true
+        }
+
+        return false
     }
 
     /// Parses a raw LRC string into timed lines and plain lines. Metadata
@@ -733,6 +840,14 @@ private struct LiriQoTrack: Decodable {
     var syncLevel: String?
     var title: String?
     var artist: String?
+    /// The recording's ISRC, when the aggregator's payload carries one
+    /// (not observed in every response; decoded opportunistically).
+    /// Adopted only on a full normalized title+artist match — see
+    /// fetchLiriQoLyrics.
+    var isrc: String?
+    /// The recording's duration in seconds, when the payload carries
+    /// one; candidates are verified against the query's duration.
+    var duration: Double?
     var plain: String?
     var timed: [LiriQoTimedLine]?
     /// Some providers (notably Apple Music via LiriQo) ship lyrics only as

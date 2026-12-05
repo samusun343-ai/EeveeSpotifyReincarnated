@@ -1,30 +1,16 @@
 import Foundation
 
-/// Plumbing shared by the lrc.red and LiriQo lyrics repositories
-/// (`LrcRedLyricsRepository` and `LiriQoLyricsRepository`): the
-/// identifying User-Agent both providers are asked to send, the
-/// bounded synchronous request both sessions are driven with, the title/artist
-/// normalization both candidate pickers match with, and the parser
-/// for the TTML document shape both providers serve.
+/// Helpers shared by the lrc.red and LiriQo repositories: the bounded
+/// synchronous request both are built on, HTTP failure logging, the
+/// title/artist normalization their matchers share, and the TTML
+/// translation parser both use. (The two repositories were one
+/// combined source until the sources were split; what was genuinely
+/// shared lives here rather than in either repository.)
 enum LyricsProviderSupport {
-    /// lrc.red's terms require an identifying User-Agent; LiriQo
-    /// receives the same one so both providers can tell this client
-    /// apart from generic traffic.
+    /// The identifying User-Agent both repositories send (the
+    /// providers' terms require it); their sessions carry it as a
+    /// header and `perform` sets it on every request.
     static let userAgent = "EeveeSpotifyReincarnated v\(EeveeSpotify.version) (+https://github.com/SideloadLabs/EeveeSpotifyReincarnated; contact: https://github.com/SideloadLabs/EeveeSpotifyReincarnated/issues)"
-
-    static func makeSession(timeout: TimeInterval) -> URLSession {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpAdditionalHeaders = [
-            "User-Agent": userAgent
-        ]
-        configuration.timeoutIntervalForRequest = timeout
-        configuration.timeoutIntervalForResource = timeout
-        configuration.allowsExpensiveNetworkAccess = true
-        configuration.allowsConstrainedNetworkAccess = true
-        configuration.waitsForConnectivity = false
-        return URLSession(configuration: configuration)
-    }
-
     static func perform(
         _ stringUrl: String,
         session: URLSession,
@@ -49,19 +35,18 @@ enum LyricsProviderSupport {
             semaphore.signal()
         }
 
-        task.resume()
-
-        // Bounded wait: the session's own request timeout plus slack.
-        // A completion that never fires must not block the calling
-        // worker forever; on timeout the task is cancelled and the
-        // request is treated as a transient failure.
-        let waitTimeout = session.configuration.timeoutIntervalForRequest + 5
-
-        if semaphore.wait(timeout: .now() + waitTimeout) == .timedOut {
-            task.cancel()
-            writeDebugLog("[\(logTag)] Request timed out for \(stringUrl)")
-            throw LyricsError.unknownError
-        }
+        try LyricsDownloadHTTP.start(task)
+        // Bounded wait (audit P4): the bound is the session's own
+        // configured request timeout (lrc.red 10s, LiriQo 30s — LiriQo
+        // normally answers in ~6s and its session was deliberately
+        // given room), so any response the session would deliver still
+        // arrives; only a completion that never fires is cut, and the
+        // no-data path below throws, which the stage logic treats as a
+        // transient failure (floor kept, next stage tried, never cached
+        // as a miss). 404 stays a returned status in a download too:
+        // the stage logic reads it as that stage's miss.
+        let waitTimeout: TimeInterval = session.configuration.timeoutIntervalForRequest
+        try LyricsDownloadHTTP.wait(semaphore, task: task, accepting: [404], timeout: waitTimeout, onTimeout: .cancelAndReturn)
 
         if let error = error {
             writeDebugLog("[\(logTag)] Request error for \(stringUrl): \(error)")
@@ -77,10 +62,6 @@ enum LyricsProviderSupport {
         return (data, statusCode)
     }
 
-    /// Logs a non-200 response with its failure category distinguished —
-    /// rate limited (429), server busy (503), not found (404), anything
-    /// else by bare status — so field reports ("this one song shows no
-    /// lyrics") can be told apart from logs alone.
     static func logHttpFailure(logTag: String, statusCode: Int, context: String) {
         let category: String
 
@@ -109,14 +90,7 @@ enum LyricsProviderSupport {
     }
 }
 
-/// Parses a TTML document of the shape lrc.red serves and LiriQo
-/// embeds: every `<p>` is one lyric line (all character data inside it,
-/// including nested `<span>` word elements, is concatenated), each
-/// carrying a line key when the document provides one (`lrc:key`), and
-/// the head can hold `<translations>` — `<text for="L1">` elements keyed
-/// to those same line keys, grouped per language in `<translation>`
-/// elements. Only the first translation language is collected.
-class LyricsTTMLParser: NSObject, XMLParserDelegate {
+class LrcRedTTMLParser: NSObject, XMLParserDelegate {
     private(set) var lineEntries: [(key: String?, text: String)] = []
 
     private var insideParagraph = false
@@ -237,6 +211,8 @@ class LyricsTTMLParser: NSObject, XMLParserDelegate {
         }
     }
 }
+
+// MARK: - Helpers
 
 extension String {
     /// lrc.red search misses results when the query contains apostrophes,
