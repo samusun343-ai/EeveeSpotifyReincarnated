@@ -49,7 +49,10 @@ def main():
                 or relative.startswith("NativeDownloads/tools/port/"):
             continue  # documentation is not part of the source snapshot
         path = ROOT / relative
-        if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+        if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            # A recorded file that has since been deleted is a mismatch like
+            # any other source edit: report it as a warning below instead of
+            # crashing on the missing file.
             mismatched.append(relative)
     if mismatched:
         # Source edits are expected; report them without failing the build. Re-record with
