@@ -2,6 +2,7 @@ import Orion
 import UIKit
 
 struct GlassTransitionGroup: HookGroup {}
+struct GlassBarOverlayTransitionGroup: HookGroup {}
 
 // Snapshots can't render glass, so live glass copies go behind them.
 @available(iOS 26.0, *)
@@ -69,7 +70,11 @@ enum GlassTransition {
 }
 
 class BarOverlayTransitionHook: ClassHook<NSObject> {
-    typealias Group = GlassTransitionGroup
+    // Own group, not GlassTransitionGroup: the class is gone in 9.2.4,
+    // and the Glass activation gate skips a whole group when any listed
+    // class is missing — sharing the group would take the (present)
+    // CompactOverlayTransitionHook down with it on 9.2.4.
+    typealias Group = GlassBarOverlayTransitionGroup
     static let targetName = "SPTBarOverlayPresentationTransition"
 
     func setBarSnapshotView(_ view: UIView?) {

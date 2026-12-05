@@ -142,7 +142,8 @@ func activateLiquidGlass() {
         }
     }
     if tabBar || nowPlaying {
-        add("transitions", activate(GlassTransitionGroup(), BarOverlayTransitionHook.targetName, CompactOverlayTransitionHook.targetName))
+        add("transitions", activate(GlassTransitionGroup(), CompactOverlayTransitionHook.targetName))
+        add("bar overlay transition", activate(GlassBarOverlayTransitionGroup(), BarOverlayTransitionHook.targetName))
     }
 }
 
