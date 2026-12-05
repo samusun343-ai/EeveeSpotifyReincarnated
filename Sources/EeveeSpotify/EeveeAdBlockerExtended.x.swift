@@ -224,23 +224,10 @@ class SponsoredCtxAttachmentProbe: ClassHook<NSObject> {
 // scrollsita/NPV feed). The feed payload (spotify.scrollsita.v1.EmbeddedAd /
 // ImageBrandAd) is rendered by EmbeddedAdAdapterElementUI, and
 // EmbeddedCTAElementsServiceImpl provisions the embedded-CTA/ad adapter tree.
-// Same hide-on-attach pattern as SponsoredPlaylistHeaderViewKill above.
-class EmbeddedAdAdapterElementUIKill: ClassHook<NSObject> {
-    typealias Group = ScrollFeedAdViewGroup
-    static let targetName =
-        "_TtC35AdsEmbedded_EmbeddedCTAElementsImpl26EmbeddedAdAdapterElementUI"
-
-    func didMoveToSuperview() {
-        orig.didMoveToSuperview()
-        guard let view = target as? UIView else { return }
-        view.isHidden = true
-        view.isUserInteractionEnabled = false
-        if view.superview != nil {
-            adlog("EmbeddedAdAdapterElementUI (scroll-feed ad card)")
-        }
-    }
-}
-
+// The adapter element itself is an Element-framework object, not a view —
+// it does not derive from NSObject and has no didMoveToSuperview — so the
+// view-level hook that used to target it could never activate and was
+// removed; suppression rests on the service-level hooks below.
 class EmbeddedCTAElementsServiceImplKill: ClassHook<NSObject> {
     typealias Group = ScrollFeedAdServiceGroup
     static let targetName =
@@ -433,23 +420,9 @@ class OnDemandAdEventLoggerServiceKill: ClassHook<NSObject> {
     }
 }
 
-// HTML-backed brand-ad creative. NSObject-based with an internal cast:
-// ElementUI classes have proven non-UIView on some 9.1.x builds.
-class HtmlAdElementUIKill: ClassHook<NSObject> {
-    typealias Group = ScrollFeedAdViewGroup
-    static let targetName =
-        "_TtC22AdsPlatform_ElementKit15HtmlAdElementUI"
-
-    func didMoveToSuperview() {
-        orig.didMoveToSuperview()
-        guard let view = target as? UIView else { return }
-        view.isHidden = true
-        view.isUserInteractionEnabled = false
-        if view.superview != nil {
-            adlog("HtmlAdElementUI")
-        }
-    }
-}
+// HtmlAdElementUI (HTML-backed brand-ad creative) is likewise an Element
+// object, not a view — no didMoveToSuperview exists on it — so its former
+// view-level hook was removed for the same reason as the adapter above.
 
 // DSA ad-transparency overlay (AdsPlatform_DSAImpl) — ad-only surface.
 class DSAMainViewKill: ClassHook<NSObject> {
@@ -559,19 +532,8 @@ func activateEeveeAdBlockerExtended() {
         ablog("SponsoredPlaylistHeader view unavailable; skipping")
     }
 
-    // Scroll-feed ad card (9.1.8x scrollsita): view-level hide + service-level
-    // starvation. Both runtime-gated so older builds degrade gracefully.
-    // Orion rejects this class as non-UIView (9.1.84), so the NSObject hook
-    // below attaches only if a view-compatible method actually exists.
-    if let cls = findTweakClass(EmbeddedAdAdapterElementUIKill.targetName),
-       class_getInstanceMethod(cls, viewSelector) != nil {
-        ScrollFeedAdViewGroup().activate()
-        activated += 1
-        ablog("EmbeddedAdAdapterElementUI (scroll-feed ad) activated")
-    } else {
-        ablog("EmbeddedAdAdapterElementUI unavailable; skipping")
-    }
-
+    // Scroll-feed ad card (9.1.8x scrollsita): service-level starvation.
+    // Runtime-gated so older builds degrade gracefully.
     if let cls = findTweakClass(EmbeddedCTAElementsServiceImplKill.targetName),
        class_getInstanceMethod(cls, loadSelector) != nil {
         ScrollFeedAdServiceGroup().activate()
@@ -588,15 +550,6 @@ func activateEeveeAdBlockerExtended() {
         ablog("EmbeddedAdControllerServiceImpl activated")
     } else {
         ablog("EmbeddedAdControllerServiceImpl unavailable; skipping")
-    }
-
-    if let cls = findTweakClass(HtmlAdElementUIKill.targetName),
-       class_getInstanceMethod(cls, viewSelector) != nil {
-        ScrollFeedAdViewGroup().activate()
-        activated += 1
-        ablog("HtmlAdElementUI fallback activated")
-    } else {
-        ablog("HtmlAdElementUI unavailable; skipping")
     }
 
     if let cls = findTweakClass(DSAMainViewKill.targetName),
