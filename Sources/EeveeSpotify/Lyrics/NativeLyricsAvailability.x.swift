@@ -26,3 +26,41 @@ class SPTPlayerTrackLyricsAvailabilityHook: ClassHook<NSObject> {
         return marked
     }
 }
+
+private let nativeLyricsAvailabilityActivationLock = NSLock()
+private var nativeLyricsAvailabilityGroupActivated = false
+
+/// Activates the native has_lyrics marking (NativeLyricsAvailabilityGroup)
+/// when it is not active yet, under the same conditions the launch
+/// path checks: the native integration active, and SPTPlayerTrack
+/// with both metadata() and URI() present. The launch check races
+/// the integration's own start (which verifies itself on its
+/// queue and only then publishes active), and a launch under a
+/// non-replacing source skips the check entirely — in both cases
+/// the marking used to stay off for the session. The integration
+/// calls this when it publishes itself active (under a replacing
+/// source, the launch gate's condition evaluated when the fact
+/// becomes true), and the settings binding calls it on a change
+/// to a replacing source. Activation is one-way and happens at
+/// most once; the hook itself reads the integration's live state
+/// on every call, so its marking follows the feature, not the
+/// moment of activation.
+func activateNativeLyricsAvailabilityGroupIfNeeded() {
+    guard NativeOfflineLyrics.shared.isActive,
+          let cls = NSClassFromString("SPTPlayerTrack"),
+          class_getInstanceMethod(cls, NSSelectorFromString("metadata")) != nil,
+          class_getInstanceMethod(cls, NSSelectorFromString("URI")) != nil else {
+        return
+    }
+
+    nativeLyricsAvailabilityActivationLock.lock()
+    if nativeLyricsAvailabilityGroupActivated {
+        nativeLyricsAvailabilityActivationLock.unlock()
+        return
+    }
+    nativeLyricsAvailabilityGroupActivated = true
+    nativeLyricsAvailabilityActivationLock.unlock()
+
+    NativeLyricsAvailabilityGroup().activate()
+    writeDebugLog("[Lyrics] native has_lyrics marking activated")
+}
