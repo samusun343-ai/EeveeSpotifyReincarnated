@@ -12,6 +12,62 @@ struct LyricsAvailabilityGroup: HookGroup { }   // 9.1.x+: has_lyrics forcing on
 
 var lyricsState = LyricsLoadingState()
 
+// lyricsState is the lyrics header's view of ONE track's fetch — but
+// fetches overlap: a prefetch and a real fetch can run at once during
+// rapid skipping, and a slow fetch can finish after the user has moved
+// to another track. The state is therefore TAGGED with the track it
+// describes, and every write names its track: a fetch for one track
+// can no longer leave its outcome (a failure, an empty result, a
+// romanization) sitting in the header state of the track now on
+// screen. All access goes through this lock so neither the state nor
+// its tag is ever observed half-updated.
+private var lyricsStateTrackId: String?
+private let lyricsStateLock = NSLock()
+
+/// Begins a fresh header state for `trackId` — a fetch's first
+/// write, a saved answer's serve — moving the tag with the state,
+/// atomically.
+func beginLyricsState(forTrackId trackId: String, _ update: (inout LyricsLoadingState) -> Void = { _ in }) {
+    lyricsStateLock.lock()
+    lyricsState = LyricsLoadingState()
+    lyricsStateTrackId = trackId
+    update(&lyricsState)
+    lyricsStateLock.unlock()
+}
+
+/// A partial write to the header state of `trackId` — a fetch
+/// recording its outcome on the state it began. Dropped when the
+/// state has since been begun for another track: that track's fetch
+/// owns the header now, and this outcome is not its news.
+func updateLyricsState(forTrackId trackId: String, _ update: (inout LyricsLoadingState) -> Void) {
+    lyricsStateLock.lock()
+    if lyricsStateTrackId == trackId {
+        update(&lyricsState)
+    }
+    lyricsStateLock.unlock()
+}
+
+/// The header state recorded for `trackId`, or a blank state when
+/// the recorded state is another track's.
+func currentLyricsState(forTrackId trackId: String) -> LyricsLoadingState {
+    lyricsStateLock.lock()
+    defer { lyricsStateLock.unlock() }
+    return lyricsStateTrackId == trackId ? lyricsState : LyricsLoadingState()
+}
+
+/// The header state as the header of the track on screen may show
+/// it: the recorded state when it is tagged with that track (or when
+/// nothing has been tagged yet), a blank state otherwise.
+func currentLyricsState() -> LyricsLoadingState {
+    // Read before locking: the tracker has its own queue, and no
+    // lock here may ever be held across it.
+    let currentTrackId = KaraokePlaybackTracker.shared.currentTrackId()
+    lyricsStateLock.lock()
+    defer { lyricsStateLock.unlock() }
+    guard let tag = lyricsStateTrackId else { return lyricsState }
+    return tag == currentTrackId ? lyricsState : LyricsLoadingState()
+}
+
 
 private let geniusLyricsRepository = GeniusLyricsRepository()
 private let petitLyricsRepository = PetitLyricsRepository()
