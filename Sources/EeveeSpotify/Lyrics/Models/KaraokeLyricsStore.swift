@@ -1,5 +1,12 @@
 import Foundation
 
+extension Notification.Name {
+    /// Posted (on the main queue) whenever the karaoke store's
+    /// contents change; the custom lyrics view and its button
+    /// follow it. Defined here, with the store that posts it.
+    static let eeveeKaraokeLyricsChanged = Notification.Name("EeveeKaraokeLyricsChanged")
+}
+
 /// Holds the most recently parsed karaoke (per-syllable) lyrics, keyed by
 /// Spotify track ID. SpicyLyricsRepository populates this as a side effect
 /// whenever it parses a Type=="Syllable" response — it's the bridge between
@@ -34,21 +41,59 @@ final class KaraokeLyricsStore {
     /// Counts `set` calls; `written` keeps the count of each track's last one.
     private var serial = 0
     private var written: [String: Int] = [:]
+    /// The writer token of each track's last `set` (see
+    /// `pushWriter`): the empty string for a set no fetch claimed.
+    private var writtenBy: [String: String] = [:]
 
     private init() {}
 
+    // MARK: - Writer attribution
+    //
+    // A fetch can claim the sets made while it runs by pushing a
+    // writer token for its duration; `set` stamps each entry with
+    // the calling thread's current token. Fetches are synchronous
+    // (a repository's `getLyrics` publishes on the caller's
+    // thread before returning), so the token travels with the
+    // fetch without threading it through every repository. The
+    // point is telling writers apart: a cascade donor fetch's
+    // end-of-fetch restore must only ever touch what the donor
+    // itself set — a selected fetch that publishes for the same
+    // track while the donor runs is a different writer, and its
+    // entry is not the donor's to restore away.
+
+    private static let writerStackKey = "EeveeKaraokeLyricsWriterStack"
+
+    func pushWriter(_ writer: String) {
+        var stack = Thread.current.threadDictionary[Self.writerStackKey] as? [String] ?? []
+        stack.append(writer)
+        Thread.current.threadDictionary[Self.writerStackKey] = stack
+    }
+
+    func popWriter() {
+        var stack = Thread.current.threadDictionary[Self.writerStackKey] as? [String] ?? []
+        if !stack.isEmpty { stack.removeLast() }
+        Thread.current.threadDictionary[Self.writerStackKey] = stack
+    }
+
+    private var currentWriter: String {
+        (Thread.current.threadDictionary[Self.writerStackKey] as? [String])?.last ?? ""
+    }
+
     func set(trackId: String, lyrics: KaraokeLyricsDto) {
         guard !trackId.isEmpty else { return }
+        let writer = currentWriter
         lock.lock()
         cache[trackId] = lyrics
         serial += 1
         written[trackId] = serial
+        writtenBy[trackId] = writer
         order.removeAll { $0 == trackId }
         order.append(trackId)
         if order.count > capacity {
             let evicted = order.removeFirst()
             cache[evicted] = nil
             written[evicted] = nil
+            writtenBy[evicted] = nil
         }
         lock.unlock()
         notify()
@@ -67,6 +112,16 @@ final class KaraokeLyricsStore {
         return (written[trackId] ?? 0) > mark
     }
 
+    /// Whether the track's lyrics were set after `mark` by the
+    /// given writer — the distinction `wasSet` alone cannot make:
+    /// any fetch's set advances the track's serial, so a bare
+    /// serial check credits a concurrent fetch's publication to
+    /// whoever asks.
+    func wasSet(trackId: String, since mark: Int, byWriter writer: String) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return (written[trackId] ?? 0) > mark && writtenBy[trackId] == writer
+    }
+
     /// Ends a provider fetch: the button shows only lyrics a fetch actually produced, so a
     /// track keeps its entry only if it was set after `mark`.
     func settle(trackId: String, since mark: Int) {
@@ -81,6 +136,7 @@ final class KaraokeLyricsStore {
         lock.lock()
         let hadEntry = cache.removeValue(forKey: trackId) != nil
         written[trackId] = nil
+        writtenBy[trackId] = nil
         order.removeAll { $0 == trackId }
         lock.unlock()
         if hadEntry { notify() }
@@ -97,6 +153,7 @@ final class KaraokeLyricsStore {
         cache = [:]
         order = []
         written = [:]
+        writtenBy = [:]
         lock.unlock()
         notify()
     }

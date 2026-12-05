@@ -71,15 +71,26 @@ final class KaraokeLyricsViewModel: ObservableObject {
         }
     }
 
+    /// The ISRC on file for the current track, if one of its fetches
+    /// ever resolved one (kept with the timing offsets). Timing
+    /// corrections are shared across duplicate track IDs of one
+    /// recording under this key (and only this key — see
+    /// LyricsTimingOffsets).
+    private var identityIsrc: String? {
+        trackId.flatMap { UserDefaults.lyricsTimingOffsets.isrc(forTrackId: $0) }
+    }
+
     private func refreshTimingOffset() {
+        // Base (7.6.0) T11 guard, preserved while porting the ISRC-aware
+        // signatures: latest predates the lyricsTimingEnabled switch.
         guard UserDefaults.lyricsTimingEnabled else {
             timingOffsetMs = 0
             trackTimingOffsetMs = 0
             return
         }
         let offsets = UserDefaults.lyricsTimingOffsets
-        timingOffsetMs = offsets.effectiveMs(forTrackId: trackId)
-        trackTimingOffsetMs = offsets.perTrackMs(forTrackId: trackId)
+        timingOffsetMs = offsets.effectiveMs(forTrackId: trackId, isrc: identityIsrc)
+        trackTimingOffsetMs = offsets.perTrackMs(forTrackId: trackId, isrc: identityIsrc)
     }
 
     /// Steps this track's own timing correction by `stepMs` (the overlay's
@@ -89,8 +100,9 @@ final class KaraokeLyricsViewModel: ObservableObject {
         guard let trackId, !trackId.isEmpty else { return }
 
         var offsets = UserDefaults.lyricsTimingOffsets
-        let newValue = min(10_000, max(-10_000, offsets.perTrackMs(forTrackId: trackId) + stepMs))
-        offsets.setPerTrackMs(newValue, forTrackId: trackId)
+        let isrc = identityIsrc
+        let newValue = min(10_000, max(-10_000, offsets.perTrackMs(forTrackId: trackId, isrc: isrc) + stepMs))
+        offsets.setPerTrackMs(newValue, forTrackId: trackId, isrc: isrc)
         UserDefaults.lyricsTimingOffsets = offsets
         refreshTimingOffset()
         writeDebugLog("[Karaoke] timing offset for \(trackId): track \(newValue) ms, effective \(timingOffsetMs) ms")
@@ -102,7 +114,7 @@ final class KaraokeLyricsViewModel: ObservableObject {
         guard let trackId, !trackId.isEmpty else { return }
 
         var offsets = UserDefaults.lyricsTimingOffsets
-        offsets.setPerTrackMs(0, forTrackId: trackId)
+        offsets.setPerTrackMs(0, forTrackId: trackId, isrc: identityIsrc)
         UserDefaults.lyricsTimingOffsets = offsets
         refreshTimingOffset()
     }
