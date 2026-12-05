@@ -11,6 +11,11 @@ struct HookTargetNameHelper {
         switch EeveeSpotify.hookTarget {
         case .lastAvailableiOS14, .v91:
             return "Lyrics_CoreImpl.ScrollProvider"
+        case .v924:
+            // 9.2.4 renamed the provider and dropped the old module
+            // names entirely: neither Lyrics_CoreImpl nor the previous
+            // ScrollProvider name exists in that build.
+            return "Lyrics_NPVCommunicatorImpl.LyricsScrollDataProvider"
         default:
             return "Lyrics_NPVCommunicatorImpl.ScrollProvider"
         }
@@ -31,6 +36,13 @@ struct HookTargetNameHelper {
         switch EeveeSpotify.hookTarget {
         case .lastAvailableiOS14:
             return "Lyrics_CoreImpl.LyricsOnlyViewController"
+        case .v924:
+            // No LyricsOnlyViewController exists in 9.2.4. The only hook
+            // using this name (ShowAttributes) sits in
+            // LyricsErrorHandlingGroup, which the modern init path never
+            // activates; the dummy UIView keeps any stray activation
+            // harmless instead of pointing at a missing class.
+            return "UIView"
         default:
             return "Lyrics_NPVCommunicatorImpl.LyricsOnlyViewController"
         }
@@ -40,6 +52,15 @@ struct HookTargetNameHelper {
         switch EeveeSpotify.hookTarget {
         case .lastAvailableiOS14:
             return "Lyrics_CoreImpl.ErrorViewController"
+        case .v924:
+            // 9.2.4 has no ErrorViewController in the lyrics module —
+            // its error UI is LyricsErrorView, a view, which a
+            // UIViewController hook cannot target. Dummy UIView, like
+            // the other absent targets; the hook's group
+            // (LyricsErrorHandlingGroup) is not activated on the
+            // modern path anyway, so HideOnError's 9.2.4 behaviour is
+            // unchanged apart from no longer naming a missing class.
+            return "UIView"
         default:
             return "Lyrics_NPVCommunicatorImpl.ErrorViewController"
         }
@@ -56,8 +77,8 @@ struct HookTargetNameHelper {
 
     static var nowPlayingScrollViewController: String {
         switch EeveeSpotify.hookTarget {
-        case .v91:
-            return "UIView" // Dummy target for 9.1.6
+        case .v91, .v924:
+            return "UIView" // Dummy target for 9.1.6; the legacy class is gone in 9.2.4 too
         default:
             return "NowPlaying_ScrollImpl.NowPlayingScrollViewController"
         }
@@ -74,8 +95,9 @@ struct HookTargetNameHelper {
 
     static var popUpContainer: String {
         switch EeveeSpotify.hookTarget {
-        case .v91:
-            // For 9.1.x, use dummy UIView to avoid crashes
+        case .v91, .v924:
+            // For 9.1.x and 9.2.4, use dummy UIView to avoid crashes
+            // (SPTEncorePopUpContainer does not exist in either)
             return "UIView"
         case .lastAvailableiOS14:
             return "SPTEncorePopUpContainer"
@@ -86,7 +108,7 @@ struct HookTargetNameHelper {
 
     static var encoreLabel: String {
         switch EeveeSpotify.hookTarget {
-        case .v91:
+        case .v91, .v924:
             return "UIView"
         default:
             return "SPTEncoreLabel"
@@ -95,7 +117,7 @@ struct HookTargetNameHelper {
 
     static var freeTierArtistHubResolver: String {
         switch EeveeSpotify.hookTarget {
-        case .v91:
+        case .v91, .v924:
             return "UIView"
         default:
             return "SPTFreeTierArtistHubRemoteURLResolver"
