@@ -31,11 +31,6 @@ final class PlaylistActionRow: UIView {
     private var faded = false
     private let actions = PlaylistActionsScrollView()
 
-    // Resolve a cached native download control, including granular state IDs.
-    static func downloadControl(in root: UIView) -> UIView? {
-        PlaylistDownloadControl.resolve(in: root)
-    }
-
     func hosts(_ source: UIView?) -> Bool { source?.superview === actions }
 
     // Mount each native control once per binding. Spotify keeps its original
