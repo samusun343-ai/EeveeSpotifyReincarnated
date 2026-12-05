@@ -6,10 +6,7 @@ class LyricsOnlyViewControllerHook: ClassHook<UIViewController> {
     typealias Group = LyricsErrorHandlingGroup  // Not activated for 9.1.x
     
     static var targetName: String {
-        switch EeveeSpotify.hookTarget {
-        case .lastAvailableiOS14: return "Lyrics_CoreImpl.LyricsOnlyViewController"
-        default: return "Lyrics_NPVCommunicatorImpl.LyricsOnlyViewController"
-        }
+        return HookTargetNameHelper.lyricsOnlyViewController
     }
 
     func viewDidLoad() {
@@ -51,7 +48,7 @@ class LyricsOnlyViewControllerHook: ClassHook<UIViewController> {
         //
         
         if UserDefaults.lyricsOptions.showFallbackReasons,
-            let description = lyricsState.fallbackError?.description
+            let description = currentLyricsState().fallbackError?.description
         {
             let attributedString = Dynamic.SPTEncoreAttributedString.alloc(
                 interface: SPTEncoreAttributedString.self
@@ -72,7 +69,7 @@ class LyricsOnlyViewControllerHook: ClassHook<UIViewController> {
             )
         }
         
-        if lyricsState.wasRomanized {
+        if currentLyricsState().wasRomanized {
             let attributedString = Dynamic.SPTEncoreAttributedString.alloc(
                 interface: SPTEncoreAttributedString.self
             )
