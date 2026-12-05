@@ -23,33 +23,13 @@ enum LyricsIdentity {
         "isrc:\(isrc)"
     }
 
-    static func trackKey(_ trackId: String) -> String {
-        "track:\(trackId)"
-    }
-
     static func isIsrcKey(_ key: String) -> Bool {
         key.hasPrefix("isrc:")
-    }
-
-    static func isFingerprintKey(_ key: String) -> Bool {
-        key.hasPrefix("meta:")
     }
 
     static func isrc(fromKey key: String) -> String? {
         guard isIsrcKey(key) else { return nil }
         return String(key.dropFirst("isrc:".count))
-    }
-
-    /// The `meta:` fingerprint for a title/artist pair, or nil when
-    /// either side normalizes to nothing (an empty side would make
-    /// unrelated songs collide on the non-empty one).
-    static func fingerprintKey(title: String, artist: String) -> String? {
-        let titleComponent = fingerprintComponent(title)
-        let artistComponent = fingerprintComponent(artist)
-
-        guard !titleComponent.isEmpty, !artistComponent.isEmpty else { return nil }
-
-        return "meta:\(titleComponent)|\(artistComponent)"
     }
 
     /// Normalizes one side of the fingerprint. The base form matches
