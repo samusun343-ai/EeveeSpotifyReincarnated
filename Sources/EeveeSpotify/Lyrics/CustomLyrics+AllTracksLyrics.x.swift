@@ -126,7 +126,9 @@ class SPTPlayerTrackHook: ClassHook<NSObject> {
 // LyricsScrollProvider not compatible with 9.1.x
 class LyricsScrollProviderHook: ClassHook<NSObject> {
     typealias Group = LyricsErrorHandlingGroup  // Not activated for 9.1.x
-    static let targetName = "Lyrics_CoreImpl.LyricsScrollProvider"
+    static var targetName: String {
+        return HookTargetNameHelper.allTracksLyricsScrollProvider
+    }
     
     func isEnabledForTrack(_ track: SPTPlayerTrack) -> Bool {
         return true

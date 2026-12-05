@@ -66,6 +66,17 @@ struct HookTargetNameHelper {
         }
     }
 
+    /// Target of the legacy AllTracksLyrics LyricsScrollProviderHook,
+    /// which predates this switchboard and named its class directly.
+    static var allTracksLyricsScrollProvider: String {
+        switch EeveeSpotify.hookTarget {
+        case .v924:
+            return "Lyrics_NPVCommunicatorImpl.LyricsScrollDataProvider"
+        default:
+            return "Lyrics_CoreImpl.LyricsScrollProvider"
+        }
+    }
+
     static var nowPlayingPlaybackController: String {
         switch EeveeSpotify.hookTarget {
         case .v924:
