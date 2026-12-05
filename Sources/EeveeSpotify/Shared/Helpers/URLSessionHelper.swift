@@ -49,13 +49,4 @@ class URLSessionHelper {
         }
     }
 
-    /// Drop any buffered body for a task without consuming it. Use when a task
-    /// completes via a path that won't read the buffer (cancel, blocked, 304
-    /// fallback) to prevent unbounded growth on long sessions.
-    func discardData(for task: URLSessionTask) {
-        let key = ObjectIdentifier(task)
-        queue.sync {
-            _ = requestsMap.removeValue(forKey: key)
-        }
-    }
 }

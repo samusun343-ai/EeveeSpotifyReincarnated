@@ -37,10 +37,6 @@ final class SponsorBlockToast {
         )
     }
 
-    func dismissNow() {
-        DispatchQueue.main.async { self.dismiss() }
-    }
-
     func show(message: String, actions: [SponsorBlockToastAction], duration: TimeInterval = 2.2) {
         DispatchQueue.main.async {
             self.presentOnMain(message: message, actions: actions, duration: duration)
