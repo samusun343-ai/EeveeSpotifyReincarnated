@@ -56,7 +56,7 @@ func activatePremiumPatchingGroup() {
     if EeveeSpotify.hookTarget == .lastAvailableiOS14 {
         IOS14PremiumPatchingGroup().activate()
     }
-    else if EeveeSpotify.hookTarget == .v91 {
+    else if EeveeSpotify.hookTarget.isV91Family {
         NonIOS14PremiumPatchingGroup().activate()
         activateStatefulPlayerCaptureIfAvailable()
         activateV91ServerSidedReminderIfAvailable()
@@ -271,7 +271,7 @@ struct EeveeSpotify: Tweak {
         PasteboardConcreteSwizzler.install()
 
         // Full protection crashes some 9.1.x builds.
-        if EeveeSpotify.hookTarget == .v91 {
+        if EeveeSpotify.hookTarget.isV91Family {
             activateSessionLogoutProtection(minimal: true)
         } else {
             activateSessionLogoutProtection(minimal: false)
@@ -313,7 +313,7 @@ struct EeveeSpotify: Tweak {
             writeDebugLog("[INIT] All \(hookTargets.count) hook targets verified")
         }
 
-        if EeveeSpotify.hookTarget == .v91 {
+        if EeveeSpotify.hookTarget.isV91Family {
 
             if UserDefaults.patchType.isPatching {
                 PremiumBootstrapGroup().activate()

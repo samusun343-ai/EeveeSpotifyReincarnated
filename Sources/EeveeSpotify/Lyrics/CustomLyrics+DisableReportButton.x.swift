@@ -12,7 +12,7 @@ class LyricsFullscreenViewControllerHook: ClassHook<UIViewController> {
         orig.viewDidLoad()
         
         // 9.1.x has different view structure - skip headerView access
-        if EeveeSpotify.hookTarget == .v91 {
+        if EeveeSpotify.hookTarget.isV91Family {
             return
         }
         

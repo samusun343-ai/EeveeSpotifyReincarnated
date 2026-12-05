@@ -37,7 +37,7 @@ class PixieHttpClientCaptureHook: ClassHook<NSObject> {
 
 func activatePixieAuthenticationCapture() {
     // The Premium bootstrap hooks already call the capture when they are active.
-    guard !(EeveeSpotify.hookTarget == .v91 && UserDefaults.patchType.isPatching) else { return }
+    guard !(EeveeSpotify.hookTarget.isV91Family && UserDefaults.patchType.isPatching) else { return }
     PixieAuthenticationCaptureGroup().activate()
     writeDebugLog("[INIT] Activated PixieAuthenticationCaptureGroup")
 }

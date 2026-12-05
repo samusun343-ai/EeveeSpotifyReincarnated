@@ -34,7 +34,7 @@ enum NebulaAttributes {
     /// the request hook and the response rewrite are limited to them; 9.1.x and
     /// older keep their tested behaviour. Fixed for the life of the process.
     static let isEnabled = UserDefaults.patchType.isPatching
-        && EeveeSpotify.hookTarget == .v91
+        && EeveeSpotify.hookTarget.isV91Family
         && !EeveeSpotify.spotifyVersion.hasPrefix("9.1.")
 
     /// A copy of `request` without the cache validators, so the server cannot

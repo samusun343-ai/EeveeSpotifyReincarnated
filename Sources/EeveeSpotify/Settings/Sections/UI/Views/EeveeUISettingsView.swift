@@ -51,7 +51,7 @@ struct EeveeUISettingsView: View {
             // DarkPopUps' targets don't exist on 9.1.x (the group is
             // neutered to dummy UIView targets there and never activated),
             // so only offer the toggle where it can actually take effect.
-            if EeveeSpotify.hookTarget != .v91 {
+            if !EeveeSpotify.hookTarget.isV91Family {
                 Section {
                     Toggle(
                         "dark_popups".localized,
