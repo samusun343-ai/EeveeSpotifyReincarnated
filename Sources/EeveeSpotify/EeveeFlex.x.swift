@@ -35,12 +35,3 @@ class UIWindowFlexAutoOpenHook: ClassHook<UIWindow> {
         }
     }
 }
-
-func activateEeveeFlexGesture() {
-    guard NSClassFromString("FLEXManager") != nil else {
-        NSLog("[EeveeFlex] libFLEX NOT loaded — auto-open dormant (run without --skip-build to bake libFLEX into baseline)")
-        return
-    }
-    NSLog("[EeveeFlex] libFLEX loaded — auto-open armed")
-    EeveeFlexAutoOpenGroup().activate()
-}
