@@ -66,6 +66,16 @@ struct HookTargetNameHelper {
         }
     }
 
+    static var nowPlayingPlaybackController: String {
+        switch EeveeSpotify.hookTarget {
+        case .v924:
+            // Renamed in 9.2.4; the SPT-prefixed class no longer exists.
+            return "NowPlaying_ViewImpl.NowPlayingPlaybackControllerImplementation"
+        default:
+            return "SPTNowPlayingPlaybackControllerImplementation"
+        }
+    }
+
     static var playerTrack: String {
         switch EeveeSpotify.hookTarget {
         case .v90:

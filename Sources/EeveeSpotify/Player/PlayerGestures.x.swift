@@ -128,7 +128,9 @@ final class PlayerGestures: NSObject, UIGestureRecognizerDelegate {
 
 class PlayerPlaybackControllerHook: ClassHook<NSObject> {
     typealias Group = PlayerGesturesGroup
-    static let targetName = "SPTNowPlayingPlaybackControllerImplementation"
+    static var targetName: String {
+        return HookTargetNameHelper.nowPlayingPlaybackController
+    }
 
     func initWithPlayer(_ player: AnyObject?, testManager: AnyObject?, inStreamClient: AnyObject?) -> Target {
         let controller = orig.initWithPlayer(player, testManager: testManager, inStreamClient: inStreamClient)
