@@ -54,6 +54,94 @@ enum LyricsRestriction: EeveeSwiftProtobuf.Enum {
 
 }
 
+/// Real `syncType` of the ColorLyricsResponse Lyrics message (field 1),
+/// determined statically from the Spotify 9.2.2 binary: the field Eevee
+/// previously modelled as a Bool is a 3-value enum on the wire (varint).
+/// Bool `true` and `.lineSynced` encode identically (1), and `false` /
+/// `.unsynced` are both the proto3 default (omitted), so this widening
+/// does not change the bytes Eevee used to emit for line-synced or
+/// unsynced lyrics.
+enum LyricsSyncType: EeveeSwiftProtobuf.Enum {
+  typealias RawValue = Int
+  case unsynced // = 0
+  case lineSynced // = 1
+  case syllableSynced // = 2
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .unsynced
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unsynced
+    case 1: self = .lineSynced
+    case 2: self = .syllableSynced
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .unsynced: return 0
+    case .lineSynced: return 1
+    case .syllableSynced: return 2
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+}
+
+/// Real `capStatus` of the ColorLyricsResponse Lyrics message (field 14 —
+/// corrected 2026-11-25: the field number was previously modelled as 13
+/// from declaration order, but direct disassembly of the 9.2.2 binary's
+/// decodeMessage jump table and traverse for
+/// Com_Spotify_Lyrics_V2_LyricsResponse proves the handled numbers are
+/// {1-12, 14, 17, 19}, with capStatus at 14 and previewLines at 17;
+/// field 13 does not exist). The field's type is
+/// spotify.lyricscapping.v1.CapStatus. Its valid raw values are 0-3
+/// (verified against the binary's rawValue validity check), and the
+/// Swift field metadata lists the cases none / uncapped / reminder /
+/// capped in declaration order — by the same declaration-order value
+/// numbering the syncType anchor confirmed behaviourally (unsynced=0,
+/// lineSynced=1, syllableSynced=2) — giving none=0, uncapped=1,
+/// reminder=2, capped=3. It records whether the lyrics are subject to
+/// Spotify's free-tier capping; the client's internal v3 lyrics model
+/// (Com_Spotify_Lyrics_V3_LyricsResponse) likewise stores this value.
+enum LyricsCapStatus: EeveeSwiftProtobuf.Enum {
+  typealias RawValue = Int
+  case none // = 0
+  case uncapped // = 1
+  case reminder // = 2
+  case capped // = 3
+  case UNRECOGNIZED(Int)
+
+  init() {
+    self = .none
+  }
+
+  init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .none
+    case 1: self = .uncapped
+    case 2: self = .reminder
+    case 3: self = .capped
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  var rawValue: Int {
+    switch self {
+    case .none: return 0
+    case .uncapped: return 1
+    case .reminder: return 2
+    case .capped: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+}
+
 #if swift(>=4.2)
 
 extension LyricsRestriction: CaseIterable {
@@ -73,9 +161,77 @@ struct LyricsLine {
   // `Message` and `Message+*Additions` files in the EeveeSwiftProtobuf library for
   // methods supported on all messages.
 
+  /// Real schema field 1: `startTimeMs` (int64 on the wire; kept Int32
+  /// here as before — varint encoding is identical for any realistic
+  /// timestamp and existing behaviour must not change).
   var offsetMs: Int32 = 0
 
+  /// Real schema field 2: `words`.
   var content: String = String()
+
+  /// Real schema field 3: `syllables` (repeated Syllable) — the
+  /// per-syllable timing spans a syllable-synced response carries.
+  /// Read from the 9.2.2 and 9.2.4 binaries (the generated traverse
+  /// visits this array as a repeated message field numbered 3, in
+  /// both); Eevee previously never sent it, so its responses could
+  /// not be syllable-synced.
+  var syllables: [LyricsLineSyllable] = []
+
+  /// Real schema field 4: `endTimeMs` (int64). Spotify's client needs a
+  /// per-line end time to run its native synced-lyrics block (line
+  /// highlighting / seek); Eevee previously never sent it.
+  var endTimeMs: Int64 = 0
+
+  /// Real schema field 5: `transliteratedWords` (string) — the line's
+  /// transliteration, carried alongside `words` rather than in place
+  /// of it; a syllable's span in it is `numCharsTransliterated`. The
+  /// binaries' LyricsLine traverse visits it as a singular string
+  /// field numbered 5, and Spotify's internal model mirrors it
+  /// (Lyrics_DataKit.LyricsLine.transliteratedText). Modelled so a
+  /// genuine response's transliteration is a named value rather
+  /// than unknown-field bytes. Eevee does not SERVE it: its
+  /// romanization option rewrites `words` itself (LyricsDto), which
+  /// is the behaviour verified on device, and a transliteration
+  /// whose per-syllable spans Eevee cannot state truthfully — its
+  /// romanizer works on whole lines, with context-dependent
+  /// readings — would leave numCharsTransliterated unfillable.
+  /// Serving field 5 is a separate, later step; see the design
+  /// notes (work-new-structure/design.md).
+  var transliteratedWords: String = String()
+
+  var unknownFields = EeveeSwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+/// Real schema message nested in LyricsLine: `Syllable`, the element
+/// of field 3 above. A syllable carries no text of its own: it spans
+/// the next `numChars` characters of the line's `words` during
+/// [startTimeMs, endTimeMs). All four fields are int64 on the wire
+/// (the binaries' traverse visits every one through the Int64
+/// visitor). Spotify's internal model (Lyrics_DataKit.LyricsSyllable:
+/// length, transliteratedLength, startTime, endTime) has the same
+/// span shape.
+struct LyricsLineSyllable {
+  // EeveeSwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the EeveeSwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Real schema field 1: `startTimeMs` (int64).
+  var startTimeMs: Int64 = 0
+
+  /// Real schema field 2: `numChars` (int64).
+  var numChars: Int64 = 0
+
+  /// Real schema field 3: `endTimeMs` (int64).
+  var endTimeMs: Int64 = 0
+
+  /// Real schema field 4: `numCharsTransliterated` (int64) — this
+  /// span's length in the line's transliterated text (schema field 5
+  /// of LyricsLine, modelled there but not served). Eevee
+  /// leaves this 0: it does not serve a transliteration whose length
+  /// it could state.
+  var numCharsTransliterated: Int64 = 0
 
   var unknownFields = EeveeSwiftProtobuf.UnknownStorage()
 
@@ -112,33 +268,82 @@ struct LyricsTranslation {
   init() {}
 }
 
+/// Real schema message at Lyrics field 9: `alternatives` (repeated).
+/// Eevee previously modelled field 9 as a singular `translation`
+/// message; its layout (language string at 1, lines at 2) is identical
+/// to this message's first two fields, which is why translations
+/// displayed — the client was reading them as an alternative-language
+/// version all along.
+struct LyricsAlternative {
+  // EeveeSwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the EeveeSwiftProtobuf library for
+  // methods supported on all messages.
+
+  var language: String = String()
+
+  var lines: [String] = []
+
+  var isRtlLanguage: Bool = false
+
+  var unknownFields = EeveeSwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
 struct LyricsData {
   // EeveeSwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the EeveeSwiftProtobuf library for
   // methods supported on all messages.
 
-  var timeSynchronized: Bool = false
+  /// Real schema field 1: `syncType` (enum; see LyricsSyncType).
+  var syncType: LyricsSyncType = .unsynced
 
   var lines: [LyricsLine] = []
 
+  /// Real schema field 3: `provider`.
+  var provider: String = String()
+
+  /// Real schema field 4: `providerLyricsID`.
+  var providerLyricsID: String = String()
+
+  /// Real schema field 5: `providerDisplayName`.
   var providedBy: String = String()
 
-  var restriction: LyricsRestriction = .unrestricted
+  /// Real schema field 9: `alternatives` (repeated LyricsAlternative).
+  var alternatives: [LyricsAlternative] = []
 
-  var translation: LyricsTranslation {
-    get {return _translation ?? LyricsTranslation()}
-    set {_translation = newValue}
-  }
-  /// Returns true if `translation` has been explicitly set.
-  var hasTranslation: Bool {return self._translation != nil}
-  /// Clears the value of `translation`. Subsequent reads from it will return its default value.
-  mutating func clearTranslation() {self._translation = nil}
+  /// Real schema field 10: `language`.
+  var language: String = String()
+
+  /// Real schema field 14: `capStatus` (see LyricsCapStatus).
+  var capStatus: LyricsCapStatus = .none
+
+  /// Real schema field 17: `previewLines` (repeated LyricsLine) — the
+  /// short preview of the lyrics the client shows on the NPV lyrics
+  /// card. (Field number verified from the 9.2.2 binary's decodeMessage
+  /// jump table and traverse; official responses carry the opening
+  /// lines at field 17.) This slot was previously modelled as a
+  /// `restriction` enum at 14; that was a guess from the pre-9.2.2
+  /// schema reconstruction and the value Eevee wrote was always the
+  /// proto3 default (never on the wire), so replacing it changes no
+  /// emitted bytes.
+  var previewLines: [LyricsLine] = []
+
+  /// Real schema field 19: `translationLanguages` (repeated string) —
+  /// the languages a translation alternative exists in. The field
+  /// number was long only inferred from the _StorageClass field
+  /// order; it is verified now (2026-12-01) from the 9.2.4 binary:
+  /// the storage decodeMessage jump table (table at 0x10b06b239 in
+  /// the 9.2.4 build) has a case for 19 whose helper applies the
+  /// repeated-string decoder to the _translationLanguages storage
+  /// slot (+0x118). Modelling it changes no emitted bytes by itself
+  /// — it was preserved as unknown fields before — and
+  /// toSpotifyLyricsData / applyLyricsCompletion now fill it.
+  var translationLanguages: [String] = []
 
   var unknownFields = EeveeSwiftProtobuf.UnknownStorage()
 
   init() {}
-
-  fileprivate var _translation: LyricsTranslation? = nil
 }
 
 struct Lyrics {
@@ -174,9 +379,13 @@ struct Lyrics {
 
 #if swift(>=5.5) && canImport(_Concurrency)
 extension LyricsRestriction: @unchecked Sendable {}
+extension LyricsSyncType: @unchecked Sendable {}
+extension LyricsCapStatus: @unchecked Sendable {}
 extension LyricsLine: @unchecked Sendable {}
+extension LyricsLineSyllable: @unchecked Sendable {}
 extension LyricsColors: @unchecked Sendable {}
 extension LyricsTranslation: @unchecked Sendable {}
+extension LyricsAlternative: @unchecked Sendable {}
 extension LyricsData: @unchecked Sendable {}
 extension Lyrics: @unchecked Sendable {}
 #endif  // swift(>=5.5) && canImport(_Concurrency)
@@ -192,11 +401,31 @@ extension LyricsRestriction: EeveeSwiftProtobuf._ProtoNameProviding {
   ]
 }
 
+extension LyricsSyncType: EeveeSwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap: EeveeSwiftProtobuf._NameMap = [
+    0: .same(proto: "UNSYNCED"),
+    1: .same(proto: "LINE_SYNCED"),
+    2: .same(proto: "SYLLABLE_SYNCED"),
+  ]
+}
+
+extension LyricsCapStatus: EeveeSwiftProtobuf._ProtoNameProviding {
+  static let _protobuf_nameMap: EeveeSwiftProtobuf._NameMap = [
+    0: .same(proto: "NONE"),
+    1: .same(proto: "UNCAPPED"),
+    2: .same(proto: "REMINDER"),
+    3: .same(proto: "CAPPED"),
+  ]
+}
+
 extension LyricsLine: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImplementationBase, EeveeSwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = "LyricsLine"
   static let _protobuf_nameMap: EeveeSwiftProtobuf._NameMap = [
     1: .same(proto: "offsetMs"),
     2: .same(proto: "content"),
+    3: .same(proto: "syllables"),
+    4: .same(proto: "endTimeMs"),
+    5: .same(proto: "transliteratedWords"),
   ]
 
   mutating func decodeMessage<D: EeveeSwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -207,6 +436,9 @@ extension LyricsLine: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularInt32Field(value: &self.offsetMs) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.content) }()
+      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.syllables) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.endTimeMs) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.transliteratedWords) }()
       default: break
       }
     }
@@ -219,12 +451,74 @@ extension LyricsLine: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
     if !self.content.isEmpty {
       try visitor.visitSingularStringField(value: self.content, fieldNumber: 2)
     }
+    if !self.syllables.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.syllables, fieldNumber: 3)
+    }
+    if self.endTimeMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.endTimeMs, fieldNumber: 4)
+    }
+    if !self.transliteratedWords.isEmpty {
+      try visitor.visitSingularStringField(value: self.transliteratedWords, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: LyricsLine, rhs: LyricsLine) -> Bool {
     if lhs.offsetMs != rhs.offsetMs {return false}
     if lhs.content != rhs.content {return false}
+    if lhs.syllables != rhs.syllables {return false}
+    if lhs.endTimeMs != rhs.endTimeMs {return false}
+    if lhs.transliteratedWords != rhs.transliteratedWords {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension LyricsLineSyllable: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImplementationBase, EeveeSwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = "LyricsLineSyllable"
+  static let _protobuf_nameMap: EeveeSwiftProtobuf._NameMap = [
+    1: .same(proto: "startTimeMs"),
+    2: .same(proto: "numChars"),
+    3: .same(proto: "endTimeMs"),
+    4: .same(proto: "numCharsTransliterated"),
+  ]
+
+  mutating func decodeMessage<D: EeveeSwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt64Field(value: &self.startTimeMs) }()
+      case 2: try { try decoder.decodeSingularInt64Field(value: &self.numChars) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.endTimeMs) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.numCharsTransliterated) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: EeveeSwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.startTimeMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.startTimeMs, fieldNumber: 1)
+    }
+    if self.numChars != 0 {
+      try visitor.visitSingularInt64Field(value: self.numChars, fieldNumber: 2)
+    }
+    if self.endTimeMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.endTimeMs, fieldNumber: 3)
+    }
+    if self.numCharsTransliterated != 0 {
+      try visitor.visitSingularInt64Field(value: self.numCharsTransliterated, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: LyricsLineSyllable, rhs: LyricsLineSyllable) -> Bool {
+    if lhs.startTimeMs != rhs.startTimeMs {return false}
+    if lhs.numChars != rhs.numChars {return false}
+    if lhs.endTimeMs != rhs.endTimeMs {return false}
+    if lhs.numCharsTransliterated != rhs.numCharsTransliterated {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -312,14 +606,12 @@ extension LyricsTranslation: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._Mes
   }
 }
 
-extension LyricsData: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImplementationBase, EeveeSwiftProtobuf._ProtoNameProviding {
-  static let protoMessageName: String = "LyricsData"
+extension LyricsAlternative: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImplementationBase, EeveeSwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = "LyricsAlternative"
   static let _protobuf_nameMap: EeveeSwiftProtobuf._NameMap = [
-    1: .same(proto: "timeSynchronized"),
+    1: .same(proto: "language"),
     2: .same(proto: "lines"),
-    5: .same(proto: "providedBy"),
-    14: .same(proto: "restriction"),
-    9: .same(proto: "translation"),
+    3: .same(proto: "isRtlLanguage"),
   ]
 
   mutating func decodeMessage<D: EeveeSwiftProtobuf.Decoder>(decoder: inout D) throws {
@@ -328,11 +620,67 @@ extension LyricsData: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBoolField(value: &self.timeSynchronized) }()
+      case 1: try { try decoder.decodeSingularStringField(value: &self.language) }()
+      case 2: try { try decoder.decodeRepeatedStringField(value: &self.lines) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.isRtlLanguage) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: EeveeSwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.language.isEmpty {
+      try visitor.visitSingularStringField(value: self.language, fieldNumber: 1)
+    }
+    if !self.lines.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.lines, fieldNumber: 2)
+    }
+    if self.isRtlLanguage != false {
+      try visitor.visitSingularBoolField(value: self.isRtlLanguage, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: LyricsAlternative, rhs: LyricsAlternative) -> Bool {
+    if lhs.language != rhs.language {return false}
+    if lhs.lines != rhs.lines {return false}
+    if lhs.isRtlLanguage != rhs.isRtlLanguage {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension LyricsData: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImplementationBase, EeveeSwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = "LyricsData"
+  static let _protobuf_nameMap: EeveeSwiftProtobuf._NameMap = [
+    1: .same(proto: "syncType"),
+    2: .same(proto: "lines"),
+    3: .same(proto: "provider"),
+    4: .same(proto: "providerLyricsID"),
+    5: .same(proto: "providedBy"),
+    9: .same(proto: "alternatives"),
+    10: .same(proto: "language"),
+    14: .same(proto: "capStatus"),
+    17: .same(proto: "previewLines"),
+    19: .same(proto: "translationLanguages"),
+  ]
+
+  mutating func decodeMessage<D: EeveeSwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.syncType) }()
       case 2: try { try decoder.decodeRepeatedMessageField(value: &self.lines) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.provider) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.providerLyricsID) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.providedBy) }()
-      case 9: try { try decoder.decodeSingularMessageField(value: &self._translation) }()
-      case 14: try { try decoder.decodeSingularEnumField(value: &self.restriction) }()
+      case 9: try { try decoder.decodeRepeatedMessageField(value: &self.alternatives) }()
+      case 10: try { try decoder.decodeSingularStringField(value: &self.language) }()
+      case 14: try { try decoder.decodeSingularEnumField(value: &self.capStatus) }()
+      case 17: try { try decoder.decodeRepeatedMessageField(value: &self.previewLines) }()
+      case 19: try { try decoder.decodeRepeatedStringField(value: &self.translationLanguages) }()
       default: break
       }
     }
@@ -343,30 +691,50 @@ extension LyricsData: EeveeSwiftProtobuf.Message, EeveeSwiftProtobuf._MessageImp
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
-    if self.timeSynchronized != false {
-      try visitor.visitSingularBoolField(value: self.timeSynchronized, fieldNumber: 1)
+    if self.syncType != .unsynced {
+      try visitor.visitSingularEnumField(value: self.syncType, fieldNumber: 1)
     }
     if !self.lines.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.lines, fieldNumber: 2)
     }
+    if !self.provider.isEmpty {
+      try visitor.visitSingularStringField(value: self.provider, fieldNumber: 3)
+    }
+    if !self.providerLyricsID.isEmpty {
+      try visitor.visitSingularStringField(value: self.providerLyricsID, fieldNumber: 4)
+    }
     if !self.providedBy.isEmpty {
       try visitor.visitSingularStringField(value: self.providedBy, fieldNumber: 5)
     }
-    try { if let v = self._translation {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-    } }()
-    if self.restriction != .unrestricted {
-      try visitor.visitSingularEnumField(value: self.restriction, fieldNumber: 14)
+    if !self.alternatives.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.alternatives, fieldNumber: 9)
+    }
+    if !self.language.isEmpty {
+      try visitor.visitSingularStringField(value: self.language, fieldNumber: 10)
+    }
+    if self.capStatus != .none {
+      try visitor.visitSingularEnumField(value: self.capStatus, fieldNumber: 14)
+    }
+    if !self.previewLines.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.previewLines, fieldNumber: 17)
+    }
+    if !self.translationLanguages.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.translationLanguages, fieldNumber: 19)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: LyricsData, rhs: LyricsData) -> Bool {
-    if lhs.timeSynchronized != rhs.timeSynchronized {return false}
+    if lhs.syncType != rhs.syncType {return false}
     if lhs.lines != rhs.lines {return false}
+    if lhs.provider != rhs.provider {return false}
+    if lhs.providerLyricsID != rhs.providerLyricsID {return false}
     if lhs.providedBy != rhs.providedBy {return false}
-    if lhs.restriction != rhs.restriction {return false}
-    if lhs._translation != rhs._translation {return false}
+    if lhs.alternatives != rhs.alternatives {return false}
+    if lhs.language != rhs.language {return false}
+    if lhs.capStatus != rhs.capStatus {return false}
+    if lhs.previewLines != rhs.previewLines {return false}
+    if lhs.translationLanguages != rhs.translationLanguages {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
