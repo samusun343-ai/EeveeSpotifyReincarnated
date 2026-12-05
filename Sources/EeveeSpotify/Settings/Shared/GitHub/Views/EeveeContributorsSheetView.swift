@@ -35,12 +35,12 @@ struct ContributorRow: View {
             // Single contributor: pfp on left, name + roles on right
             HStack(alignment: .center, spacing: 14) {
                 // Bigger pfp for single contributor
-                ImageView(urlString: "https://github.com/\(contributor.usernames[0]).png")
+                ImageView(urlString: "https://github.com/\(contributor.usernames.first ?? "").png")
                     .frame(width: 52, height: 52)
                     .clipShape(Circle())
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(contributor.displayName ?? contributor.usernames[0])
+                    Text(contributor.displayName ?? contributor.usernames.first ?? "")
                         .font(.title3).bold()
                         .foregroundColor(.white)
 
@@ -147,21 +147,21 @@ struct EeveeContributorsSheetView: View {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.largeTitle)
                     .foregroundColor(.orange)
-                Text("Failed to load contributors")
+                Text("contributors_load_failed".localized)
                     .font(.headline)
                 Text(error)
                     .font(.caption)
                     .foregroundColor(.gray)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
-                Button("Retry") {
+                Button("retry".localized) {
                     isLoading = true
                     errorMessage = nil
                     loadContributors()
                 }
             }
         } else if sections.isEmpty {
-            Text("No contributors found")
+            Text("contributors_not_found".localized)
                 .foregroundColor(.gray)
         } else {
             contributorsList

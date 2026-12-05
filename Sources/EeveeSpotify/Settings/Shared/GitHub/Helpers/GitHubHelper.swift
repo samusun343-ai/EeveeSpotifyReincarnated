@@ -22,16 +22,6 @@ struct GitHubHelper {
         return try decoder.decode(GitHubRelease.self, from: data)
     }
     
-    func getUser(_ username: String) async throws -> GitHubUser {
-        let data = try await perform("/users/\(username)")
-        return try decoder.decode(GitHubUser.self, from: data)
-    }
-    
-    func getContributors() async throws -> [GitHubUser] {
-        let data = try await perform("/repos/\(EeveeSpotify.repoSlug)/contributors")
-        return try decoder.decode([GitHubUser].self, from: data)
-    }
-    
     func getEeveeContributorSections() async throws -> [EeveeContributorSection] {
         let (data, _) = try await URLSession.shared.data(
             from: URL(
