@@ -49,6 +49,52 @@ func savedDisplayLyrics(_ saved: Lyrics) -> Lyrics? {
     return lyrics
 }
 
+/// The user's timing correction, applied to an answer that did
+/// not pass through the selected fetch's DTO tail — a stored
+/// answer being served, a download's answer, the native offline
+/// projection. Stored answers are saved UNSHIFTED (the playback
+/// save keeps the provider's own DTO; only the served copy is
+/// shifted), so their serves shift here, at the same semantic
+/// points the fetch path shifts its own serve: the correction
+/// belongs to the recording, not to the path the answer took.
+/// The shift mirrors LyricsDto.applyingTimingOffset at the
+/// message level: each timed line moves by the correction
+/// (clamped at zero), its syllables by the amount the line
+/// itself moved, preview lines with their lines. An unsynced
+/// answer has no line times to move and is returned as-is. The
+/// custom lyrics view is never fed from these serves (it reads
+/// the correction on the playback-position side), so nothing is
+/// shifted twice.
+func lyricsWithUserTimingOffset(_ lyrics: Lyrics, trackId: String) -> Lyrics {
+    let offsets = UserDefaults.lyricsTimingOffsets
+    let offsetMs = offsets.effectiveMs(
+        forTrackId: trackId, isrc: offsets.isrc(forTrackId: trackId)
+    )
+    guard offsetMs != 0, lyrics.data.syncType != .unsynced else { return lyrics }
+
+    var shifted = lyrics
+    for index in shifted.data.lines.indices {
+        let original = Int(shifted.data.lines[index].offsetMs)
+        let moved = max(0, original + offsetMs)
+        let delta = moved - original
+        shifted.data.lines[index].offsetMs = Int32(moved)
+        if delta != 0 {
+            for syllableIndex in shifted.data.lines[index].syllables.indices {
+                let syllable = shifted.data.lines[index].syllables[syllableIndex]
+                shifted.data.lines[index].syllables[syllableIndex].startTimeMs =
+                    max(0, syllable.startTimeMs + Int64(delta))
+                shifted.data.lines[index].syllables[syllableIndex].endTimeMs =
+                    max(0, syllable.endTimeMs + Int64(delta))
+            }
+        }
+    }
+    for index in shifted.data.previewLines.indices {
+        let original = Int(shifted.data.previewLines[index].offsetMs)
+        shifted.data.previewLines[index].offsetMs = Int32(max(0, original + offsetMs))
+    }
+    return shifted
+}
+
 /// Names a provider's error in a saved file, for the fallback reason upstream's header shows.
 private extension LyricsError {
     static let saved: [LyricsError] = [.noCurrentTrack, .trackMismatch, .decodingError, .noSuchSong,
