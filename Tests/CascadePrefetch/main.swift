@@ -118,6 +118,14 @@ do {
         LyricsCascadeOptions.self, from: JSONEncoder().encode(aggressive)
     )
     check(roundTripped == aggressive, "preset survives a Codable round trip")
+    // Audit S2: an unknown preset raw value (written by a newer
+    // build, read after a downgrade) falls back to the default
+    // preset alone — enabled and the source order survive.
+    let future = #"{"enabled":true,"orderedSources":[1,7],"prefetchPreset":"futurePreset"}"#
+    let downgraded = try JSONDecoder().decode(LyricsCascadeOptions.self, from: Data(future.utf8))
+    check(downgraded.enabled && downgraded.orderedSources == [1, 7]
+          && downgraded.prefetchPreset == .standard,
+          "unknown preset falls back to .standard without resetting the whole value (audit S2)")
     check(aggressive.fingerprint != LyricsCascadeOptions.defaultValue.fingerprint,
           "the preset is part of the configuration fingerprint")
 } catch {
@@ -491,6 +499,133 @@ do {
           "lowering the capacity evicts the oldest jobs first")
     check(core.candidates(trackId: "C", timelyOnly: false).count == 1,
           "the newest job survives eviction")
+}
+
+// MARK: - Audit D2/D3/D5 regressions (2026-12-08)
+
+/// A fetcher whose `.genius` lookups block until released, so tests
+/// can hold a job in flight while they manipulate the memo.
+final class BlockingFetcher {
+    let entered = DispatchSemaphore(value: 0)
+    let release = DispatchSemaphore(value: 0)
+    private let lock = NSLock()
+    private(set) var settledEvents: [String] = []
+
+    func fetch(source: LyricsSource, query: LyricsSearchQuery) throws -> CascadeCandidate {
+        if source == .genius {
+            entered.signal()
+            _ = release.wait(timeout: .now() + 10)
+        }
+        return candidate(source: source)
+    }
+
+    func recordSettled(_ trackId: String) {
+        lock.lock()
+        settledEvents.append(trackId)
+        lock.unlock()
+    }
+
+    func settledCount(_ trackId: String) -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return settledEvents.filter { $0 == trackId }.count
+    }
+}
+
+section("core in-flight eviction still settles (audit D2)")
+do {
+    let fetcher = BlockingFetcher()
+    let core = CascadeJobCore(configuration: coreConfig(memoCapacity: 4), fetch: fetcher.fetch)
+    core.onJobSettled = { fetcher.recordSettled($0) }
+    check(core.startJob(trackId: "P", query: query, sources: [.genius],
+                        fingerprint: "f", kind: .prefetch), "prefetch job starts")
+    check(fetcher.entered.wait(timeout: .now() + 3) == .success, "the fetch is in flight")
+    // Evict the in-flight job by shrinking the memo to zero: the
+    // prefetch glue counts its concurrency slot by the settle
+    // notification, so the drop must still report it — exactly once.
+    core.updateMemoCapacity(0)
+    check(core.jobKind(trackId: "P") == nil, "the in-flight job was evicted")
+    check(fetcher.settledCount("P") == 1,
+          "evicting an in-flight job fires its settle notification (no slot leak)")
+    fetcher.release.signal()
+    Thread.sleep(forTimeInterval: 0.3)
+    check(fetcher.settledCount("P") == 1,
+          "the evicted job's late arrival does not settle twice")
+}
+
+section("core in-flight replacement still settles (audit D2)")
+do {
+    let fetcher = BlockingFetcher()
+    let core = CascadeJobCore(configuration: coreConfig(), fetch: fetcher.fetch)
+    core.onJobSettled = { fetcher.recordSettled($0) }
+    check(core.startJob(trackId: "P", query: query, sources: [.genius],
+                        fingerprint: "f", kind: .prefetch), "prefetch job starts")
+    check(fetcher.entered.wait(timeout: .now() + 3) == .success, "the fetch is in flight")
+    check(core.startJob(trackId: "P", query: query, sources: [.lrclib],
+                        fingerprint: "g", kind: .prefetch),
+          "a fingerprint change replaces the in-flight job")
+    check(fetcher.settledCount("P") == 1,
+          "the replaced in-flight job reported its settle at replacement")
+    check(waitSettled(core, "P"), "the replacement job settles")
+    check(fetcher.settledCount("P") == 2,
+          "the replacement job settles normally (one settle per job)")
+    fetcher.release.signal()
+}
+
+section("core eviction prefers settled prefetch over playback (audit D3)")
+do {
+    let fetcher = FakeFetcher()
+    fetcher.behaviors[.lrclib] = .success(candidate(source: .lrclib))
+    let core = CascadeJobCore(configuration: coreConfig(memoCapacity: 2), fetch: fetcher.fetch)
+    core.startJob(trackId: "A", query: query, sources: [.lrclib], fingerprint: "f", kind: .prefetch)
+    core.startJob(trackId: "B", query: query, sources: [.lrclib], fingerprint: "f", kind: .prefetch)
+    _ = waitSettled(core, "A"); _ = waitSettled(core, "B")
+    core.startJob(trackId: "C", query: query, sources: [.lrclib], fingerprint: "f", kind: .playback)
+    _ = waitSettled(core, "C")
+    check(core.jobKind(trackId: "A") == nil, "the oldest settled prefetch job is evicted first")
+    check(core.jobKind(trackId: "B") != nil && core.jobKind(trackId: "C") != nil,
+          "the newer prefetch job and the playback job survive")
+    core.startJob(trackId: "D", query: query, sources: [.lrclib], fingerprint: "f", kind: .prefetch)
+    _ = waitSettled(core, "D")
+    check(core.jobKind(trackId: "B") == nil, "the remaining settled prefetch job is evicted next")
+    check(core.jobKind(trackId: "C") != nil,
+          "a settled playback job outlives settled prefetch jobs in eviction")
+}
+
+section("core eviction spares in-flight playback (audit D3)")
+do {
+    let fetcher = BlockingFetcher()
+    let core = CascadeJobCore(configuration: coreConfig(memoCapacity: 2), fetch: fetcher.fetch)
+    core.startJob(trackId: "S", query: query, sources: [.lrclib], fingerprint: "f", kind: .prefetch)
+    check(waitSettled(core, "S"), "settled prefetch job in the memo")
+    core.startJob(trackId: "P", query: query, sources: [.genius], fingerprint: "f", kind: .playback)
+    check(fetcher.entered.wait(timeout: .now() + 3) == .success, "playback fetch is in flight")
+    core.startJob(trackId: "R", query: query, sources: [.lrclib], fingerprint: "f", kind: .prefetch)
+    check(core.jobKind(trackId: "S") == nil, "the settled prefetch job was evicted")
+    check(core.jobKind(trackId: "P") != nil,
+          "the in-flight playback job was NOT evicted by a prefetch start")
+    fetcher.release.signal()
+    check(waitSettled(core, "P"), "the spared playback job settles")
+}
+
+section("core cancelInFlightPlaybackJobs (audit D5)")
+do {
+    let fetcher = BlockingFetcher()
+    let core = CascadeJobCore(configuration: coreConfig(), fetch: fetcher.fetch)
+    core.onJobSettled = { fetcher.recordSettled($0) }
+    core.startJob(trackId: "old", query: query, sources: [.genius], fingerprint: "f", kind: .playback)
+    check(fetcher.entered.wait(timeout: .now() + 3) == .success, "old track's fetch is in flight")
+    core.startJob(trackId: "next", query: query, sources: [.genius], fingerprint: "f", kind: .prefetch)
+    check(fetcher.entered.wait(timeout: .now() + 3) == .success, "prefetch fetch is in flight")
+    core.startJob(trackId: "now", query: query, sources: [.lrclib], fingerprint: "f", kind: .playback)
+    check(waitSettled(core, "now"), "the new track's job settles")
+    core.cancelInFlightPlaybackJobs(exceptTrackId: "now")
+    check(core.jobKind(trackId: "old") == nil, "the previous track's in-flight playback job is cancelled")
+    check(fetcher.settledCount("old") == 1, "the cancelled job reported its settle")
+    check(core.jobKind(trackId: "next") != nil, "an in-flight prefetch job is not a playback job: kept")
+    check(core.jobKind(trackId: "now") != nil, "the current track's job is kept")
+    fetcher.release.signal()
+    fetcher.release.signal()
 }
 
 if failures > 0 {
