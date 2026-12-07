@@ -76,6 +76,23 @@ for main_swift in Tests/*/main.swift; do
                 "Sources/EeveeSpotify/Lyrics/Models/LyricsTranslationVerification.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/LyricsTranslationAlignment.swift")
             ;;
+        CascadeMerge)
+            # The F2 component model + merge engine. LyricsDto and the
+            # protobuf message types are host substitutes defined in
+            # the suite's main.swift (same pattern as LyricsProviders);
+            # the official adapter is compiled against them.
+            extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/CascadeLyrics.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/CascadeLyrics+Adapters.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/CascadeMerger.swift"
+                "Sources/EeveeSpotify/Lyrics/CascadeLyrics+OfficialAdapter.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsLineDto.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsRomanizationStatus.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsTranslationDto.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto+LineSynced.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsSource.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsOptions.swift")
+            ;;
         OfflineLyricsStore)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/OfflineLyricsStore.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsOptions.swift"
