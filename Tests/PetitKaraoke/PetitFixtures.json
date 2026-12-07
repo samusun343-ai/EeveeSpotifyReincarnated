@@ -1,0 +1,3446 @@
+{
+ "line": [
+  {
+   "linestring": "夢ならばどれほどよかったでしょう",
+   "word": [
+    {
+     "starttime": 1184,
+     "endtime": 1489,
+     "chanum": 1,
+     "wordstring": "夢"
+    },
+    {
+     "starttime": 1489,
+     "endtime": 1638,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 1638,
+     "endtime": 1752,
+     "chanum": 1,
+     "wordstring": "ら"
+    },
+    {
+     "starttime": 1752,
+     "endtime": 2435,
+     "chanum": 1,
+     "wordstring": "ば"
+    },
+    {
+     "starttime": 2435,
+     "endtime": 2668,
+     "chanum": 1,
+     "wordstring": "ど"
+    },
+    {
+     "starttime": 2668,
+     "endtime": 3036,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 3036,
+     "endtime": 3319,
+     "chanum": 1,
+     "wordstring": "ほ"
+    },
+    {
+     "starttime": 3319,
+     "endtime": 3802,
+     "chanum": 1,
+     "wordstring": "ど"
+    },
+    {
+     "starttime": 3802,
+     "endtime": 3952,
+     "chanum": 1,
+     "wordstring": "よ"
+    },
+    {
+     "starttime": 3952,
+     "endtime": 4136,
+     "chanum": 1,
+     "wordstring": "か"
+    },
+    {
+     "starttime": 4136,
+     "endtime": 4403,
+     "chanum": 1,
+     "wordstring": "っ"
+    },
+    {
+     "starttime": 4403,
+     "endtime": 4736,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 4736,
+     "endtime": 5088,
+     "chanum": 1,
+     "wordstring": "で"
+    },
+    {
+     "starttime": 5088,
+     "endtime": 5336,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 5336,
+     "endtime": 5520,
+     "chanum": 1,
+     "wordstring": "ょ"
+    },
+    {
+     "starttime": 5520,
+     "endtime": 5653,
+     "chanum": 1,
+     "wordstring": "う"
+    }
+   ]
+  },
+  {
+   "linestring": "未だにあなたのことを夢にみる",
+   "word": [
+    {
+     "starttime": 6384,
+     "endtime": 6754,
+     "chanum": 1,
+     "wordstring": "未"
+    },
+    {
+     "starttime": 6754,
+     "endtime": 7054,
+     "chanum": 1,
+     "wordstring": "だ"
+    },
+    {
+     "starttime": 7054,
+     "endtime": 7763,
+     "chanum": 1,
+     "wordstring": "に"
+    },
+    {
+     "starttime": 7763,
+     "endtime": 8171,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 8171,
+     "endtime": 8322,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 8322,
+     "endtime": 8488,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 8488,
+     "endtime": 9189,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 9189,
+     "endtime": 9472,
+     "chanum": 1,
+     "wordstring": "こ"
+    },
+    {
+     "starttime": 9472,
+     "endtime": 9755,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 9755,
+     "endtime": 10255,
+     "chanum": 1,
+     "wordstring": "を"
+    },
+    {
+     "starttime": 10255,
+     "endtime": 10623,
+     "chanum": 1,
+     "wordstring": "夢"
+    },
+    {
+     "starttime": 10623,
+     "endtime": 11006,
+     "chanum": 1,
+     "wordstring": "に"
+    },
+    {
+     "starttime": 11006,
+     "endtime": 11140,
+     "chanum": 1,
+     "wordstring": "み"
+    },
+    {
+     "starttime": 11140,
+     "endtime": 11223,
+     "chanum": 1,
+     "wordstring": "る"
+    }
+   ]
+  },
+  {
+   "linestring": "忘れた物を取りに帰るように",
+   "word": [
+    {
+     "starttime": 11787,
+     "endtime": 12207,
+     "chanum": 1,
+     "wordstring": "忘"
+    },
+    {
+     "starttime": 12207,
+     "endtime": 12340,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 12340,
+     "endtime": 12941,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 12941,
+     "endtime": 13474,
+     "chanum": 1,
+     "wordstring": "物"
+    },
+    {
+     "starttime": 13474,
+     "endtime": 14241,
+     "chanum": 1,
+     "wordstring": "を"
+    },
+    {
+     "starttime": 14241,
+     "endtime": 14441,
+     "chanum": 1,
+     "wordstring": "取"
+    },
+    {
+     "starttime": 14441,
+     "endtime": 14841,
+     "chanum": 1,
+     "wordstring": "り"
+    },
+    {
+     "starttime": 14841,
+     "endtime": 15342,
+     "chanum": 1,
+     "wordstring": "に"
+    },
+    {
+     "starttime": 15342,
+     "endtime": 15725,
+     "chanum": 1,
+     "wordstring": "帰"
+    },
+    {
+     "starttime": 15725,
+     "endtime": 16109,
+     "chanum": 1,
+     "wordstring": "る"
+    },
+    {
+     "starttime": 16109,
+     "endtime": 16292,
+     "chanum": 1,
+     "wordstring": "よ"
+    },
+    {
+     "starttime": 16292,
+     "endtime": 16509,
+     "chanum": 1,
+     "wordstring": "う"
+    },
+    {
+     "starttime": 16509,
+     "endtime": 16609,
+     "chanum": 1,
+     "wordstring": "に"
+    }
+   ]
+  },
+  {
+   "linestring": "古びた思い出の埃を払う",
+   "word": [
+    {
+     "starttime": 17649,
+     "endtime": 17910,
+     "chanum": 1,
+     "wordstring": "古"
+    },
+    {
+     "starttime": 17910,
+     "endtime": 18194,
+     "chanum": 1,
+     "wordstring": "び"
+    },
+    {
+     "starttime": 18194,
+     "endtime": 18944,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 18944,
+     "endtime": 19211,
+     "chanum": 1,
+     "wordstring": "思"
+    },
+    {
+     "starttime": 19211,
+     "endtime": 19628,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 19628,
+     "endtime": 19811,
+     "chanum": 1,
+     "wordstring": "出"
+    },
+    {
+     "starttime": 19811,
+     "endtime": 20212,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 20212,
+     "endtime": 20612,
+     "chanum": 1,
+     "wordstring": "埃"
+    },
+    {
+     "starttime": 20612,
+     "endtime": 21479,
+     "chanum": 1,
+     "wordstring": "を"
+    },
+    {
+     "starttime": 21479,
+     "endtime": 21912,
+     "chanum": 1,
+     "wordstring": "払"
+    },
+    {
+     "starttime": 21912,
+     "endtime": 22096,
+     "chanum": 1,
+     "wordstring": "う"
+    }
+   ]
+  },
+  {
+   "linestring": "",
+   "word": [
+    {
+     "starttime": 22426,
+     "endtime": 22426,
+     "chanum": 0,
+     "wordstring": ""
+    }
+   ]
+  },
+  {
+   "linestring": "戻らない幸せがあることを",
+   "word": [
+    {
+     "starttime": 25153,
+     "endtime": 26115,
+     "chanum": 1,
+     "wordstring": "戻"
+    },
+    {
+     "starttime": 26115,
+     "endtime": 26698,
+     "chanum": 1,
+     "wordstring": "ら"
+    },
+    {
+     "starttime": 26698,
+     "endtime": 26865,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 26865,
+     "endtime": 27282,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 27282,
+     "endtime": 27698,
+     "chanum": 1,
+     "wordstring": "幸"
+    },
+    {
+     "starttime": 27698,
+     "endtime": 28249,
+     "chanum": 1,
+     "wordstring": "せ"
+    },
+    {
+     "starttime": 28249,
+     "endtime": 28884,
+     "chanum": 1,
+     "wordstring": "が"
+    },
+    {
+     "starttime": 28884,
+     "endtime": 29167,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 29167,
+     "endtime": 29587,
+     "chanum": 1,
+     "wordstring": "る"
+    },
+    {
+     "starttime": 29587,
+     "endtime": 29700,
+     "chanum": 1,
+     "wordstring": "こ"
+    },
+    {
+     "starttime": 29700,
+     "endtime": 29885,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 29885,
+     "endtime": 30200,
+     "chanum": 1,
+     "wordstring": "を"
+    }
+   ]
+  },
+  {
+   "linestring": "最後にあなたが教えてくれた",
+   "word": [
+    {
+     "starttime": 31435,
+     "endtime": 31687,
+     "chanum": 1,
+     "wordstring": "最"
+    },
+    {
+     "starttime": 31687,
+     "endtime": 32218,
+     "chanum": 1,
+     "wordstring": "後"
+    },
+    {
+     "starttime": 32218,
+     "endtime": 32784,
+     "chanum": 1,
+     "wordstring": "に"
+    },
+    {
+     "starttime": 32784,
+     "endtime": 32984,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 32984,
+     "endtime": 33685,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 33685,
+     "endtime": 34102,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 34102,
+     "endtime": 34386,
+     "chanum": 1,
+     "wordstring": "が"
+    },
+    {
+     "starttime": 34386,
+     "endtime": 34735,
+     "chanum": 1,
+     "wordstring": "教"
+    },
+    {
+     "starttime": 34735,
+     "endtime": 35252,
+     "chanum": 1,
+     "wordstring": "え"
+    },
+    {
+     "starttime": 35252,
+     "endtime": 35486,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 35486,
+     "endtime": 35686,
+     "chanum": 1,
+     "wordstring": "く"
+    },
+    {
+     "starttime": 35686,
+     "endtime": 35819,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 35819,
+     "endtime": 35903,
+     "chanum": 1,
+     "wordstring": "た"
+    }
+   ]
+  },
+  {
+   "linestring": "言えずに隠してた昏い過去も",
+   "word": [
+    {
+     "starttime": 36569,
+     "endtime": 37103,
+     "chanum": 1,
+     "wordstring": "言"
+    },
+    {
+     "starttime": 37103,
+     "endtime": 37388,
+     "chanum": 1,
+     "wordstring": "え"
+    },
+    {
+     "starttime": 37388,
+     "endtime": 37659,
+     "chanum": 1,
+     "wordstring": "ず"
+    },
+    {
+     "starttime": 37659,
+     "endtime": 38037,
+     "chanum": 1,
+     "wordstring": "に"
+    },
+    {
+     "starttime": 38037,
+     "endtime": 38337,
+     "chanum": 1,
+     "wordstring": "隠"
+    },
+    {
+     "starttime": 38337,
+     "endtime": 38437,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 38437,
+     "endtime": 38887,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 38887,
+     "endtime": 39521,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 39521,
+     "endtime": 39990,
+     "chanum": 1,
+     "wordstring": "昏"
+    },
+    {
+     "starttime": 39990,
+     "endtime": 40455,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 40455,
+     "endtime": 40789,
+     "chanum": 1,
+     "wordstring": "過"
+    },
+    {
+     "starttime": 40789,
+     "endtime": 41205,
+     "chanum": 1,
+     "wordstring": "去"
+    },
+    {
+     "starttime": 41205,
+     "endtime": 41439,
+     "chanum": 1,
+     "wordstring": "も"
+    }
+   ]
+  },
+  {
+   "linestring": "あなたがいなきゃ永遠に昏いまま",
+   "word": [
+    {
+     "starttime": 42047,
+     "endtime": 42589,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 42589,
+     "endtime": 42742,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 42742,
+     "endtime": 42923,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 42923,
+     "endtime": 43590,
+     "chanum": 1,
+     "wordstring": "が"
+    },
+    {
+     "starttime": 43590,
+     "endtime": 43927,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 43927,
+     "endtime": 44090,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 44090,
+     "endtime": 44258,
+     "chanum": 1,
+     "wordstring": "き"
+    },
+    {
+     "starttime": 44258,
+     "endtime": 44408,
+     "chanum": 1,
+     "wordstring": "ゃ"
+    },
+    {
+     "starttime": 44408,
+     "endtime": 44676,
+     "chanum": 1,
+     "wordstring": "永"
+    },
+    {
+     "starttime": 44676,
+     "endtime": 45091,
+     "chanum": 1,
+     "wordstring": "遠"
+    },
+    {
+     "starttime": 45091,
+     "endtime": 45524,
+     "chanum": 1,
+     "wordstring": "に"
+    },
+    {
+     "starttime": 45524,
+     "endtime": 45808,
+     "chanum": 1,
+     "wordstring": "昏"
+    },
+    {
+     "starttime": 45808,
+     "endtime": 46512,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 46512,
+     "endtime": 46776,
+     "chanum": 1,
+     "wordstring": "ま"
+    },
+    {
+     "starttime": 46776,
+     "endtime": 46892,
+     "chanum": 1,
+     "wordstring": "ま"
+    }
+   ]
+  },
+  {
+   "linestring": "きっともうこれ以上",
+   "word": [
+    {
+     "starttime": 48326,
+     "endtime": 48525,
+     "chanum": 1,
+     "wordstring": "き"
+    },
+    {
+     "starttime": 48525,
+     "endtime": 48659,
+     "chanum": 1,
+     "wordstring": "っ"
+    },
+    {
+     "starttime": 48659,
+     "endtime": 48926,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 48926,
+     "endtime": 49043,
+     "chanum": 1,
+     "wordstring": "も"
+    },
+    {
+     "starttime": 49043,
+     "endtime": 49360,
+     "chanum": 1,
+     "wordstring": "う"
+    },
+    {
+     "starttime": 49360,
+     "endtime": 49560,
+     "chanum": 1,
+     "wordstring": "こ"
+    },
+    {
+     "starttime": 49560,
+     "endtime": 49793,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 49793,
+     "endtime": 50093,
+     "chanum": 1,
+     "wordstring": "以"
+    },
+    {
+     "starttime": 50093,
+     "endtime": 50243,
+     "chanum": 1,
+     "wordstring": "上"
+    }
+   ]
+  },
+  {
+   "linestring": "傷つくことなど",
+   "word": [
+    {
+     "starttime": 51012,
+     "endtime": 51460,
+     "chanum": 1,
+     "wordstring": "傷"
+    },
+    {
+     "starttime": 51460,
+     "endtime": 51847,
+     "chanum": 1,
+     "wordstring": "つ"
+    },
+    {
+     "starttime": 51847,
+     "endtime": 52211,
+     "chanum": 1,
+     "wordstring": "く"
+    },
+    {
+     "starttime": 52211,
+     "endtime": 52411,
+     "chanum": 1,
+     "wordstring": "こ"
+    },
+    {
+     "starttime": 52411,
+     "endtime": 52795,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 52795,
+     "endtime": 52978,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 52978,
+     "endtime": 53145,
+     "chanum": 1,
+     "wordstring": "ど"
+    }
+   ]
+  },
+  {
+   "linestring": "ありはしないとわかっている",
+   "word": [
+    {
+     "starttime": 53870,
+     "endtime": 54390,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 54390,
+     "endtime": 54642,
+     "chanum": 1,
+     "wordstring": "り"
+    },
+    {
+     "starttime": 54642,
+     "endtime": 55007,
+     "chanum": 1,
+     "wordstring": "は"
+    },
+    {
+     "starttime": 55007,
+     "endtime": 55174,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 55174,
+     "endtime": 55441,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 55441,
+     "endtime": 55791,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 55791,
+     "endtime": 56274,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 56274,
+     "endtime": 56424,
+     "chanum": 1,
+     "wordstring": "わ"
+    },
+    {
+     "starttime": 56424,
+     "endtime": 56641,
+     "chanum": 1,
+     "wordstring": "か"
+    },
+    {
+     "starttime": 56641,
+     "endtime": 56875,
+     "chanum": 1,
+     "wordstring": "っ"
+    },
+    {
+     "starttime": 56875,
+     "endtime": 57325,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 57325,
+     "endtime": 57558,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 57558,
+     "endtime": 57975,
+     "chanum": 1,
+     "wordstring": "る"
+    }
+   ]
+  },
+  {
+   "linestring": "あの日の悲しみさえ",
+   "word": [
+    {
+     "starttime": 58549,
+     "endtime": 58811,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 58811,
+     "endtime": 59092,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 59092,
+     "endtime": 59310,
+     "chanum": 1,
+     "wordstring": "日"
+    },
+    {
+     "starttime": 59310,
+     "endtime": 59660,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 59660,
+     "endtime": 59826,
+     "chanum": 1,
+     "wordstring": "悲"
+    },
+    {
+     "starttime": 59826,
+     "endtime": 60293,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 60293,
+     "endtime": 60510,
+     "chanum": 1,
+     "wordstring": "み"
+    },
+    {
+     "starttime": 60510,
+     "endtime": 60777,
+     "chanum": 1,
+     "wordstring": "さ"
+    },
+    {
+     "starttime": 60777,
+     "endtime": 60827,
+     "chanum": 1,
+     "wordstring": "え"
+    }
+   ]
+  },
+  {
+   "linestring": "あの日の苦しみさえ",
+   "word": [
+    {
+     "starttime": 61268,
+     "endtime": 61477,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 61477,
+     "endtime": 61727,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 61727,
+     "endtime": 61994,
+     "chanum": 1,
+     "wordstring": "日"
+    },
+    {
+     "starttime": 61994,
+     "endtime": 62344,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 62344,
+     "endtime": 62694,
+     "chanum": 1,
+     "wordstring": "苦"
+    },
+    {
+     "starttime": 62694,
+     "endtime": 63012,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 63012,
+     "endtime": 63411,
+     "chanum": 1,
+     "wordstring": "み"
+    },
+    {
+     "starttime": 63411,
+     "endtime": 63628,
+     "chanum": 1,
+     "wordstring": "さ"
+    },
+    {
+     "starttime": 63628,
+     "endtime": 63711,
+     "chanum": 1,
+     "wordstring": "え"
+    }
+   ]
+  },
+  {
+   "linestring": "そのすべてを愛してた",
+   "word": [
+    {
+     "starttime": 64128,
+     "endtime": 64412,
+     "chanum": 1,
+     "wordstring": "そ"
+    },
+    {
+     "starttime": 64412,
+     "endtime": 64596,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 64596,
+     "endtime": 64762,
+     "chanum": 1,
+     "wordstring": "す"
+    },
+    {
+     "starttime": 64762,
+     "endtime": 64962,
+     "chanum": 1,
+     "wordstring": "べ"
+    },
+    {
+     "starttime": 64962,
+     "endtime": 65129,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 65129,
+     "endtime": 65596,
+     "chanum": 1,
+     "wordstring": "を"
+    },
+    {
+     "starttime": 65596,
+     "endtime": 66030,
+     "chanum": 1,
+     "wordstring": "愛"
+    },
+    {
+     "starttime": 66030,
+     "endtime": 66379,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 66379,
+     "endtime": 66496,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 66496,
+     "endtime": 66563,
+     "chanum": 1,
+     "wordstring": "た"
+    }
+   ]
+  },
+  {
+   "linestring": "あなたとともに",
+   "word": [
+    {
+     "starttime": 66925,
+     "endtime": 67080,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 67080,
+     "endtime": 67614,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 67614,
+     "endtime": 67831,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 67831,
+     "endtime": 68247,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 68247,
+     "endtime": 68497,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 68497,
+     "endtime": 68681,
+     "chanum": 1,
+     "wordstring": "も"
+    },
+    {
+     "starttime": 68681,
+     "endtime": 68948,
+     "chanum": 1,
+     "wordstring": "に"
+    }
+   ]
+  },
+  {
+   "linestring": "胸に残り離れない",
+   "word": [
+    {
+     "starttime": 69715,
+     "endtime": 70003,
+     "chanum": 1,
+     "wordstring": "胸"
+    },
+    {
+     "starttime": 70003,
+     "endtime": 70265,
+     "chanum": 1,
+     "wordstring": "に"
+    },
+    {
+     "starttime": 70265,
+     "endtime": 70453,
+     "chanum": 1,
+     "wordstring": "残"
+    },
+    {
+     "starttime": 70453,
+     "endtime": 70865,
+     "chanum": 1,
+     "wordstring": "り"
+    },
+    {
+     "starttime": 70865,
+     "endtime": 71282,
+     "chanum": 1,
+     "wordstring": "離"
+    },
+    {
+     "starttime": 71282,
+     "endtime": 71816,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 71816,
+     "endtime": 72033,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 72033,
+     "endtime": 72133,
+     "chanum": 1,
+     "wordstring": "い"
+    }
+   ]
+  },
+  {
+   "linestring": "苦いレモンの匂い",
+   "word": [
+    {
+     "starttime": 72502,
+     "endtime": 72666,
+     "chanum": 1,
+     "wordstring": "苦"
+    },
+    {
+     "starttime": 72666,
+     "endtime": 72967,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 72967,
+     "endtime": 73183,
+     "chanum": 1,
+     "wordstring": "レ"
+    },
+    {
+     "starttime": 73183,
+     "endtime": 73302,
+     "chanum": 1,
+     "wordstring": "モ"
+    },
+    {
+     "starttime": 73302,
+     "endtime": 73650,
+     "chanum": 1,
+     "wordstring": "ン"
+    },
+    {
+     "starttime": 73650,
+     "endtime": 74100,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 74100,
+     "endtime": 74600,
+     "chanum": 1,
+     "wordstring": "匂"
+    },
+    {
+     "starttime": 74600,
+     "endtime": 74817,
+     "chanum": 1,
+     "wordstring": "い"
+    }
+   ]
+  },
+  {
+   "linestring": "雨が降り止むまでは帰れない",
+   "word": [
+    {
+     "starttime": 75668,
+     "endtime": 75818,
+     "chanum": 1,
+     "wordstring": "雨"
+    },
+    {
+     "starttime": 75818,
+     "endtime": 76168,
+     "chanum": 1,
+     "wordstring": "が"
+    },
+    {
+     "starttime": 76168,
+     "endtime": 76468,
+     "chanum": 1,
+     "wordstring": "降"
+    },
+    {
+     "starttime": 76468,
+     "endtime": 76918,
+     "chanum": 1,
+     "wordstring": "り"
+    },
+    {
+     "starttime": 76918,
+     "endtime": 77172,
+     "chanum": 1,
+     "wordstring": "止"
+    },
+    {
+     "starttime": 77172,
+     "endtime": 77472,
+     "chanum": 1,
+     "wordstring": "む"
+    },
+    {
+     "starttime": 77472,
+     "endtime": 77702,
+     "chanum": 1,
+     "wordstring": "ま"
+    },
+    {
+     "starttime": 77702,
+     "endtime": 78035,
+     "chanum": 1,
+     "wordstring": "で"
+    },
+    {
+     "starttime": 78035,
+     "endtime": 78569,
+     "chanum": 1,
+     "wordstring": "は"
+    },
+    {
+     "starttime": 78569,
+     "endtime": 78919,
+     "chanum": 1,
+     "wordstring": "帰"
+    },
+    {
+     "starttime": 78919,
+     "endtime": 79486,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 79486,
+     "endtime": 79737,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 79737,
+     "endtime": 79953,
+     "chanum": 1,
+     "wordstring": "い"
+    }
+   ]
+  },
+  {
+   "linestring": "今でもあなたはわたしの光",
+   "word": [
+    {
+     "starttime": 80700,
+     "endtime": 81137,
+     "chanum": 1,
+     "wordstring": "今"
+    },
+    {
+     "starttime": 81137,
+     "endtime": 81437,
+     "chanum": 1,
+     "wordstring": "で"
+    },
+    {
+     "starttime": 81437,
+     "endtime": 82037,
+     "chanum": 1,
+     "wordstring": "も"
+    },
+    {
+     "starttime": 82037,
+     "endtime": 82388,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 82388,
+     "endtime": 82671,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 82671,
+     "endtime": 82904,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 82904,
+     "endtime": 83142,
+     "chanum": 1,
+     "wordstring": "は"
+    },
+    {
+     "starttime": 83142,
+     "endtime": 83592,
+     "chanum": 1,
+     "wordstring": "わ"
+    },
+    {
+     "starttime": 83592,
+     "endtime": 83931,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 83931,
+     "endtime": 84472,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 84472,
+     "endtime": 84973,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 84973,
+     "endtime": 85139,
+     "chanum": 1,
+     "wordstring": "光"
+    }
+   ]
+  },
+  {
+   "linestring": "",
+   "word": [
+    {
+     "starttime": 85451,
+     "endtime": 85451,
+     "chanum": 0,
+     "wordstring": ""
+    }
+   ]
+  },
+  {
+   "linestring": "暗闇であなたの背をなぞった",
+   "word": [
+    {
+     "starttime": 97395,
+     "endtime": 97845,
+     "chanum": 1,
+     "wordstring": "暗"
+    },
+    {
+     "starttime": 97845,
+     "endtime": 98354,
+     "chanum": 1,
+     "wordstring": "闇"
+    },
+    {
+     "starttime": 98354,
+     "endtime": 98963,
+     "chanum": 1,
+     "wordstring": "で"
+    },
+    {
+     "starttime": 98963,
+     "endtime": 99196,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 99196,
+     "endtime": 99663,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 99663,
+     "endtime": 99863,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 99863,
+     "endtime": 100397,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 100397,
+     "endtime": 100764,
+     "chanum": 1,
+     "wordstring": "背"
+    },
+    {
+     "starttime": 100764,
+     "endtime": 101281,
+     "chanum": 1,
+     "wordstring": "を"
+    },
+    {
+     "starttime": 101281,
+     "endtime": 101597,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 101597,
+     "endtime": 101914,
+     "chanum": 1,
+     "wordstring": "ぞ"
+    },
+    {
+     "starttime": 101914,
+     "endtime": 102115,
+     "chanum": 1,
+     "wordstring": "っ"
+    },
+    {
+     "starttime": 102115,
+     "endtime": 102214,
+     "chanum": 1,
+     "wordstring": "た"
+    }
+   ]
+  },
+  {
+   "linestring": "その輪郭を鮮明に覚えている",
+   "word": [
+    {
+     "starttime": 102805,
+     "endtime": 103282,
+     "chanum": 1,
+     "wordstring": "そ"
+    },
+    {
+     "starttime": 103282,
+     "endtime": 103481,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 103481,
+     "endtime": 103648,
+     "chanum": 1,
+     "wordstring": "輪"
+    },
+    {
+     "starttime": 103648,
+     "endtime": 104359,
+     "chanum": 1,
+     "wordstring": "郭"
+    },
+    {
+     "starttime": 104359,
+     "endtime": 104849,
+     "chanum": 1,
+     "wordstring": "を"
+    },
+    {
+     "starttime": 104849,
+     "endtime": 104999,
+     "chanum": 1,
+     "wordstring": "鮮"
+    },
+    {
+     "starttime": 104999,
+     "endtime": 105252,
+     "chanum": 1,
+     "wordstring": "明"
+    },
+    {
+     "starttime": 105252,
+     "endtime": 105866,
+     "chanum": 1,
+     "wordstring": "に"
+    },
+    {
+     "starttime": 105866,
+     "endtime": 106152,
+     "chanum": 1,
+     "wordstring": "覚"
+    },
+    {
+     "starttime": 106152,
+     "endtime": 106844,
+     "chanum": 1,
+     "wordstring": "え"
+    },
+    {
+     "starttime": 106844,
+     "endtime": 107184,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 107184,
+     "endtime": 107400,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 107400,
+     "endtime": 107550,
+     "chanum": 1,
+     "wordstring": "る"
+    }
+   ]
+  },
+  {
+   "linestring": "受け止めきれないものと出会うたび",
+   "word": [
+    {
+     "starttime": 108649,
+     "endtime": 108818,
+     "chanum": 1,
+     "wordstring": "受"
+    },
+    {
+     "starttime": 108818,
+     "endtime": 108984,
+     "chanum": 1,
+     "wordstring": "け"
+    },
+    {
+     "starttime": 108984,
+     "endtime": 109118,
+     "chanum": 1,
+     "wordstring": "止"
+    },
+    {
+     "starttime": 109118,
+     "endtime": 109468,
+     "chanum": 1,
+     "wordstring": "め"
+    },
+    {
+     "starttime": 109468,
+     "endtime": 109634,
+     "chanum": 1,
+     "wordstring": "き"
+    },
+    {
+     "starttime": 109634,
+     "endtime": 109968,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 109968,
+     "endtime": 110152,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 110152,
+     "endtime": 110585,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 110585,
+     "endtime": 110886,
+     "chanum": 1,
+     "wordstring": "も"
+    },
+    {
+     "starttime": 110886,
+     "endtime": 111119,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 111119,
+     "endtime": 111769,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 111769,
+     "endtime": 111972,
+     "chanum": 1,
+     "wordstring": "出"
+    },
+    {
+     "starttime": 111972,
+     "endtime": 112252,
+     "chanum": 1,
+     "wordstring": "会"
+    },
+    {
+     "starttime": 112252,
+     "endtime": 112736,
+     "chanum": 1,
+     "wordstring": "う"
+    },
+    {
+     "starttime": 112736,
+     "endtime": 113086,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 113086,
+     "endtime": 113220,
+     "chanum": 1,
+     "wordstring": "び"
+    }
+   ]
+  },
+  {
+   "linestring": "溢れてやまないのは涙だけ",
+   "word": [
+    {
+     "starttime": 113784,
+     "endtime": 114372,
+     "chanum": 1,
+     "wordstring": "溢"
+    },
+    {
+     "starttime": 114372,
+     "endtime": 114654,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 114654,
+     "endtime": 115354,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 115354,
+     "endtime": 115671,
+     "chanum": 1,
+     "wordstring": "や"
+    },
+    {
+     "starttime": 115671,
+     "endtime": 115805,
+     "chanum": 1,
+     "wordstring": "ま"
+    },
+    {
+     "starttime": 115805,
+     "endtime": 116038,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 116038,
+     "endtime": 116371,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 116371,
+     "endtime": 116823,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 116823,
+     "endtime": 117389,
+     "chanum": 1,
+     "wordstring": "は"
+    },
+    {
+     "starttime": 117389,
+     "endtime": 118006,
+     "chanum": 1,
+     "wordstring": "涙"
+    },
+    {
+     "starttime": 118006,
+     "endtime": 118272,
+     "chanum": 1,
+     "wordstring": "だ"
+    },
+    {
+     "starttime": 118272,
+     "endtime": 118623,
+     "chanum": 1,
+     "wordstring": "け"
+    }
+   ]
+  },
+  {
+   "linestring": "何をしていたの",
+   "word": [
+    {
+     "starttime": 119792,
+     "endtime": 120425,
+     "chanum": 1,
+     "wordstring": "何"
+    },
+    {
+     "starttime": 120425,
+     "endtime": 121092,
+     "chanum": 1,
+     "wordstring": "を"
+    },
+    {
+     "starttime": 121092,
+     "endtime": 121341,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 121341,
+     "endtime": 121557,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 121557,
+     "endtime": 121824,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 121824,
+     "endtime": 121974,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 121974,
+     "endtime": 122108,
+     "chanum": 1,
+     "wordstring": "の"
+    }
+   ]
+  },
+  {
+   "linestring": "何を見ていたの",
+   "word": [
+    {
+     "starttime": 122586,
+     "endtime": 123375,
+     "chanum": 1,
+     "wordstring": "何"
+    },
+    {
+     "starttime": 123375,
+     "endtime": 123659,
+     "chanum": 1,
+     "wordstring": "を"
+    },
+    {
+     "starttime": 123659,
+     "endtime": 123858,
+     "chanum": 1,
+     "wordstring": "見"
+    },
+    {
+     "starttime": 123858,
+     "endtime": 124026,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 124026,
+     "endtime": 124213,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 124213,
+     "endtime": 124493,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 124493,
+     "endtime": 124709,
+     "chanum": 1,
+     "wordstring": "の"
+    }
+   ]
+  },
+  {
+   "linestring": "わたしの知らない横顔で",
+   "word": [
+    {
+     "starttime": 125784,
+     "endtime": 126226,
+     "chanum": 1,
+     "wordstring": "わ"
+    },
+    {
+     "starttime": 126226,
+     "endtime": 126343,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 126343,
+     "endtime": 126577,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 126577,
+     "endtime": 126793,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 126793,
+     "endtime": 126960,
+     "chanum": 1,
+     "wordstring": "知"
+    },
+    {
+     "starttime": 126960,
+     "endtime": 127144,
+     "chanum": 1,
+     "wordstring": "ら"
+    },
+    {
+     "starttime": 127144,
+     "endtime": 127411,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 127411,
+     "endtime": 127827,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 127827,
+     "endtime": 128144,
+     "chanum": 1,
+     "wordstring": "横"
+    },
+    {
+     "starttime": 128144,
+     "endtime": 129044,
+     "chanum": 1,
+     "wordstring": "顔"
+    },
+    {
+     "starttime": 129044,
+     "endtime": 129328,
+     "chanum": 1,
+     "wordstring": "で"
+    }
+   ]
+  },
+  {
+   "linestring": "どこかであなたが今",
+   "word": [
+    {
+     "starttime": 130055,
+     "endtime": 130529,
+     "chanum": 1,
+     "wordstring": "ど"
+    },
+    {
+     "starttime": 130529,
+     "endtime": 130679,
+     "chanum": 1,
+     "wordstring": "こ"
+    },
+    {
+     "starttime": 130679,
+     "endtime": 130862,
+     "chanum": 1,
+     "wordstring": "か"
+    },
+    {
+     "starttime": 130862,
+     "endtime": 131179,
+     "chanum": 1,
+     "wordstring": "で"
+    },
+    {
+     "starttime": 131179,
+     "endtime": 131329,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 131329,
+     "endtime": 131812,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 131812,
+     "endtime": 132046,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 132046,
+     "endtime": 132330,
+     "chanum": 1,
+     "wordstring": "が"
+    },
+    {
+     "starttime": 132330,
+     "endtime": 132547,
+     "chanum": 1,
+     "wordstring": "今"
+    }
+   ]
+  },
+  {
+   "linestring": "わたしと同じ様な",
+   "word": [
+    {
+     "starttime": 132927,
+     "endtime": 133396,
+     "chanum": 1,
+     "wordstring": "わ"
+    },
+    {
+     "starttime": 133396,
+     "endtime": 133564,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 133564,
+     "endtime": 133880,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 133880,
+     "endtime": 134131,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 134131,
+     "endtime": 134631,
+     "chanum": 1,
+     "wordstring": "同"
+    },
+    {
+     "starttime": 134631,
+     "endtime": 134848,
+     "chanum": 1,
+     "wordstring": "じ"
+    },
+    {
+     "starttime": 134848,
+     "endtime": 135214,
+     "chanum": 1,
+     "wordstring": "様"
+    },
+    {
+     "starttime": 135214,
+     "endtime": 135314,
+     "chanum": 1,
+     "wordstring": "な"
+    }
+   ]
+  },
+  {
+   "linestring": "涙にくれ　淋しさの中にいるなら",
+   "word": [
+    {
+     "starttime": 136019,
+     "endtime": 136131,
+     "chanum": 1,
+     "wordstring": "涙"
+    },
+    {
+     "starttime": 136131,
+     "endtime": 136515,
+     "chanum": 1,
+     "wordstring": "に"
+    },
+    {
+     "starttime": 136515,
+     "endtime": 136765,
+     "chanum": 1,
+     "wordstring": "く"
+    },
+    {
+     "starttime": 136765,
+     "endtime": 137282,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 137282,
+     "endtime": 137415,
+     "chanum": 1,
+     "wordstring": "　"
+    },
+    {
+     "starttime": 137415,
+     "endtime": 137616,
+     "chanum": 1,
+     "wordstring": "淋"
+    },
+    {
+     "starttime": 137616,
+     "endtime": 138016,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 138016,
+     "endtime": 138232,
+     "chanum": 1,
+     "wordstring": "さ"
+    },
+    {
+     "starttime": 138232,
+     "endtime": 138682,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 138682,
+     "endtime": 138799,
+     "chanum": 1,
+     "wordstring": "中"
+    },
+    {
+     "starttime": 138799,
+     "endtime": 139301,
+     "chanum": 1,
+     "wordstring": "に"
+    },
+    {
+     "starttime": 139301,
+     "endtime": 139733,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 139733,
+     "endtime": 140067,
+     "chanum": 1,
+     "wordstring": "る"
+    },
+    {
+     "starttime": 140067,
+     "endtime": 140383,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 140383,
+     "endtime": 140634,
+     "chanum": 1,
+     "wordstring": "ら"
+    }
+   ]
+  },
+  {
+   "linestring": "わたしのことなどどうか",
+   "word": [
+    {
+     "starttime": 141263,
+     "endtime": 141684,
+     "chanum": 1,
+     "wordstring": "わ"
+    },
+    {
+     "starttime": 141684,
+     "endtime": 141834,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 141834,
+     "endtime": 142018,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 142018,
+     "endtime": 142368,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 142368,
+     "endtime": 142585,
+     "chanum": 1,
+     "wordstring": "こ"
+    },
+    {
+     "starttime": 142585,
+     "endtime": 142902,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 142902,
+     "endtime": 143102,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 143102,
+     "endtime": 143472,
+     "chanum": 1,
+     "wordstring": "ど"
+    },
+    {
+     "starttime": 143472,
+     "endtime": 143702,
+     "chanum": 1,
+     "wordstring": "ど"
+    },
+    {
+     "starttime": 143702,
+     "endtime": 143868,
+     "chanum": 1,
+     "wordstring": "う"
+    },
+    {
+     "starttime": 143868,
+     "endtime": 143936,
+     "chanum": 1,
+     "wordstring": "か"
+    }
+   ]
+  },
+  {
+   "linestring": "忘れてください",
+   "word": [
+    {
+     "starttime": 144538,
+     "endtime": 144736,
+     "chanum": 1,
+     "wordstring": "忘"
+    },
+    {
+     "starttime": 144736,
+     "endtime": 145036,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 145036,
+     "endtime": 145436,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 145436,
+     "endtime": 145572,
+     "chanum": 1,
+     "wordstring": "く"
+    },
+    {
+     "starttime": 145572,
+     "endtime": 145820,
+     "chanum": 1,
+     "wordstring": "だ"
+    },
+    {
+     "starttime": 145820,
+     "endtime": 146037,
+     "chanum": 1,
+     "wordstring": "さ"
+    },
+    {
+     "starttime": 146037,
+     "endtime": 146287,
+     "chanum": 1,
+     "wordstring": "い"
+    }
+   ]
+  },
+  {
+   "linestring": "そんなことを心から願うほどに",
+   "word": [
+    {
+     "starttime": 147372,
+     "endtime": 147554,
+     "chanum": 1,
+     "wordstring": "そ"
+    },
+    {
+     "starttime": 147554,
+     "endtime": 147704,
+     "chanum": 1,
+     "wordstring": "ん"
+    },
+    {
+     "starttime": 147704,
+     "endtime": 147971,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 147971,
+     "endtime": 148204,
+     "chanum": 1,
+     "wordstring": "こ"
+    },
+    {
+     "starttime": 148204,
+     "endtime": 148488,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 148488,
+     "endtime": 148955,
+     "chanum": 1,
+     "wordstring": "を"
+    },
+    {
+     "starttime": 148955,
+     "endtime": 149255,
+     "chanum": 1,
+     "wordstring": "心"
+    },
+    {
+     "starttime": 149255,
+     "endtime": 149471,
+     "chanum": 1,
+     "wordstring": "か"
+    },
+    {
+     "starttime": 149471,
+     "endtime": 149805,
+     "chanum": 1,
+     "wordstring": "ら"
+    },
+    {
+     "starttime": 149805,
+     "endtime": 150372,
+     "chanum": 1,
+     "wordstring": "願"
+    },
+    {
+     "starttime": 150372,
+     "endtime": 151022,
+     "chanum": 1,
+     "wordstring": "う"
+    },
+    {
+     "starttime": 151022,
+     "endtime": 151241,
+     "chanum": 1,
+     "wordstring": "ほ"
+    },
+    {
+     "starttime": 151241,
+     "endtime": 151392,
+     "chanum": 1,
+     "wordstring": "ど"
+    },
+    {
+     "starttime": 151392,
+     "endtime": 151541,
+     "chanum": 1,
+     "wordstring": "に"
+    }
+   ]
+  },
+  {
+   "linestring": "今でもあなたはわたしの光",
+   "word": [
+    {
+     "starttime": 152690,
+     "endtime": 152907,
+     "chanum": 1,
+     "wordstring": "今"
+    },
+    {
+     "starttime": 152907,
+     "endtime": 153123,
+     "chanum": 1,
+     "wordstring": "で"
+    },
+    {
+     "starttime": 153123,
+     "endtime": 153724,
+     "chanum": 1,
+     "wordstring": "も"
+    },
+    {
+     "starttime": 153724,
+     "endtime": 154124,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 154124,
+     "endtime": 154274,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 154274,
+     "endtime": 154490,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 154490,
+     "endtime": 154724,
+     "chanum": 1,
+     "wordstring": "は"
+    },
+    {
+     "starttime": 154724,
+     "endtime": 155241,
+     "chanum": 1,
+     "wordstring": "わ"
+    },
+    {
+     "starttime": 155241,
+     "endtime": 155541,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 155541,
+     "endtime": 156092,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 156092,
+     "endtime": 156692,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 156692,
+     "endtime": 157142,
+     "chanum": 1,
+     "wordstring": "光"
+    }
+   ]
+  },
+  {
+   "linestring": "",
+   "word": [
+    {
+     "starttime": 157340,
+     "endtime": 157340,
+     "chanum": 0,
+     "wordstring": ""
+    }
+   ]
+  },
+  {
+   "linestring": "自分が思うより",
+   "word": [
+    {
+     "starttime": 161311,
+     "endtime": 162228,
+     "chanum": 1,
+     "wordstring": "自"
+    },
+    {
+     "starttime": 162228,
+     "endtime": 162829,
+     "chanum": 1,
+     "wordstring": "分"
+    },
+    {
+     "starttime": 162829,
+     "endtime": 163803,
+     "chanum": 1,
+     "wordstring": "が"
+    },
+    {
+     "starttime": 163803,
+     "endtime": 164346,
+     "chanum": 1,
+     "wordstring": "思"
+    },
+    {
+     "starttime": 164346,
+     "endtime": 165313,
+     "chanum": 1,
+     "wordstring": "う"
+    },
+    {
+     "starttime": 165313,
+     "endtime": 165513,
+     "chanum": 1,
+     "wordstring": "よ"
+    },
+    {
+     "starttime": 165513,
+     "endtime": 165713,
+     "chanum": 1,
+     "wordstring": "り"
+    }
+   ]
+  },
+  {
+   "linestring": "恋をしていたあなたに",
+   "word": [
+    {
+     "starttime": 166439,
+     "endtime": 167364,
+     "chanum": 1,
+     "wordstring": "恋"
+    },
+    {
+     "starttime": 167364,
+     "endtime": 168114,
+     "chanum": 1,
+     "wordstring": "を"
+    },
+    {
+     "starttime": 168114,
+     "endtime": 168464,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 168464,
+     "endtime": 168831,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 168831,
+     "endtime": 169065,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 169065,
+     "endtime": 169603,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 169603,
+     "endtime": 169933,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 169933,
+     "endtime": 170415,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 170415,
+     "endtime": 170801,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 170801,
+     "endtime": 171016,
+     "chanum": 1,
+     "wordstring": "に"
+    }
+   ]
+  },
+  {
+   "linestring": "あれから思うように",
+   "word": [
+    {
+     "starttime": 171420,
+     "endtime": 173289,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 173289,
+     "endtime": 173857,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 173857,
+     "endtime": 174473,
+     "chanum": 1,
+     "wordstring": "か"
+    },
+    {
+     "starttime": 174473,
+     "endtime": 174990,
+     "chanum": 1,
+     "wordstring": "ら"
+    },
+    {
+     "starttime": 174990,
+     "endtime": 175323,
+     "chanum": 1,
+     "wordstring": "思"
+    },
+    {
+     "starttime": 175323,
+     "endtime": 175957,
+     "chanum": 1,
+     "wordstring": "う"
+    },
+    {
+     "starttime": 175957,
+     "endtime": 176190,
+     "chanum": 1,
+     "wordstring": "よ"
+    },
+    {
+     "starttime": 176190,
+     "endtime": 176457,
+     "chanum": 1,
+     "wordstring": "う"
+    },
+    {
+     "starttime": 176457,
+     "endtime": 176708,
+     "chanum": 1,
+     "wordstring": "に"
+    }
+   ]
+  },
+  {
+   "linestring": "息ができない",
+   "word": [
+    {
+     "starttime": 177543,
+     "endtime": 178764,
+     "chanum": 1,
+     "wordstring": "息"
+    },
+    {
+     "starttime": 178764,
+     "endtime": 179865,
+     "chanum": 1,
+     "wordstring": "が"
+    },
+    {
+     "starttime": 179865,
+     "endtime": 180515,
+     "chanum": 1,
+     "wordstring": "で"
+    },
+    {
+     "starttime": 180515,
+     "endtime": 181334,
+     "chanum": 1,
+     "wordstring": "き"
+    },
+    {
+     "starttime": 181334,
+     "endtime": 181850,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 181850,
+     "endtime": 182200,
+     "chanum": 1,
+     "wordstring": "い"
+    }
+   ]
+  },
+  {
+   "linestring": "あんなに側にいたのに",
+   "word": [
+    {
+     "starttime": 182897,
+     "endtime": 183284,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 183284,
+     "endtime": 183400,
+     "chanum": 1,
+     "wordstring": "ん"
+    },
+    {
+     "starttime": 183400,
+     "endtime": 183784,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 183784,
+     "endtime": 184401,
+     "chanum": 1,
+     "wordstring": "に"
+    },
+    {
+     "starttime": 184401,
+     "endtime": 185351,
+     "chanum": 1,
+     "wordstring": "側"
+    },
+    {
+     "starttime": 185351,
+     "endtime": 186102,
+     "chanum": 1,
+     "wordstring": "に"
+    },
+    {
+     "starttime": 186102,
+     "endtime": 186502,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 186502,
+     "endtime": 187102,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 187102,
+     "endtime": 187520,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 187520,
+     "endtime": 187802,
+     "chanum": 1,
+     "wordstring": "に"
+    }
+   ]
+  },
+  {
+   "linestring": "まるで嘘みたい",
+   "word": [
+    {
+     "starttime": 188637,
+     "endtime": 189520,
+     "chanum": 1,
+     "wordstring": "ま"
+    },
+    {
+     "starttime": 189520,
+     "endtime": 190170,
+     "chanum": 1,
+     "wordstring": "る"
+    },
+    {
+     "starttime": 190170,
+     "endtime": 190871,
+     "chanum": 1,
+     "wordstring": "で"
+    },
+    {
+     "starttime": 190871,
+     "endtime": 191855,
+     "chanum": 1,
+     "wordstring": "嘘"
+    },
+    {
+     "starttime": 191855,
+     "endtime": 192788,
+     "chanum": 1,
+     "wordstring": "み"
+    },
+    {
+     "starttime": 192788,
+     "endtime": 193340,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 193340,
+     "endtime": 193639,
+     "chanum": 1,
+     "wordstring": "い"
+    }
+   ]
+  },
+  {
+   "linestring": "とても忘れられない",
+   "word": [
+    {
+     "starttime": 194135,
+     "endtime": 194523,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 194523,
+     "endtime": 194639,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 194639,
+     "endtime": 194923,
+     "chanum": 1,
+     "wordstring": "も"
+    },
+    {
+     "starttime": 194923,
+     "endtime": 195691,
+     "chanum": 1,
+     "wordstring": "忘"
+    },
+    {
+     "starttime": 195691,
+     "endtime": 196573,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 196573,
+     "endtime": 197257,
+     "chanum": 1,
+     "wordstring": "ら"
+    },
+    {
+     "starttime": 197257,
+     "endtime": 197591,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 197591,
+     "endtime": 198304,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 198304,
+     "endtime": 198758,
+     "chanum": 1,
+     "wordstring": "い"
+    }
+   ]
+  },
+  {
+   "linestring": "それだけが確か",
+   "word": [
+    {
+     "starttime": 200237,
+     "endtime": 200868,
+     "chanum": 1,
+     "wordstring": "そ"
+    },
+    {
+     "starttime": 200868,
+     "endtime": 201419,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 201419,
+     "endtime": 201936,
+     "chanum": 1,
+     "wordstring": "だ"
+    },
+    {
+     "starttime": 201936,
+     "endtime": 202770,
+     "chanum": 1,
+     "wordstring": "け"
+    },
+    {
+     "starttime": 202770,
+     "endtime": 203497,
+     "chanum": 1,
+     "wordstring": "が"
+    },
+    {
+     "starttime": 203497,
+     "endtime": 204670,
+     "chanum": 1,
+     "wordstring": "確"
+    },
+    {
+     "starttime": 204670,
+     "endtime": 204987,
+     "chanum": 1,
+     "wordstring": "か"
+    }
+   ]
+  },
+  {
+   "linestring": "",
+   "word": [
+    {
+     "starttime": 205172,
+     "endtime": 205172,
+     "chanum": 0,
+     "wordstring": ""
+    }
+   ]
+  },
+  {
+   "linestring": "",
+   "word": [
+    {
+     "starttime": 206463,
+     "endtime": 206463,
+     "chanum": 0,
+     "wordstring": ""
+    }
+   ]
+  },
+  {
+   "linestring": "あの日の悲しみさえ",
+   "word": [
+    {
+     "starttime": 210657,
+     "endtime": 210795,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 210795,
+     "endtime": 210864,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 210864,
+     "endtime": 210961,
+     "chanum": 1,
+     "wordstring": "日"
+    },
+    {
+     "starttime": 210961,
+     "endtime": 211279,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 211279,
+     "endtime": 211495,
+     "chanum": 1,
+     "wordstring": "悲"
+    },
+    {
+     "starttime": 211495,
+     "endtime": 211879,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 211879,
+     "endtime": 212129,
+     "chanum": 1,
+     "wordstring": "み"
+    },
+    {
+     "starttime": 212129,
+     "endtime": 212413,
+     "chanum": 1,
+     "wordstring": "さ"
+    },
+    {
+     "starttime": 212413,
+     "endtime": 212479,
+     "chanum": 1,
+     "wordstring": "え"
+    }
+   ]
+  },
+  {
+   "linestring": "あの日の苦しみさえ",
+   "word": [
+    {
+     "starttime": 213079,
+     "endtime": 213246,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 213246,
+     "endtime": 213430,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 213430,
+     "endtime": 213580,
+     "chanum": 1,
+     "wordstring": "日"
+    },
+    {
+     "starttime": 213580,
+     "endtime": 213830,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 213830,
+     "endtime": 214046,
+     "chanum": 1,
+     "wordstring": "苦"
+    },
+    {
+     "starttime": 214046,
+     "endtime": 214496,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 214496,
+     "endtime": 214880,
+     "chanum": 1,
+     "wordstring": "み"
+    },
+    {
+     "starttime": 214880,
+     "endtime": 215147,
+     "chanum": 1,
+     "wordstring": "さ"
+    },
+    {
+     "starttime": 215147,
+     "endtime": 215231,
+     "chanum": 1,
+     "wordstring": "え"
+    }
+   ]
+  },
+  {
+   "linestring": "そのすべてを愛してた",
+   "word": [
+    {
+     "starttime": 215740,
+     "endtime": 216048,
+     "chanum": 1,
+     "wordstring": "そ"
+    },
+    {
+     "starttime": 216048,
+     "endtime": 216248,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 216248,
+     "endtime": 216398,
+     "chanum": 1,
+     "wordstring": "す"
+    },
+    {
+     "starttime": 216398,
+     "endtime": 216614,
+     "chanum": 1,
+     "wordstring": "べ"
+    },
+    {
+     "starttime": 216614,
+     "endtime": 216834,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 216834,
+     "endtime": 217248,
+     "chanum": 1,
+     "wordstring": "を"
+    },
+    {
+     "starttime": 217248,
+     "endtime": 217365,
+     "chanum": 1,
+     "wordstring": "愛"
+    },
+    {
+     "starttime": 217365,
+     "endtime": 217765,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 217765,
+     "endtime": 218065,
+     "chanum": 1,
+     "wordstring": "て"
+    },
+    {
+     "starttime": 218065,
+     "endtime": 218185,
+     "chanum": 1,
+     "wordstring": "た"
+    }
+   ]
+  },
+  {
+   "linestring": "あなたとともに",
+   "word": [
+    {
+     "starttime": 218592,
+     "endtime": 218982,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 218982,
+     "endtime": 219116,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 219116,
+     "endtime": 219316,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 219316,
+     "endtime": 219534,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 219534,
+     "endtime": 220049,
+     "chanum": 1,
+     "wordstring": "と"
+    },
+    {
+     "starttime": 220049,
+     "endtime": 220233,
+     "chanum": 1,
+     "wordstring": "も"
+    },
+    {
+     "starttime": 220233,
+     "endtime": 220434,
+     "chanum": 1,
+     "wordstring": "に"
+    }
+   ]
+  },
+  {
+   "linestring": "胸に残り離れない",
+   "word": [
+    {
+     "starttime": 221350,
+     "endtime": 221600,
+     "chanum": 1,
+     "wordstring": "胸"
+    },
+    {
+     "starttime": 221600,
+     "endtime": 221950,
+     "chanum": 1,
+     "wordstring": "に"
+    },
+    {
+     "starttime": 221950,
+     "endtime": 222084,
+     "chanum": 1,
+     "wordstring": "残"
+    },
+    {
+     "starttime": 222084,
+     "endtime": 222503,
+     "chanum": 1,
+     "wordstring": "り"
+    },
+    {
+     "starttime": 222503,
+     "endtime": 222901,
+     "chanum": 1,
+     "wordstring": "離"
+    },
+    {
+     "starttime": 222901,
+     "endtime": 223451,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 223451,
+     "endtime": 223618,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 223618,
+     "endtime": 223735,
+     "chanum": 1,
+     "wordstring": "い"
+    }
+   ]
+  },
+  {
+   "linestring": "苦いレモンの匂い",
+   "word": [
+    {
+     "starttime": 224218,
+     "endtime": 224318,
+     "chanum": 1,
+     "wordstring": "苦"
+    },
+    {
+     "starttime": 224318,
+     "endtime": 224569,
+     "chanum": 1,
+     "wordstring": "い"
+    },
+    {
+     "starttime": 224569,
+     "endtime": 224769,
+     "chanum": 1,
+     "wordstring": "レ"
+    },
+    {
+     "starttime": 224769,
+     "endtime": 224919,
+     "chanum": 1,
+     "wordstring": "モ"
+    },
+    {
+     "starttime": 224919,
+     "endtime": 225219,
+     "chanum": 1,
+     "wordstring": "ン"
+    },
+    {
+     "starttime": 225219,
+     "endtime": 225736,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 225736,
+     "endtime": 225886,
+     "chanum": 1,
+     "wordstring": "匂"
+    },
+    {
+     "starttime": 225886,
+     "endtime": 226153,
+     "chanum": 1,
+     "wordstring": "い"
+    }
+   ]
+  },
+  {
+   "linestring": "雨が降り止むまでは帰れない",
+   "word": [
+    {
+     "starttime": 227281,
+     "endtime": 227537,
+     "chanum": 1,
+     "wordstring": "雨"
+    },
+    {
+     "starttime": 227537,
+     "endtime": 228053,
+     "chanum": 1,
+     "wordstring": "が"
+    },
+    {
+     "starttime": 228053,
+     "endtime": 228354,
+     "chanum": 1,
+     "wordstring": "降"
+    },
+    {
+     "starttime": 228354,
+     "endtime": 228687,
+     "chanum": 1,
+     "wordstring": "り"
+    },
+    {
+     "starttime": 228687,
+     "endtime": 228821,
+     "chanum": 1,
+     "wordstring": "止"
+    },
+    {
+     "starttime": 228821,
+     "endtime": 229154,
+     "chanum": 1,
+     "wordstring": "む"
+    },
+    {
+     "starttime": 229154,
+     "endtime": 229421,
+     "chanum": 1,
+     "wordstring": "ま"
+    },
+    {
+     "starttime": 229421,
+     "endtime": 229721,
+     "chanum": 1,
+     "wordstring": "で"
+    },
+    {
+     "starttime": 229721,
+     "endtime": 230207,
+     "chanum": 1,
+     "wordstring": "は"
+    },
+    {
+     "starttime": 230207,
+     "endtime": 230538,
+     "chanum": 1,
+     "wordstring": "帰"
+    },
+    {
+     "starttime": 230538,
+     "endtime": 231122,
+     "chanum": 1,
+     "wordstring": "れ"
+    },
+    {
+     "starttime": 231122,
+     "endtime": 231339,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 231339,
+     "endtime": 231455,
+     "chanum": 1,
+     "wordstring": "い"
+    }
+   ]
+  },
+  {
+   "linestring": "切り分けた果実の片方の様に",
+   "word": [
+    {
+     "starttime": 232234,
+     "endtime": 232873,
+     "chanum": 1,
+     "wordstring": "切"
+    },
+    {
+     "starttime": 232873,
+     "endtime": 233323,
+     "chanum": 1,
+     "wordstring": "り"
+    },
+    {
+     "starttime": 233323,
+     "endtime": 233440,
+     "chanum": 1,
+     "wordstring": "分"
+    },
+    {
+     "starttime": 233440,
+     "endtime": 233856,
+     "chanum": 1,
+     "wordstring": "け"
+    },
+    {
+     "starttime": 233856,
+     "endtime": 234157,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 234157,
+     "endtime": 234573,
+     "chanum": 1,
+     "wordstring": "果"
+    },
+    {
+     "starttime": 234573,
+     "endtime": 234990,
+     "chanum": 1,
+     "wordstring": "実"
+    },
+    {
+     "starttime": 234990,
+     "endtime": 235324,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 235324,
+     "endtime": 235741,
+     "chanum": 1,
+     "wordstring": "片"
+    },
+    {
+     "starttime": 235741,
+     "endtime": 236441,
+     "chanum": 1,
+     "wordstring": "方"
+    },
+    {
+     "starttime": 236441,
+     "endtime": 236875,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 236875,
+     "endtime": 237275,
+     "chanum": 1,
+     "wordstring": "様"
+    },
+    {
+     "starttime": 237275,
+     "endtime": 237342,
+     "chanum": 1,
+     "wordstring": "に"
+    }
+   ]
+  },
+  {
+   "linestring": "今でもあなたはわたしの光",
+   "word": [
+    {
+     "starttime": 238410,
+     "endtime": 238742,
+     "chanum": 1,
+     "wordstring": "今"
+    },
+    {
+     "starttime": 238742,
+     "endtime": 239059,
+     "chanum": 1,
+     "wordstring": "で"
+    },
+    {
+     "starttime": 239059,
+     "endtime": 239443,
+     "chanum": 1,
+     "wordstring": "も"
+    },
+    {
+     "starttime": 239443,
+     "endtime": 239726,
+     "chanum": 1,
+     "wordstring": "あ"
+    },
+    {
+     "starttime": 239726,
+     "endtime": 239943,
+     "chanum": 1,
+     "wordstring": "な"
+    },
+    {
+     "starttime": 239943,
+     "endtime": 240393,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 240393,
+     "endtime": 240744,
+     "chanum": 1,
+     "wordstring": "は"
+    },
+    {
+     "starttime": 240744,
+     "endtime": 240944,
+     "chanum": 1,
+     "wordstring": "わ"
+    },
+    {
+     "starttime": 240944,
+     "endtime": 241228,
+     "chanum": 1,
+     "wordstring": "た"
+    },
+    {
+     "starttime": 241228,
+     "endtime": 241827,
+     "chanum": 1,
+     "wordstring": "し"
+    },
+    {
+     "starttime": 241827,
+     "endtime": 242394,
+     "chanum": 1,
+     "wordstring": "の"
+    },
+    {
+     "starttime": 242394,
+     "endtime": 242862,
+     "chanum": 1,
+     "wordstring": "光"
+    }
+   ]
+  },
+  {
+   "linestring": "",
+   "word": [
+    {
+     "starttime": 243597,
+     "endtime": 243597,
+     "chanum": 0,
+     "wordstring": " "
+    }
+   ]
+  }
+ ]
+}

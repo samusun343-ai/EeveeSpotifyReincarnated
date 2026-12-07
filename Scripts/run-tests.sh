@@ -143,6 +143,16 @@ for main_swift in Tests/*/main.swift; do
                 "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsOptions.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/LyricsSearchQuery.swift")
             ;;
+        PetitKaraoke)
+            # PetitLyrics as a word-sync donor (overnight analysis B):
+            # the pure karaoke builder over the Petit models, verified
+            # against B's real wordsSynced response (PetitFixtures.json).
+            extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/Petit/PetitLyricsData.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Petit/PetitLyricsData+Karaoke.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Petit/PetitLyricsLine.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Petit/PetitLyricsWord.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto.swift")
+            ;;
         CascadeMerge)
             # The F2 component model + merge engine. LyricsDto and the
             # protobuf message types are host substitutes defined in
