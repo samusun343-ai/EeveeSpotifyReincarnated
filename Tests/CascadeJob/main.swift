@@ -386,6 +386,88 @@ do {
           "other sources are unaffected by one source's cooldown")
 }
 
+// MARK: - Word-sync re-harvest on promotion (audit B-1)
+
+/// A fetcher whose per-source result can change between calls — the
+/// shallow prefetch returns no karaoke, the re-harvest returns it.
+final class ScriptedFetcher {
+    var scripts: [LyricsSource: [Result<CascadeCandidate, Error>]] = [:]
+    private let lock = NSLock()
+    private(set) var calls: [LyricsSource] = []
+
+    func fetch(source: LyricsSource, query: LyricsSearchQuery) throws -> CascadeCandidate {
+        lock.lock()
+        calls.append(source)
+        let index = calls.filter { $0 == source }.count - 1
+        let script = scripts[source] ?? []
+        lock.unlock()
+        guard index < script.count else { throw TestError.failed }
+        return try script[index].get()
+    }
+
+    func callCount(_ source: LyricsSource) -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return calls.filter { $0 == source }.count
+    }
+}
+
+func waitSettled(_ core: CascadeJobCore, _ trackId: String, timeout: TimeInterval = 3) {
+    let deadline = Date().addingTimeInterval(timeout)
+    while !core.isSettled(trackId: trackId) && Date() < deadline {
+        Thread.sleep(forTimeInterval: 0.01)
+    }
+}
+
+section("re-harvest on promotion (B-1)")
+do {
+    let fetcher = ScriptedFetcher()
+    // lrcRed was harvested shallow (no karaoke); the re-harvest at
+    // promotion brings its word sync. LRCLIB carried karaoke from
+    // the start and must not be refetched.
+    fetcher.scripts[.lrcRed] = [
+        .success(candidate(source: .lrcRed, dto: syncedDto(source: .lrcRed), karaoke: nil)),
+        .success(candidate(source: .lrcRed, dto: syncedDto(source: .lrcRed), karaoke: alignedKaraoke()))
+    ]
+    fetcher.scripts[.lrclib] = [
+        .success(candidate(source: .lrclib, dto: syncedDto(source: .lrclib), karaoke: alignedKaraoke()))
+    ]
+    let core = CascadeJobCore(configuration: testConfig(), fetch: fetcher.fetch)
+    core.startJob(trackId: "h1", query: query, sources: [.lrcRed, .lrclib], fingerprint: "h", kind: .prefetch)
+    waitSettled(core, "h1")
+    check(core.isSettled(trackId: "h1"), "B-1: shallow job settled")
+    check(core.refetchMissingKaraoke(trackId: "h1", query: query, fingerprint: "h"),
+          "B-1: promotion restarts the karaoke-less source")
+    waitSettled(core, "h1")
+    check(fetcher.callCount(.lrcRed) == 2, "B-1: only the karaoke-less source was refetched")
+    check(fetcher.callCount(.lrclib) == 1, "B-1: a source already holding karaoke is not refetched")
+    let lrcRed = core.candidates(trackId: "h1", timelyOnly: false).first { $0.source == .lrcRed }
+    check(lrcRed?.karaoke != nil, "B-1: the re-harvested candidate now carries word sync")
+    check(!core.refetchMissingKaraoke(trackId: "h1", query: query, fingerprint: "h"),
+          "B-1: nothing missing — a second re-harvest starts nothing")
+    check(fetcher.callCount(.lrcRed) == 2, "B-1: no extra fetch once karaoke is in")
+}
+
+section("re-harvest failure keeps the earlier result (B-1)")
+do {
+    let fetcher = ScriptedFetcher()
+    fetcher.scripts[.lrcRed] = [
+        .success(candidate(source: .lrcRed, dto: syncedDto(source: .lrcRed), karaoke: nil)),
+        .failure(TestError.failed)
+    ]
+    let core = CascadeJobCore(configuration: testConfig(), fetch: fetcher.fetch)
+    core.startJob(trackId: "h2", query: query, sources: [.lrcRed], fingerprint: "h", kind: .prefetch)
+    waitSettled(core, "h2")
+    check(core.refetchMissingKaraoke(trackId: "h2", query: query, fingerprint: "h"),
+          "B-1: re-harvest starts for the karaoke-less source")
+    waitSettled(core, "h2")
+    let kept = core.candidates(trackId: "h2", timelyOnly: false)
+    check(kept.count == 1 && kept.first?.dto != nil,
+          "B-1: a failed re-harvest keeps the source's earlier result")
+    check(core.failures(trackId: "h2").isEmpty,
+          "B-1: a failed re-harvest is not recorded as a fetch failure")
+}
+
 if failures > 0 {
     FileHandle.standardError.write(Data("\(failures) CascadeJob check(s) failed\n".utf8))
     exit(1)
