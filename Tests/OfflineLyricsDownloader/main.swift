@@ -26,11 +26,21 @@ enum LyricsSource: Int {
     var isReplacingLyrics: Bool { true }
     var description: String { "test" }
 }
+/// The cascade stays off in this suite: the downloader only reads
+/// `enabled` (F4's gates) and resolves saved cascade entries through
+/// CascadeOffline, which finds none here.
+struct CascadeOptionsFixture { var enabled = false }
 extension UserDefaults {
     static let container = UserDefaults(suiteName: "OfflineLyricsDownloaderTests-\(UUID())")!
     static var lyricsSource = LyricsSource.spicy
     static var lyricsOptions = LyricsOptions()
     static var offlineLyricsEnabled = true
+    static var lyricsCascade = CascadeOptionsFixture()
+    static var lyricsModeFingerprint: String { "single/test" }
+}
+enum CascadeOffline {
+    static func savedEntry(store: OfflineLyricsStore, trackId: String,
+                           options: LyricsOptions, fingerprint: String) -> OfflineLyricsStore.Entry? { nil }
 }
 extension Notification.Name {
     static let eeveeOfflineLyricsFilesChanged = Notification.Name("EeveeOfflineLyricsFilesChanged")
@@ -172,7 +182,7 @@ var rechecked = Set<String>()
 func downloadProviderLyrics(trackId id: String,
     metadata: (title: String, artist: String)?, metadataTimeout: TimeInterval,
     expectedRevision: OfflineLyricsStore.Revision, foreground: LyricsForegroundExecution,
-    recheck: Bool = false, isCancelled: @escaping () -> Bool) throws -> Lyrics {
+    recheck: Bool = false, officialLyrics: Lyrics? = nil, isCancelled: @escaping () -> Bool) throws -> Lyrics {
     check(metadataTimeout == 10 || metadataTimeout == 3, "Unexpected metadata deadline")
     if id == "0000000000000000000099" {
         check(metadata == nil && metadataTimeout == 10, "The bulk fetch changed metadata behavior")
