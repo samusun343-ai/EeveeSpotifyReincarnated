@@ -98,6 +98,28 @@ for main_swift in Tests/*/main.swift; do
                 "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsOptions.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/LyricsSearchQuery.swift")
             ;;
+        CascadePrefetch)
+            # The F3.5 stage-A prefetch planner + the job core's
+            # prefetch extensions. Same host substitutes as CascadeJob
+            # (in the suite's main.swift).
+            extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/CascadeLyrics.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/CascadeLyrics+Adapters.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/CascadeMerger.swift"
+                "Sources/EeveeSpotify/Lyrics/CascadeLyrics+OfficialAdapter.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/CascadeJobCore.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/CascadePrefetchPlanner.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsCascadeOptions.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsCascadeOptions+UserDefaults.swift"
+                "Sources/EeveeSpotify/Shared/Models/UserDefaultPropertyWrapper.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsLineDto.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsRomanizationStatus.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsTranslationDto.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto+LineSynced.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsSource.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsOptions.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsSearchQuery.swift")
+            ;;
         CascadeMerge)
             # The F2 component model + merge engine. LyricsDto and the
             # protobuf message types are host substitutes defined in
