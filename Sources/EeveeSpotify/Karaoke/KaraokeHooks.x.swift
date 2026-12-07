@@ -5,6 +5,48 @@ import ObjectiveC.runtime
 
 private var karaokeObserverRegistered = false
 private let karaokeObserver = EeveeKaraokeObserver()
+private var queueProbeRegistered = false
+private let queueProbeObserver = EeveeQueueProbeObserver()
+
+/// Queue probe (overnight analysis C §2-4; checklist G-1'): a
+/// log-only `SPTPlayerQueueObserver` that records what
+/// `player:queueDidChange:` actually delivers on this build —
+/// whether registration alone fires it, the queue's shape
+/// (revision, prev/next counts, the first elements' classes and
+/// URIs), and the delivery thread — so the prefetch stage-B design
+/// (U10, not yet adopted) can be decided from evidence. It changes
+/// no behaviour: registration is guarded by responds(to:), the
+/// callback only reads through guarded performs and logs, and any
+/// failure leaves playback and the cascade exactly as they were.
+/// Note EeveeKaraokeObserver's empty `player(_:queueDidChange:)`
+/// stub is a different protocol's shape and never fires (the
+/// karaoke observer is registered as a STATE observer only); this
+/// probe is registered as a QUEUE observer, which is the
+/// registration C showed the stub was missing.
+@objc final class EeveeQueueProbeObserver: NSObject {
+    @objc func player(_ player: AnyObject, queueDidChange queue: AnyObject) {
+        let onMain = Thread.isMainThread
+        let revision = (queue.perform(Selector(("revision")))?.takeUnretainedValue() as? String) ?? "<none>"
+        let next = (queue.perform(Selector(("nextTracks")))?.takeUnretainedValue() as? [AnyObject]) ?? []
+        let prev = (queue.perform(Selector(("prevTracks")))?.takeUnretainedValue() as? [AnyObject]) ?? []
+        func describe(_ items: [AnyObject]) -> String {
+            items.prefix(3).map { item in
+                let className = NSStringFromClass(type(of: item))
+                var uri = "<no uri>"
+                for selectorName in ["URI", "uri"] {
+                    let selector = Selector((selectorName))
+                    if item.responds(to: selector),
+                       let value = item.perform(selector)?.takeUnretainedValue() {
+                        uri = String(describing: value)
+                        break
+                    }
+                }
+                return "\(className) \(uri)"
+            }.joined(separator: " | ")
+        }
+        writeDebugLog("[QueueProbe] queueDidChange mainThread=\(onMain) revision=\(revision) next=\(next.count) prev=\(prev.count) nextHead=[\(describe(next))] prevHead=[\(describe(prev))]")
+    }
+}
 
 // didChangeState: is the confirmed real SPTPlayerObserver protocol method —
 // found via binary string inspection (the type-encoding string
@@ -131,6 +173,18 @@ class KaraokeStateObservableProbeHook: ClassHook<NSObject> {
             karaokeObserverRegistered = true
             writeDebugLog("[Karaoke] registering playback observer on SPTEsperantoPlayer via provideStateObservable")
             _ = observable.perform(Selector(("addPlayerObserver:")), with: karaokeObserver)
+        }
+        if !queueProbeRegistered {
+            queueProbeRegistered = true
+            // Queue probe (checklist G-1'): register on the same
+            // SPTEsperantoPlayer, guarded — a build without the
+            // queue-observer API leaves the probe inert and logged.
+            if observable.responds(to: Selector(("addPlayerQueueObserver:"))) {
+                writeDebugLog("[QueueProbe] registering queue observer on SPTEsperantoPlayer via provideStateObservable")
+                _ = observable.perform(Selector(("addPlayerQueueObserver:")), with: queueProbeObserver)
+            } else {
+                writeDebugLog("[QueueProbe] SPTEsperantoPlayer does not respond to addPlayerQueueObserver: — probe inert on this build")
+            }
         }
         return observable
     }
