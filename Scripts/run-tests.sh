@@ -76,6 +76,28 @@ for main_swift in Tests/*/main.swift; do
                 "Sources/EeveeSpotify/Lyrics/Models/LyricsTranslationVerification.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/LyricsTranslationAlignment.swift")
             ;;
+        CascadeJob)
+            # The F3 cascade job core + settings model. Same host
+            # substitutes as CascadeMerge (in the suite's main.swift),
+            # plus the real @UserDefault wrapper for the settings
+            # round trip.
+            extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/CascadeLyrics.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/CascadeLyrics+Adapters.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/CascadeMerger.swift"
+                "Sources/EeveeSpotify/Lyrics/CascadeLyrics+OfficialAdapter.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/CascadeJobCore.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsCascadeOptions.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsCascadeOptions+UserDefaults.swift"
+                "Sources/EeveeSpotify/Shared/Models/UserDefaultPropertyWrapper.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsLineDto.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsRomanizationStatus.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsTranslationDto.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto+LineSynced.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsSource.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsOptions.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsSearchQuery.swift")
+            ;;
         CascadeMerge)
             # The F2 component model + merge engine. LyricsDto and the
             # protobuf message types are host substitutes defined in
