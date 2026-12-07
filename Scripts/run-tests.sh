@@ -143,6 +143,12 @@ for main_swift in Tests/*/main.swift; do
                 "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsOptions.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/LyricsSearchQuery.swift")
             ;;
+        OfficialPayloadWire)
+            # Schema-independent wire inspection of the official
+            # payload (syncType / syllable detection, color splice),
+            # verified against real captured payloads.
+            extra_sources+=("Sources/EeveeSpotify/Lyrics/OfficialPayloadWire.swift")
+            ;;
         PetitKaraoke)
             # PetitLyrics as a word-sync donor (overnight analysis B):
             # the pure karaoke builder over the Petit models, verified
