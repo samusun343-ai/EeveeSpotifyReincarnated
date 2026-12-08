@@ -468,6 +468,50 @@ do {
           "B-1: a failed re-harvest is not recorded as a fetch failure")
 }
 
+section("re-harvest latches after one full-depth round (device log 2026-12-08-1034)")
+do {
+    let fetcher = ScriptedFetcher()
+    // The source's full-depth fetch still has no karaoke (the
+    // Our Memories shape: line sync only, nothing to harvest).
+    // The device log showed the promotion path restarting the
+    // same refetch on every playback state change — three
+    // identical rounds inside 2.5s for one track. One full-depth
+    // round per job is definitive and must latch.
+    fetcher.scripts[.lrclib] = [
+        .success(candidate(source: .lrclib, dto: syncedDto(source: .lrclib), karaoke: nil)),
+        .success(candidate(source: .lrclib, dto: syncedDto(source: .lrclib), karaoke: nil)),
+        .success(candidate(source: .lrclib, dto: syncedDto(source: .lrclib), karaoke: nil))
+    ]
+    let core = CascadeJobCore(configuration: testConfig(), fetch: fetcher.fetch)
+    core.startJob(trackId: "h3", query: query, sources: [.lrclib], fingerprint: "h", kind: .playback)
+    waitSettled(core, "h3")
+    check(core.refetchMissingKaraoke(trackId: "h3", query: query, fingerprint: "h"),
+          "latch: the first promotion re-harvests the karaoke-less source")
+    waitSettled(core, "h3")
+    check(fetcher.callCount(.lrclib) == 2, "latch: the re-harvest ran exactly one extra fetch")
+    check(!core.refetchMissingKaraoke(trackId: "h3", query: query, fingerprint: "h"),
+          "latch: a second promotion starts nothing — the source's karaoke state is settled for this job")
+    check(fetcher.callCount(.lrclib) == 2, "latch: no third fetch")
+}
+
+section("re-harvest latch also holds when the refetch fails (device log 2026-12-08-1034)")
+do {
+    let fetcher = ScriptedFetcher()
+    fetcher.scripts[.lrclib] = [
+        .success(candidate(source: .lrclib, dto: syncedDto(source: .lrclib), karaoke: nil)),
+        .failure(TestError.failed)
+    ]
+    let core = CascadeJobCore(configuration: testConfig(), fetch: fetcher.fetch)
+    core.startJob(trackId: "h4", query: query, sources: [.lrclib], fingerprint: "h", kind: .playback)
+    waitSettled(core, "h4")
+    check(core.refetchMissingKaraoke(trackId: "h4", query: query, fingerprint: "h"),
+          "latch: re-harvest starts for the karaoke-less source")
+    waitSettled(core, "h4")
+    check(!core.refetchMissingKaraoke(trackId: "h4", query: query, fingerprint: "h"),
+          "latch: a failed re-harvest is not retried by the next promotion")
+    check(fetcher.callCount(.lrclib) == 2, "latch: the failed re-harvest is not repeated")
+}
+
 // MARK: - Late word sync from a lower source still lands (user rule R3, 2026-12-08)
 
 section("late word sync from a lower source (R3)")
