@@ -82,6 +82,66 @@ do {
     check(false, "legacy decode threw: \(error)")
 }
 
+section("partially covered record keeps its wordless lines as fills (audit2 A-2)")
+do {
+    // Lines 1 and 3 carry word text; lines 2 and 4 carry timing
+    // only. Before the fix the conversion dropped lines 2 and 4,
+    // and with them their words from the donor stream the cascade's
+    // identity check aligns — recall diluted below the wordSync
+    // gate. Now they stay as line-synced fills.
+    let data = PetitLyricsData(lines: [
+        PetitLyricsLine(linestring: "hello world", words: [
+            PetitLyricsWord(starttime: 1000, endtime: 1400, chanum: 5, wordstring: "hello"),
+            PetitLyricsWord(starttime: 1500, endtime: 1900, chanum: 5, wordstring: "world"),
+        ]),
+        PetitLyricsLine(linestring: "the missing line", words: [
+            PetitLyricsWord(starttime: 2000, endtime: nil, chanum: nil, wordstring: nil),
+            PetitLyricsWord(starttime: 2300, endtime: nil, chanum: nil, wordstring: nil),
+            PetitLyricsWord(starttime: 2600, endtime: nil, chanum: nil, wordstring: nil),
+        ]),
+        PetitLyricsLine(linestring: "again now", words: [
+            PetitLyricsWord(starttime: 3000, endtime: 3400, chanum: 5, wordstring: "again"),
+            PetitLyricsWord(starttime: 3500, endtime: 3900, chanum: 3, wordstring: "now"),
+        ]),
+        PetitLyricsLine(linestring: "final words here", words: [
+            PetitLyricsWord(starttime: 5000, endtime: nil, chanum: nil, wordstring: nil),
+            PetitLyricsWord(starttime: 5300, endtime: 5800, chanum: nil, wordstring: nil),
+        ]),
+    ])
+    let built = data.karaokeLyrics()
+    check(built != nil, "A-2: a partially covered record must still produce karaoke")
+    check(built?.lines.count == 4,
+          "A-2: all four lines survive the conversion (got \(built?.lines.count ?? -1))")
+    if let lines = built?.lines, lines.count == 4 {
+        let fill = lines[1]
+        check(fill.plainText == "the missing line",
+              "A-2: the fill line's words are the line's own words (got '\(fill.plainText)')")
+        check(fill.startMs == 2000,
+              "A-2: the fill line starts at its first word's starttime")
+        check(fill.syllables.allSatisfy { $0.startMs == 2000 && $0.endMs == 2000 },
+              "A-2: fill syllables all light at the line start, like the line-synced conversion")
+        check(fill.endMs == 3000,
+              "A-2: the fill line ends where the next line starts (got \(fill.endMs))")
+        let lastFill = lines[3]
+        check(lastFill.plainText == "final words here" && lastFill.startMs == 5000 && lastFill.endMs == 5800,
+              "A-2: a trailing fill keeps the record's own last word end (got end \(lastFill.endMs))")
+        check(lines[0].syllables.count == 2 && lines[2].syllables.count == 2,
+              "A-2: word-timed lines are untouched")
+    }
+    // A record whose lines are ALL wordless stays line-only (the
+    // legacy shape above), and a wordless line with no words at all
+    // has no timing to fill from and still drops out.
+    let mixedWithWordlessGap = PetitLyricsData(lines: [
+        PetitLyricsLine(linestring: "real line", words: [
+            PetitLyricsWord(starttime: 100, endtime: 400, chanum: 4, wordstring: "real"),
+            PetitLyricsWord(starttime: 500, endtime: 800, chanum: 4, wordstring: "line"),
+        ]),
+        PetitLyricsLine(linestring: "no timing anywhere", words: []),
+    ])
+    check(mixedWithWordlessGap.karaokeLyrics()?.lines.count == 1,
+          "A-2: a line with no words at all still drops out (no timing exists for it)")
+}
+
 section("missing endtime falls back to the next word's start")
 do {
     let data = PetitLyricsData(lines: [

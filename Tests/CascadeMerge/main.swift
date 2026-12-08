@@ -1509,6 +1509,79 @@ do {
           "S22d: wordSync is adopted — the residual guard no longer rejects for missing material")
 }
 
+// MARK: - S23: audit2 A-2 — a wordless donor line must not dilute recall
+
+do {
+    // Ten lines of four words each. The donor (a partially covered
+    // Petit wordsSynced record) carries real word timing for nine
+    // lines; the fifth line's words carry timing but no text.
+    let lines: [CascadeFixtureLine] = (0..<10).map { lineIndex in
+        let start = 1000 + lineIndex * 2000
+        let words = (0..<4).map { wordIndex in
+            CascadeFixtureWord(
+                text: "w\(lineIndex)\(wordIndex)",
+                startMs: start + wordIndex * 400,
+                endMs: start + wordIndex * 400 + 300
+            )
+        }
+        return CascadeFixtureLine(
+            startMs: start,
+            text: words.map(\.text).joined(separator: " "),
+            words: words
+        )
+    }
+    let base = officialBase(lines, trackId: "s23")
+    let wordlessIndex = 4
+
+    func donorKaraoke(keepingWordlessLine: Bool) -> KaraokeLyricsDto {
+        var karaokeLines: [KaraokeLineDto] = []
+        for (index, line) in lines.enumerated() {
+            if index == wordlessIndex {
+                // The pre-fix conversion dropped this line outright;
+                // the fixed conversion keeps it as a line-synced
+                // fill — its own words, all lit at the line start.
+                guard keepingWordlessLine else { continue }
+                karaokeLines.append(KaraokeLineDto(
+                    syllables: line.words.map {
+                        KaraokeSyllableDto(text: $0.text, startMs: line.startMs, endMs: line.startMs, isPartOfWord: false)
+                    },
+                    startMs: line.startMs,
+                    endMs: line.startMs + 1600
+                ))
+            } else {
+                karaokeLines.append(KaraokeLineDto(
+                    syllables: line.words.map {
+                        KaraokeSyllableDto(text: $0.text, startMs: $0.startMs, endMs: $0.endMs, isPartOfWord: false)
+                    },
+                    startMs: line.startMs,
+                    endMs: line.words.last?.endMs ?? line.startMs
+                ))
+            }
+        }
+        return KaraokeLyricsDto(lines: karaokeLines, songWriters: [], providerCode: nil, providerName: "PetitLyrics")
+    }
+
+    let oldReport = CascadeMerger.mergeWithReport(
+        base: base,
+        candidates: [candidate(.petit, dto: syncedDto(lines, credit: "PetitLyrics"),
+                               karaoke: donorKaraoke(keepingWordlessLine: false))]
+    )
+    check(rejectionReason(oldReport, .petit, .wordSync) != nil && !oldReport.lyrics.hasWordSync,
+          "S23: with the wordless line dropped, recall dilutes to 36/40 = 0.90 and wordSync is rejected (the A-2 defect)")
+    check(rejectionReason(oldReport, .petit, .wordSync)?.contains("word stream") == true,
+          "S23: the old-shape rejection is the word-stream identity gate, got \(String(describing: rejectionReason(oldReport, .petit, .wordSync)))")
+
+    let newReport = CascadeMerger.mergeWithReport(
+        base: base,
+        candidates: [candidate(.petit, dto: syncedDto(lines, credit: "PetitLyrics"),
+                               karaoke: donorKaraoke(keepingWordlessLine: true))]
+    )
+    check(decision(newReport, .petit, .wordSync) == .adopted,
+          "S23: with the wordless line kept as a fill, recall is 40/40 and wordSync is adopted")
+    check(newReport.lyrics.hasWordSync && newReport.lyrics.provenance[.wordSync]?.source == .petit,
+          "S23: the adopted wordSync is attributed to Petit")
+}
+
 if failures > 0 {
     fatalError("\(failures) CascadeMerge check(s) failed")
 }
