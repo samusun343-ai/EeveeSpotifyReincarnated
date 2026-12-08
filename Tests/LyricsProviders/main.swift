@@ -5,6 +5,10 @@ enum EeveeSpotify { static let version = "test" }
 enum URLSessionHelper { static let CFNetworkVersion = "test", DarwinVersion = "test" }
 func writeDebugLog(_ value: String) {}
 func eeveeLog(_ format: String, _ args: CVarArg...) {}
+// Host substitute for the metadata capture's ISRC learning: the
+// repositories record a response's ISRC for later resolutions, which
+// has no observable effect inside a single fixture fetch.
+func learnCapturedTrackIsrc(trackId: String, isrc: String) {}
 extension String {
     var localized: String { self }
     var strippedTrackTitle: String { components(separatedBy: " (").first ?? self }
