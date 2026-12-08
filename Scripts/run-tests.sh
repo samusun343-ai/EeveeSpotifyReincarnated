@@ -67,6 +67,13 @@ for main_swift in Tests/*/main.swift; do
         LyricsTaskState)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/LyricsTaskState.swift")
             ;;
+        TrackMetadataCapture)
+            # The captured now-playing metadata as one atomic unit:
+            # the wrong-track bug's state transitions (a previous
+            # track's ISRC surviving into the next track's capture)
+            # pinned against the production state machine.
+            extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/TrackMetadataCapture.swift")
+            ;;
         LyricsNotFoundStore)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/LyricsNotFoundStore.swift")
             ;;

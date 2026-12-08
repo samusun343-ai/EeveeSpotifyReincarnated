@@ -160,4 +160,67 @@ do { _ = try fetch(spicy, [.http(500, "{}")]); fatalError("playback failure chan
 do { _ = try fetch(petit, [.http(429, "")]); fatalError("petit 429 accepted") } catch is LyricsRequestLimitError {}
 do { _ = try fetch(genius, [.http(429, "")]); fatalError("genius 429 accepted") } catch is LyricsRequestLimitError {}
 do { _ = try fetch(spicy, [.http(429, "")]); fatalError("spicy 429 accepted") } catch is LyricsRequestLimitError {}
+
+// Wrong-track verification: a query carrying another track's ISRC
+// (the metadata capture once let one ride into the next track's
+// query) must never be answered with that track's lyrics. Each
+// ISRC-first provider now judges the record its shortcut returns
+// against the track the query names, and falls back to its title
+// search on a mismatch.
+func fetchQuery(_ repo: LyricsRepository, _ q: LyricsSearchQuery, _ replies: [ProviderFixture.Reply]) throws -> LyricsDto {
+    ProviderFixture.replies = replies
+    defer { precondition(ProviderFixture.replies.isEmpty, "a reply was not requested") }
+    return try repo.getLyrics(q, options: options)
+}
+
+let lrcRed = LrcRedLyricsRepository.shared
+let wrongIsrcQuery = LyricsSearchQuery(title: "Song", primaryArtist: "Artist", spotifyTrackId: "0000000000000000000002", isrc: "ZZABC2600001")
+
+// lrc.red: the record the ISRC names is another track's — rejected,
+// and the title search that follows finds nothing.
+let otherRecord = #"{"isrc":"ZZABC2600001","title":"Other Song","artist":"Other Artist","sync":"line"}"#
+do {
+    _ = try fetchQuery(lrcRed, wrongIsrcQuery, [.http(200, otherRecord), .http(200, #"{"hits":[]}"#)])
+    fatalError("lrc.red adopted another track's record on the ISRC shortcut")
+} catch LyricsError.noSuchSong {}
+
+// lrc.red: the record that matches the query is adopted as before.
+let ownRecord = #"{"isrc":"ZZABC2600001","title":"Song","artist":"Artist","sync":"line"}"#
+let ownLrc = "[00:01.00]first line\n[00:02.00]second line"
+let lrcRedResult = try fetchQuery(lrcRed, wrongIsrcQuery, [.http(200, ownRecord), .http(200, ownLrc)])
+precondition(lrcRedResult.lines.map(\.content) == ["first line", "second line"] && lrcRedResult.timeSynced)
+
+// PetitLyrics: the key_isrc answer carries the query's ISRC but is
+// another track's record — its ISRC "matching" no longer verifies
+// it, the title search runs, and it has nothing.
+func petitSongXML(title: String, artist: String, isrc: String?, lyricsData: String) -> String {
+    let isrcElement = isrc.map { "<isrc>\($0)</isrc>" } ?? ""
+    return "<response><songs><song><lyricsId>7</lyricsId><title>\(title)</title><artist>\(artist)</artist>\(isrcElement)<availableLyricsType>1</availableLyricsType><lyricsType>1</lyricsType><lyricsData>\(lyricsData)</lyricsData></song></songs></response>"
+}
+do {
+    _ = try fetchQuery(petit, wrongIsrcQuery, [
+        .http(200, petitSongXML(title: "Other Song", artist: "Other Artist", isrc: "ZZABC2600001", lyricsData: "")),
+        .http(200, "<response><songs></songs></response>"),
+    ])
+    fatalError("PetitLyrics adopted another track's record on the ISRC lookup")
+} catch LyricsError.noSuchSong {}
+
+// PetitLyrics: a key_isrc record that also matches the query's
+// title/artist is adopted, exactly as before.
+let petitText = Data("first\nlast".utf8).base64EncodedString()
+let petitResult = try fetchQuery(petit, wrongIsrcQuery, [
+    .http(200, petitSongXML(title: "Song", artist: "Artist", isrc: "ZZABC2600001", lyricsData: "")),
+    .http(200, petitSongXML(title: "Song", artist: "Artist", isrc: "ZZABC2600001", lyricsData: petitText)),
+])
+precondition(petitResult.lines.map(\.content) == ["first", "last"])
+
+// LiriQo: the ISRC answer's only candidate is another track's —
+// unusable on this path, so the title search's answer is served.
+let liriQo = LiriQoLyricsRepository.shared
+let liriQoQuery = LyricsSearchQuery(title: "Song", primaryArtist: "Artist", spotifyTrackId: "0000000000000000000003", isrc: "ZZABC2600001")
+let liriQoWrong = #"{"count":1,"primary":{"provider":"x","title":"Other Song","artist":"Other Artist","isrc":"ZZABC2600001","plain":"wrong line"}}"#
+let liriQoRight = #"{"count":1,"primary":{"provider":"x","title":"Song","artist":"Artist","plain":"right line"}}"#
+let liriQoResult = try fetchQuery(liriQo, liriQoQuery, [.http(200, liriQoWrong), .http(200, liriQoRight)])
+precondition(liriQoResult.lines.map(\.content) == ["right line"], "LiriQo served the ISRC answer's track instead of the title search's")
+
 print("Providers: playback unchanged; downloads read the same text and keep failures apart from missing songs")
