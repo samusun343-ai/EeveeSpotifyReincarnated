@@ -2,6 +2,7 @@ import SwiftUI
 
 struct EeveeLyricsSettingsView: View {
     @StateObject var viewModel = EeveeLyricsSettingsViewModel()
+    @State var lyricsColors: LyricsColorOptions = UserDefaults.lyricsColors
     @State private var karaokeOptions: KaraokeOptions = UserDefaults.karaokeOptions
     @State private var timingOffsets: LyricsTimingOffsets = UserDefaults.lyricsTimingOffsets
     @State private var timingEnabled: Bool = UserDefaults.lyricsTimingEnabled
@@ -17,6 +18,12 @@ struct EeveeLyricsSettingsView: View {
             // cascade is turned off is on screen — but disabled.
             lyricsSourceSection()
                 .disabled(viewModel.lyricsCascade.enabled)
+
+            // Colors apply to every lyrics delivery — the replacing
+            // source, the official pass-through and the cascade alike —
+            // so the section is always reachable here (it used to live
+            // under UI customization, shown only for a replacing source).
+            lyricsColorSection()
 
             if viewModel.lyricsSource != .notReplaced || viewModel.lyricsCascade.enabled {
                 if viewModel.lyricsSource != .genius {
@@ -38,6 +45,7 @@ struct EeveeLyricsSettingsView: View {
         }
         .eeveeSettingsStyle()
         .animation(.default, value: viewModel.animationValues)
+        .onChange(of: lyricsColors) { UserDefaults.lyricsColors = $0 }
         .onChange(of: karaokeOptions) { UserDefaults.karaokeOptions = $0 }
         .onChange(of: timingOffsets) { UserDefaults.lyricsTimingOffsets = $0 }
         .onChange(of: timingEnabled) { UserDefaults.lyricsTimingEnabled = $0 }
