@@ -2,6 +2,37 @@ import Foundation
 
 func isUsableSavedLyrics(_ entry: OfflineLyricsStore.Entry) -> Bool { true }
 
+// Test double, verbatim from Tests/LyricsMatchVerification:
+// LyricsIdentity.fingerprintComponent builds on
+// String.strippedTrackTitle, whose real home (String+Extension.swift)
+// imports UIKit and NaturalLanguage and cannot join a host suite.
+// The helpers below are that implementation verbatim — same
+// regexes, same semantics — so the identity code under test is the
+// production one.
+extension String {
+    var range: NSRange {
+        NSRange(self.startIndex..., in: self)
+    }
+
+    func removeMatches(_ pattern: String) -> String {
+        try! NSRegularExpression(pattern: pattern)
+            .stringByReplacingMatches(
+                in: self,
+                range: self.range,
+                withTemplate: ""
+            )
+    }
+
+    var strippedTrackTitle: String {
+        String(
+            self
+            .removeMatches("\\(.*\\)")
+            .removeMatches("- .*")
+            .trimmingCharacters(in: .whitespaces)
+        )
+    }
+}
+
 func check(_ value: Bool, _ message: String) {
     if !value { fatalError(message) }
 }

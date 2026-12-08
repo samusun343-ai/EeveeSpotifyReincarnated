@@ -124,8 +124,10 @@ for main_swift in Tests/*/main.swift; do
             # The F4 offline cascade: version 2 store entries, the
             # serial download walk and the offline material builder.
             # Same host substitutes as CascadeJob (in the suite's
-            # main.swift).
+            # main.swift). LyricsIdentity joins for the ISRC keying;
+            # its strippedTrackTitle double is in the suite's main.
             extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/OfflineLyricsStore.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsIdentity.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/CascadeLyrics.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/CascadeLyrics+Adapters.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/CascadeMerger.swift"
@@ -190,6 +192,7 @@ for main_swift in Tests/*/main.swift; do
             ;;
         OfflineLyricsStore)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/OfflineLyricsStore.swift"
+                "Sources/EeveeSpotify/Lyrics/Models/LyricsIdentity.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsOptions.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto.swift")
             ;;
