@@ -2,12 +2,15 @@ import Foundation
 
 // Host test suite for OfficialPayloadWire (device report
 // 2026-12-08): schema-independent wire inspection of the official
-// lyrics payload. Fixtures are real payloads:
-// - SyllablePayload.bin: the old fork's composite entry payload
-//   (offline-composite-90.bin) — a channel-A Lyrics message with
-//   syncType 2 (syllableSynced) and 233 syllables in its lines.
-// - LineSyncedPayload.bin: a real official color-lyrics/v2
-//   response body (syncType 1, no syllables).
+// lyrics payload. Fixtures are synthetic payloads in the real wire
+// shapes:
+// - SyllablePayload.bin: a constructed syllableSynced payload in
+//   the shape of the old fork's composite entries — a channel-A
+//   Lyrics message with syncType 2 (syllableSynced) and 233
+//   syllables in its lines.
+// - LineSyncedPayload.bin: a constructed color-lyrics/v2 response
+//   body (syncType 1, no syllables, with the f17 duplicate-lines
+//   quirk the real responses carry).
 
 var failures = 0
 func check(_ value: Bool, _ message: String) {
@@ -50,7 +53,7 @@ func firstFieldPayload(_ data: Data) -> Data? {
 let syllablePayload = fixture("SyllablePayload.bin")
 let linePayload = fixture("LineSyncedPayload.bin")
 
-section("wire detection on real payloads")
+section("wire detection on synthetic payloads")
 check(OfficialPayloadWire.syncType(in: syllablePayload) == 2,
       "the syllable payload's syncType should read 2 (syllableSynced), got \(String(describing: OfficialPayloadWire.syncType(in: syllablePayload)))")
 check(OfficialPayloadWire.hasSyllables(in: syllablePayload),

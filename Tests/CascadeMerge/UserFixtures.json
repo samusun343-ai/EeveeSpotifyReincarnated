@@ -1,0 +1,7345 @@
+{
+ "officials": [
+  {
+   "entry": "lyrics-104",
+   "bytes": 1500,
+   "syncType": 1,
+   "lineCount": 24,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the solar violet wraps the harbour"
+    },
+    {
+     "startMs": 6111,
+     "text": "the crimson lantern remembers the violet"
+    },
+    {
+     "startMs": 8159,
+     "text": "the hollow velvet follows the marble"
+    },
+    {
+     "startMs": 10344,
+     "text": "the mellow walnut turns the willow"
+    },
+    {
+     "startMs": 12666,
+     "text": "the solar orchard hums the lantern"
+    },
+    {
+     "startMs": 15125,
+     "text": "the crimson marble whispers the zephyr"
+    },
+    {
+     "startMs": 17721,
+     "text": "the hollow zephyr paints the timber"
+    },
+    {
+     "startMs": 19754,
+     "text": "the mellow ferry carries the velvet"
+    },
+    {
+     "startMs": 21924,
+     "text": "the solar saffron shelters the ferry"
+    },
+    {
+     "startMs": 24231,
+     "text": "the crimson harbour gathers the meadow"
+    },
+    {
+     "startMs": 26675,
+     "text": "the hollow willow wanders the walnut"
+    },
+    {
+     "startMs": 29256,
+     "text": "the mellow timber lifts the saffron"
+    },
+    {
+     "startMs": 31274,
+     "text": "the solar meadow wraps the cinder"
+    },
+    {
+     "startMs": 33429,
+     "text": "the crimson cinder remembers the orchard"
+    },
+    {
+     "startMs": 35721,
+     "text": "the hollow violet follows the harbour"
+    },
+    {
+     "startMs": 38150,
+     "text": "the mellow lantern turns the violet"
+    },
+    {
+     "startMs": 40716,
+     "text": "the solar velvet hums the marble"
+    },
+    {
+     "startMs": 42719,
+     "text": "the crimson walnut whispers the willow"
+    },
+    {
+     "startMs": 44859,
+     "text": "the hollow orchard paints the lantern"
+    },
+    {
+     "startMs": 47136,
+     "text": "the mellow marble carries the zephyr"
+    },
+    {
+     "startMs": 49550,
+     "text": "the solar zephyr shelters the timber"
+    },
+    {
+     "startMs": 52101,
+     "text": "the crimson ferry gathers the velvet"
+    },
+    {
+     "startMs": 54089,
+     "text": "the hollow saffron wanders the ferry"
+    },
+    {
+     "startMs": 56214,
+     "text": "the mellow harbour lifts the meadow"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-117",
+   "bytes": 1900,
+   "syncType": 1,
+   "lineCount": 31,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the amber walnut carries the meadow"
+    },
+    {
+     "startMs": 6112,
+     "text": "the dusky orchard shelters the walnut"
+    },
+    {
+     "startMs": 8161,
+     "text": "the ivory marble gathers the saffron"
+    },
+    {
+     "startMs": 10347,
+     "text": "the quiet zephyr wanders the cinder"
+    },
+    {
+     "startMs": 12670,
+     "text": "the amber ferry lifts the orchard"
+    },
+    {
+     "startMs": 15130,
+     "text": "the dusky saffron wraps the harbour"
+    },
+    {
+     "startMs": 17727,
+     "text": "the ivory harbour remembers the violet"
+    },
+    {
+     "startMs": 19761,
+     "text": "the quiet willow follows the marble"
+    },
+    {
+     "startMs": 21932,
+     "text": "the amber timber turns the willow"
+    },
+    {
+     "startMs": 24240,
+     "text": "the dusky meadow hums the lantern"
+    },
+    {
+     "startMs": 26685,
+     "text": "the ivory cinder whispers the zephyr"
+    },
+    {
+     "startMs": 29267,
+     "text": "the quiet violet paints the timber"
+    },
+    {
+     "startMs": 31286,
+     "text": "the amber lantern carries the velvet"
+    },
+    {
+     "startMs": 33442,
+     "text": "the dusky velvet shelters the ferry"
+    },
+    {
+     "startMs": 35735,
+     "text": "the ivory walnut gathers the meadow"
+    },
+    {
+     "startMs": 38165,
+     "text": "the quiet orchard wanders the walnut"
+    },
+    {
+     "startMs": 40732,
+     "text": "the amber marble lifts the saffron"
+    },
+    {
+     "startMs": 42736,
+     "text": "the dusky zephyr wraps the cinder"
+    },
+    {
+     "startMs": 44877,
+     "text": "the ivory ferry remembers the orchard"
+    },
+    {
+     "startMs": 47155,
+     "text": "the quiet saffron follows the harbour"
+    },
+    {
+     "startMs": 49570,
+     "text": "the amber harbour turns the violet"
+    },
+    {
+     "startMs": 52122,
+     "text": "the dusky willow hums the marble"
+    },
+    {
+     "startMs": 54111,
+     "text": "the ivory timber whispers the willow"
+    },
+    {
+     "startMs": 56237,
+     "text": "the quiet meadow paints the lantern"
+    },
+    {
+     "startMs": 58500,
+     "text": "the amber cinder carries the zephyr"
+    },
+    {
+     "startMs": 60900,
+     "text": "the dusky violet shelters the timber"
+    },
+    {
+     "startMs": 63437,
+     "text": "the ivory lantern gathers the velvet"
+    },
+    {
+     "startMs": 65411,
+     "text": "the quiet velvet wanders the ferry"
+    },
+    {
+     "startMs": 67522,
+     "text": "the amber walnut lifts the meadow"
+    },
+    {
+     "startMs": 69770,
+     "text": "the dusky orchard wraps the walnut"
+    },
+    {
+     "startMs": 72155,
+     "text": "the ivory marble remembers the saffron"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-128",
+   "bytes": 2400,
+   "syncType": 1,
+   "lineCount": 42,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the brisk zephyr follows the lantern"
+    },
+    {
+     "startMs": 6113,
+     "text": "the gentle ferry turns the zephyr"
+    },
+    {
+     "startMs": 8163,
+     "text": "the lunar saffron hums the timber"
+    },
+    {
+     "startMs": 10350,
+     "text": "the rustic harbour whispers the velvet"
+    },
+    {
+     "startMs": 12674,
+     "text": "the brisk willow paints the ferry"
+    },
+    {
+     "startMs": 15135,
+     "text": "the gentle timber carries the meadow"
+    },
+    {
+     "startMs": 17733,
+     "text": "the lunar meadow shelters the walnut"
+    },
+    {
+     "startMs": 19768,
+     "text": "the rustic cinder gathers the saffron"
+    },
+    {
+     "startMs": 21940,
+     "text": "the brisk violet wanders the cinder"
+    },
+    {
+     "startMs": 24249,
+     "text": "the gentle lantern lifts the orchard"
+    },
+    {
+     "startMs": 26695,
+     "text": "the lunar velvet wraps the harbour"
+    },
+    {
+     "startMs": 29278,
+     "text": "the rustic walnut remembers the violet"
+    },
+    {
+     "startMs": 31298,
+     "text": "the brisk orchard follows the marble"
+    },
+    {
+     "startMs": 33455,
+     "text": "the gentle marble turns the willow"
+    },
+    {
+     "startMs": 35749,
+     "text": "the lunar zephyr hums the lantern"
+    },
+    {
+     "startMs": 38180,
+     "text": "the rustic ferry whispers the zephyr"
+    },
+    {
+     "startMs": 40748,
+     "text": "the brisk saffron paints the timber"
+    },
+    {
+     "startMs": 42753,
+     "text": "the gentle harbour carries the velvet"
+    },
+    {
+     "startMs": 44895,
+     "text": "the lunar willow shelters the ferry"
+    },
+    {
+     "startMs": 47174,
+     "text": "the rustic timber gathers the meadow"
+    },
+    {
+     "startMs": 49590,
+     "text": "the brisk meadow wanders the walnut"
+    },
+    {
+     "startMs": 52143,
+     "text": "the gentle cinder lifts the saffron"
+    },
+    {
+     "startMs": 54133,
+     "text": "the lunar violet wraps the cinder"
+    },
+    {
+     "startMs": 56260,
+     "text": "the rustic lantern remembers the orchard"
+    },
+    {
+     "startMs": 58524,
+     "text": "the brisk velvet follows the harbour"
+    },
+    {
+     "startMs": 60925,
+     "text": "the gentle walnut turns the violet"
+    },
+    {
+     "startMs": 63463,
+     "text": "the lunar orchard hums the marble"
+    },
+    {
+     "startMs": 65438,
+     "text": "the rustic marble whispers the willow"
+    },
+    {
+     "startMs": 67550,
+     "text": "the brisk zephyr paints the lantern"
+    },
+    {
+     "startMs": 69799,
+     "text": "the gentle ferry carries the zephyr"
+    },
+    {
+     "startMs": 72185,
+     "text": "the lunar saffron shelters the timber"
+    },
+    {
+     "startMs": 74708,
+     "text": "the rustic harbour gathers the velvet"
+    },
+    {
+     "startMs": 76668,
+     "text": "the brisk willow wanders the ferry"
+    },
+    {
+     "startMs": 78765,
+     "text": "the gentle timber lifts the meadow"
+    },
+    {
+     "startMs": 80999,
+     "text": "the lunar meadow wraps the walnut"
+    },
+    {
+     "startMs": 83370,
+     "text": "the rustic cinder remembers the saffron"
+    },
+    {
+     "startMs": 85878,
+     "text": "the brisk violet follows the cinder"
+    },
+    {
+     "startMs": 87823,
+     "text": "the gentle lantern turns the orchard"
+    },
+    {
+     "startMs": 89905,
+     "text": "the lunar velvet hums the harbour"
+    },
+    {
+     "startMs": 92124,
+     "text": "the rustic walnut whispers the violet"
+    },
+    {
+     "startMs": 94480,
+     "text": "the brisk orchard paints the marble"
+    },
+    {
+     "startMs": 96973,
+     "text": "the gentle marble carries the willow"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-143",
+   "bytes": 2700,
+   "syncType": 1,
+   "lineCount": 48,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the crimson harbour gathers the orchard"
+    },
+    {
+     "startMs": 6114,
+     "text": "the hollow willow wanders the harbour"
+    },
+    {
+     "startMs": 8165,
+     "text": "the mellow timber lifts the violet"
+    },
+    {
+     "startMs": 10353,
+     "text": "the solar meadow wraps the marble"
+    },
+    {
+     "startMs": 12678,
+     "text": "the crimson cinder remembers the willow"
+    },
+    {
+     "startMs": 15140,
+     "text": "the hollow violet follows the lantern"
+    },
+    {
+     "startMs": 17739,
+     "text": "the mellow lantern turns the zephyr"
+    },
+    {
+     "startMs": 19775,
+     "text": "the solar velvet hums the timber"
+    },
+    {
+     "startMs": 21948,
+     "text": "the crimson walnut whispers the velvet"
+    },
+    {
+     "startMs": 24258,
+     "text": "the hollow orchard paints the ferry"
+    },
+    {
+     "startMs": 26705,
+     "text": "the mellow marble carries the meadow"
+    },
+    {
+     "startMs": 29289,
+     "text": "the solar zephyr shelters the walnut"
+    },
+    {
+     "startMs": 31310,
+     "text": "the crimson ferry gathers the saffron"
+    },
+    {
+     "startMs": 33468,
+     "text": "the hollow saffron wanders the cinder"
+    },
+    {
+     "startMs": 35763,
+     "text": "the mellow harbour lifts the orchard"
+    },
+    {
+     "startMs": 38195,
+     "text": "the solar willow wraps the harbour"
+    },
+    {
+     "startMs": 40764,
+     "text": "the crimson timber remembers the violet"
+    },
+    {
+     "startMs": 42770,
+     "text": "the hollow meadow follows the marble"
+    },
+    {
+     "startMs": 44913,
+     "text": "the mellow cinder turns the willow"
+    },
+    {
+     "startMs": 47193,
+     "text": "the solar violet hums the lantern"
+    },
+    {
+     "startMs": 49610,
+     "text": "the crimson lantern whispers the zephyr"
+    },
+    {
+     "startMs": 52164,
+     "text": "the hollow velvet paints the timber"
+    },
+    {
+     "startMs": 54155,
+     "text": "the mellow walnut carries the velvet"
+    },
+    {
+     "startMs": 56283,
+     "text": "the solar orchard shelters the ferry"
+    },
+    {
+     "startMs": 58548,
+     "text": "the crimson marble gathers the meadow"
+    },
+    {
+     "startMs": 60950,
+     "text": "the hollow zephyr wanders the walnut"
+    },
+    {
+     "startMs": 63489,
+     "text": "the mellow ferry lifts the saffron"
+    },
+    {
+     "startMs": 65465,
+     "text": "the solar saffron wraps the cinder"
+    },
+    {
+     "startMs": 67578,
+     "text": "the crimson harbour remembers the orchard"
+    },
+    {
+     "startMs": 69828,
+     "text": "the hollow willow follows the harbour"
+    },
+    {
+     "startMs": 72215,
+     "text": "the mellow timber turns the violet"
+    },
+    {
+     "startMs": 74739,
+     "text": "the solar meadow hums the marble"
+    },
+    {
+     "startMs": 76700,
+     "text": "the crimson cinder whispers the willow"
+    },
+    {
+     "startMs": 78798,
+     "text": "the hollow violet paints the lantern"
+    },
+    {
+     "startMs": 81033,
+     "text": "the mellow lantern carries the zephyr"
+    },
+    {
+     "startMs": 83405,
+     "text": "the solar velvet shelters the timber"
+    },
+    {
+     "startMs": 85914,
+     "text": "the crimson walnut gathers the velvet"
+    },
+    {
+     "startMs": 87860,
+     "text": "the hollow orchard wanders the ferry"
+    },
+    {
+     "startMs": 89943,
+     "text": "the mellow marble lifts the meadow"
+    },
+    {
+     "startMs": 92163,
+     "text": "the solar zephyr wraps the walnut"
+    },
+    {
+     "startMs": 94520,
+     "text": "the crimson ferry remembers the saffron"
+    },
+    {
+     "startMs": 97014,
+     "text": "the hollow saffron follows the cinder"
+    },
+    {
+     "startMs": 98945,
+     "text": "the mellow harbour turns the orchard"
+    },
+    {
+     "startMs": 101013,
+     "text": "the solar willow hums the harbour"
+    },
+    {
+     "startMs": 103218,
+     "text": "the crimson timber whispers the violet"
+    },
+    {
+     "startMs": 105560,
+     "text": "the hollow meadow paints the marble"
+    },
+    {
+     "startMs": 108039,
+     "text": "the mellow cinder carries the willow"
+    },
+    {
+     "startMs": 109955,
+     "text": "the solar violet shelters the lantern"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-156",
+   "bytes": 3100,
+   "syncType": 1,
+   "lineCount": 55,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the dusky meadow hums the ferry"
+    },
+    {
+     "startMs": 6115,
+     "text": "the ivory cinder whispers the meadow"
+    },
+    {
+     "startMs": 8167,
+     "text": "the quiet violet paints the walnut"
+    },
+    {
+     "startMs": 10356,
+     "text": "the amber lantern carries the saffron"
+    },
+    {
+     "startMs": 12682,
+     "text": "the dusky velvet shelters the cinder"
+    },
+    {
+     "startMs": 15145,
+     "text": "the ivory walnut gathers the orchard"
+    },
+    {
+     "startMs": 17045,
+     "text": "the quiet orchard wanders the harbour"
+    },
+    {
+     "startMs": 19082,
+     "text": "the amber marble lifts the violet"
+    },
+    {
+     "startMs": 21256,
+     "text": "the dusky zephyr wraps the marble"
+    },
+    {
+     "startMs": 23567,
+     "text": "the ivory ferry remembers the willow"
+    },
+    {
+     "startMs": 26015,
+     "text": "the quiet saffron follows the lantern"
+    },
+    {
+     "startMs": 28600,
+     "text": "the amber harbour turns the zephyr"
+    },
+    {
+     "startMs": 30622,
+     "text": "the dusky willow hums the timber"
+    },
+    {
+     "startMs": 32781,
+     "text": "the ivory timber whispers the velvet"
+    },
+    {
+     "startMs": 35077,
+     "text": "the quiet meadow paints the ferry"
+    },
+    {
+     "startMs": 37510,
+     "text": "the amber cinder carries the meadow"
+    },
+    {
+     "startMs": 40080,
+     "text": "the dusky violet shelters the walnut"
+    },
+    {
+     "startMs": 42087,
+     "text": "the ivory lantern gathers the saffron"
+    },
+    {
+     "startMs": 44231,
+     "text": "the quiet velvet wanders the cinder"
+    },
+    {
+     "startMs": 46512,
+     "text": "the amber walnut lifts the orchard"
+    },
+    {
+     "startMs": 48930,
+     "text": "the dusky orchard wraps the harbour"
+    },
+    {
+     "startMs": 51485,
+     "text": "the ivory marble remembers the violet"
+    },
+    {
+     "startMs": 53477,
+     "text": "the quiet zephyr follows the marble"
+    },
+    {
+     "startMs": 55606,
+     "text": "the amber ferry turns the willow"
+    },
+    {
+     "startMs": 57872,
+     "text": "the dusky saffron hums the lantern"
+    },
+    {
+     "startMs": 60275,
+     "text": "the ivory harbour whispers the zephyr"
+    },
+    {
+     "startMs": 62815,
+     "text": "the quiet willow paints the timber"
+    },
+    {
+     "startMs": 64792,
+     "text": "the amber timber carries the velvet"
+    },
+    {
+     "startMs": 66906,
+     "text": "the dusky meadow shelters the ferry"
+    },
+    {
+     "startMs": 69157,
+     "text": "the ivory cinder gathers the meadow"
+    },
+    {
+     "startMs": 71545,
+     "text": "the quiet violet wanders the walnut"
+    },
+    {
+     "startMs": 74070,
+     "text": "the amber lantern lifts the saffron"
+    },
+    {
+     "startMs": 76032,
+     "text": "the dusky velvet wraps the cinder"
+    },
+    {
+     "startMs": 78131,
+     "text": "the ivory walnut remembers the orchard"
+    },
+    {
+     "startMs": 80367,
+     "text": "the quiet orchard follows the harbour"
+    },
+    {
+     "startMs": 82740,
+     "text": "the amber marble turns the violet"
+    },
+    {
+     "startMs": 85250,
+     "text": "the dusky zephyr hums the marble"
+    },
+    {
+     "startMs": 87197,
+     "text": "the ivory ferry whispers the willow"
+    },
+    {
+     "startMs": 89281,
+     "text": "the quiet saffron paints the lantern"
+    },
+    {
+     "startMs": 91502,
+     "text": "the amber harbour carries the zephyr"
+    },
+    {
+     "startMs": 93860,
+     "text": "the dusky willow shelters the timber"
+    },
+    {
+     "startMs": 96355,
+     "text": "the ivory timber gathers the velvet"
+    },
+    {
+     "startMs": 98287,
+     "text": "the quiet meadow wanders the ferry"
+    },
+    {
+     "startMs": 100356,
+     "text": "the amber cinder lifts the meadow"
+    },
+    {
+     "startMs": 102562,
+     "text": "the dusky violet wraps the walnut"
+    },
+    {
+     "startMs": 104905,
+     "text": "the ivory lantern remembers the saffron"
+    },
+    {
+     "startMs": 107385,
+     "text": "the quiet velvet follows the cinder"
+    },
+    {
+     "startMs": 109302,
+     "text": "the amber walnut turns the orchard"
+    },
+    {
+     "startMs": 111356,
+     "text": "the dusky orchard hums the harbour"
+    },
+    {
+     "startMs": 113547,
+     "text": "the ivory marble whispers the violet"
+    },
+    {
+     "startMs": 115875,
+     "text": "the quiet zephyr paints the marble"
+    },
+    {
+     "startMs": 118340,
+     "text": "the amber ferry carries the willow"
+    },
+    {
+     "startMs": 120242,
+     "text": "the dusky saffron shelters the lantern"
+    },
+    {
+     "startMs": 122281,
+     "text": "the ivory harbour gathers the zephyr"
+    },
+    {
+     "startMs": 124457,
+     "text": "the quiet willow wanders the timber"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-171",
+   "bytes": 3500,
+   "syncType": 1,
+   "lineCount": 63,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the gentle lantern lifts the willow"
+    },
+    {
+     "startMs": 6116,
+     "text": "the lunar velvet wraps the lantern"
+    },
+    {
+     "startMs": 8169,
+     "text": "the rustic walnut remembers the zephyr"
+    },
+    {
+     "startMs": 10359,
+     "text": "the brisk orchard follows the timber"
+    },
+    {
+     "startMs": 12686,
+     "text": "the gentle marble turns the velvet"
+    },
+    {
+     "startMs": 15150,
+     "text": "the lunar zephyr hums the ferry"
+    },
+    {
+     "startMs": 17051,
+     "text": "the rustic ferry whispers the meadow"
+    },
+    {
+     "startMs": 19089,
+     "text": "the brisk saffron paints the walnut"
+    },
+    {
+     "startMs": 21264,
+     "text": "the gentle harbour carries the saffron"
+    },
+    {
+     "startMs": 23576,
+     "text": "the lunar willow shelters the cinder"
+    },
+    {
+     "startMs": 26025,
+     "text": "the rustic timber gathers the orchard"
+    },
+    {
+     "startMs": 28611,
+     "text": "the brisk meadow wanders the harbour"
+    },
+    {
+     "startMs": 30634,
+     "text": "the gentle cinder lifts the violet"
+    },
+    {
+     "startMs": 32794,
+     "text": "the lunar violet wraps the marble"
+    },
+    {
+     "startMs": 35091,
+     "text": "the rustic lantern remembers the willow"
+    },
+    {
+     "startMs": 37525,
+     "text": "the brisk velvet follows the lantern"
+    },
+    {
+     "startMs": 40096,
+     "text": "the gentle walnut turns the zephyr"
+    },
+    {
+     "startMs": 42104,
+     "text": "the lunar orchard hums the timber"
+    },
+    {
+     "startMs": 44249,
+     "text": "the rustic marble whispers the velvet"
+    },
+    {
+     "startMs": 46531,
+     "text": "the brisk zephyr paints the ferry"
+    },
+    {
+     "startMs": 48950,
+     "text": "the gentle ferry carries the meadow"
+    },
+    {
+     "startMs": 51506,
+     "text": "the lunar saffron shelters the walnut"
+    },
+    {
+     "startMs": 53499,
+     "text": "the rustic harbour gathers the saffron"
+    },
+    {
+     "startMs": 55629,
+     "text": "the brisk willow wanders the cinder"
+    },
+    {
+     "startMs": 57896,
+     "text": "the gentle timber lifts the orchard"
+    },
+    {
+     "startMs": 60300,
+     "text": "the lunar meadow wraps the harbour"
+    },
+    {
+     "startMs": 62841,
+     "text": "the rustic cinder remembers the violet"
+    },
+    {
+     "startMs": 64819,
+     "text": "the brisk violet follows the marble"
+    },
+    {
+     "startMs": 66934,
+     "text": "the gentle lantern turns the willow"
+    },
+    {
+     "startMs": 69186,
+     "text": "the lunar velvet hums the lantern"
+    },
+    {
+     "startMs": 71575,
+     "text": "the rustic walnut whispers the zephyr"
+    },
+    {
+     "startMs": 74101,
+     "text": "the brisk orchard paints the timber"
+    },
+    {
+     "startMs": 76064,
+     "text": "the gentle marble carries the velvet"
+    },
+    {
+     "startMs": 78164,
+     "text": "the lunar zephyr shelters the ferry"
+    },
+    {
+     "startMs": 80401,
+     "text": "the rustic ferry gathers the meadow"
+    },
+    {
+     "startMs": 82775,
+     "text": "the brisk saffron wanders the walnut"
+    },
+    {
+     "startMs": 85286,
+     "text": "the gentle harbour lifts the saffron"
+    },
+    {
+     "startMs": 87234,
+     "text": "the lunar willow wraps the cinder"
+    },
+    {
+     "startMs": 89319,
+     "text": "the rustic timber remembers the orchard"
+    },
+    {
+     "startMs": 91541,
+     "text": "the brisk meadow follows the harbour"
+    },
+    {
+     "startMs": 93900,
+     "text": "the gentle cinder turns the violet"
+    },
+    {
+     "startMs": 96396,
+     "text": "the lunar violet hums the marble"
+    },
+    {
+     "startMs": 98329,
+     "text": "the rustic lantern whispers the willow"
+    },
+    {
+     "startMs": 100399,
+     "text": "the brisk velvet paints the lantern"
+    },
+    {
+     "startMs": 102606,
+     "text": "the gentle walnut carries the zephyr"
+    },
+    {
+     "startMs": 104950,
+     "text": "the lunar orchard shelters the timber"
+    },
+    {
+     "startMs": 107431,
+     "text": "the rustic marble gathers the velvet"
+    },
+    {
+     "startMs": 109349,
+     "text": "the brisk zephyr wanders the ferry"
+    },
+    {
+     "startMs": 111404,
+     "text": "the gentle ferry lifts the meadow"
+    },
+    {
+     "startMs": 113596,
+     "text": "the lunar saffron wraps the walnut"
+    },
+    {
+     "startMs": 115925,
+     "text": "the rustic harbour remembers the saffron"
+    },
+    {
+     "startMs": 118391,
+     "text": "the brisk willow follows the cinder"
+    },
+    {
+     "startMs": 120294,
+     "text": "the gentle timber turns the orchard"
+    },
+    {
+     "startMs": 122334,
+     "text": "the lunar meadow hums the harbour"
+    },
+    {
+     "startMs": 124511,
+     "text": "the rustic cinder whispers the violet"
+    },
+    {
+     "startMs": 126825,
+     "text": "the brisk violet paints the marble"
+    },
+    {
+     "startMs": 129276,
+     "text": "the gentle lantern carries the willow"
+    },
+    {
+     "startMs": 131864,
+     "text": "the lunar velvet shelters the lantern"
+    },
+    {
+     "startMs": 133889,
+     "text": "the rustic walnut gathers the zephyr"
+    },
+    {
+     "startMs": 136051,
+     "text": "the brisk orchard wanders the timber"
+    },
+    {
+     "startMs": 138350,
+     "text": "the gentle marble lifts the velvet"
+    },
+    {
+     "startMs": 140786,
+     "text": "the lunar zephyr wraps the ferry"
+    },
+    {
+     "startMs": 143359,
+     "text": "the rustic ferry remembers the meadow"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-188",
+   "bytes": 3900,
+   "syncType": 1,
+   "lineCount": 70,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the hollow orchard paints the cinder"
+    },
+    {
+     "startMs": 6117,
+     "text": "the mellow marble carries the orchard"
+    },
+    {
+     "startMs": 8171,
+     "text": "the solar zephyr shelters the harbour"
+    },
+    {
+     "startMs": 10362,
+     "text": "the crimson ferry gathers the violet"
+    },
+    {
+     "startMs": 12690,
+     "text": "the hollow saffron wanders the marble"
+    },
+    {
+     "startMs": 15155,
+     "text": "the mellow harbour lifts the willow"
+    },
+    {
+     "startMs": 17057,
+     "text": "the solar willow wraps the lantern"
+    },
+    {
+     "startMs": 19096,
+     "text": "the crimson timber remembers the zephyr"
+    },
+    {
+     "startMs": 21272,
+     "text": "the hollow meadow follows the timber"
+    },
+    {
+     "startMs": 23585,
+     "text": "the mellow cinder turns the velvet"
+    },
+    {
+     "startMs": 26035,
+     "text": "the solar violet hums the ferry"
+    },
+    {
+     "startMs": 28622,
+     "text": "the crimson lantern whispers the meadow"
+    },
+    {
+     "startMs": 30646,
+     "text": "the hollow velvet paints the walnut"
+    },
+    {
+     "startMs": 32807,
+     "text": "the mellow walnut carries the saffron"
+    },
+    {
+     "startMs": 35105,
+     "text": "the solar orchard shelters the cinder"
+    },
+    {
+     "startMs": 37540,
+     "text": "the crimson marble gathers the orchard"
+    },
+    {
+     "startMs": 40112,
+     "text": "the hollow zephyr wanders the harbour"
+    },
+    {
+     "startMs": 42121,
+     "text": "the mellow ferry lifts the violet"
+    },
+    {
+     "startMs": 44267,
+     "text": "the solar saffron wraps the marble"
+    },
+    {
+     "startMs": 46550,
+     "text": "the crimson harbour remembers the willow"
+    },
+    {
+     "startMs": 48970,
+     "text": "the hollow willow follows the lantern"
+    },
+    {
+     "startMs": 51527,
+     "text": "the mellow timber turns the zephyr"
+    },
+    {
+     "startMs": 53521,
+     "text": "the solar meadow hums the timber"
+    },
+    {
+     "startMs": 55652,
+     "text": "the crimson cinder whispers the velvet"
+    },
+    {
+     "startMs": 57920,
+     "text": "the hollow violet paints the ferry"
+    },
+    {
+     "startMs": 60325,
+     "text": "the mellow lantern carries the meadow"
+    },
+    {
+     "startMs": 62867,
+     "text": "the solar velvet shelters the walnut"
+    },
+    {
+     "startMs": 64846,
+     "text": "the crimson walnut gathers the saffron"
+    },
+    {
+     "startMs": 66962,
+     "text": "the hollow orchard wanders the cinder"
+    },
+    {
+     "startMs": 69215,
+     "text": "the mellow marble lifts the orchard"
+    },
+    {
+     "startMs": 71605,
+     "text": "the solar zephyr wraps the harbour"
+    },
+    {
+     "startMs": 74132,
+     "text": "the crimson ferry remembers the violet"
+    },
+    {
+     "startMs": 76096,
+     "text": "the hollow saffron follows the marble"
+    },
+    {
+     "startMs": 78197,
+     "text": "the mellow harbour turns the willow"
+    },
+    {
+     "startMs": 80435,
+     "text": "the solar willow hums the lantern"
+    },
+    {
+     "startMs": 82810,
+     "text": "the crimson timber whispers the zephyr"
+    },
+    {
+     "startMs": 85322,
+     "text": "the hollow meadow paints the timber"
+    },
+    {
+     "startMs": 87271,
+     "text": "the mellow cinder carries the velvet"
+    },
+    {
+     "startMs": 89357,
+     "text": "the solar violet shelters the ferry"
+    },
+    {
+     "startMs": 91580,
+     "text": "the crimson lantern gathers the meadow"
+    },
+    {
+     "startMs": 93940,
+     "text": "the hollow velvet wanders the walnut"
+    },
+    {
+     "startMs": 96437,
+     "text": "the mellow walnut lifts the saffron"
+    },
+    {
+     "startMs": 98371,
+     "text": "the solar orchard wraps the cinder"
+    },
+    {
+     "startMs": 100442,
+     "text": "the crimson marble remembers the orchard"
+    },
+    {
+     "startMs": 102650,
+     "text": "the hollow zephyr follows the harbour"
+    },
+    {
+     "startMs": 104995,
+     "text": "the mellow ferry turns the violet"
+    },
+    {
+     "startMs": 107477,
+     "text": "the solar saffron hums the marble"
+    },
+    {
+     "startMs": 109396,
+     "text": "the crimson harbour whispers the willow"
+    },
+    {
+     "startMs": 111452,
+     "text": "the hollow willow paints the lantern"
+    },
+    {
+     "startMs": 113645,
+     "text": "the mellow timber carries the zephyr"
+    },
+    {
+     "startMs": 115975,
+     "text": "the solar meadow shelters the timber"
+    },
+    {
+     "startMs": 118442,
+     "text": "the crimson cinder gathers the velvet"
+    },
+    {
+     "startMs": 120346,
+     "text": "the hollow violet wanders the ferry"
+    },
+    {
+     "startMs": 122387,
+     "text": "the mellow lantern lifts the meadow"
+    },
+    {
+     "startMs": 124565,
+     "text": "the solar velvet wraps the walnut"
+    },
+    {
+     "startMs": 126880,
+     "text": "the crimson walnut remembers the saffron"
+    },
+    {
+     "startMs": 129332,
+     "text": "the hollow orchard follows the cinder"
+    },
+    {
+     "startMs": 131921,
+     "text": "the mellow marble turns the orchard"
+    },
+    {
+     "startMs": 133947,
+     "text": "the solar zephyr hums the harbour"
+    },
+    {
+     "startMs": 136110,
+     "text": "the crimson ferry whispers the violet"
+    },
+    {
+     "startMs": 138410,
+     "text": "the hollow saffron paints the marble"
+    },
+    {
+     "startMs": 140847,
+     "text": "the mellow harbour carries the willow"
+    },
+    {
+     "startMs": 143421,
+     "text": "the solar willow shelters the lantern"
+    },
+    {
+     "startMs": 145432,
+     "text": "the crimson timber gathers the zephyr"
+    },
+    {
+     "startMs": 147580,
+     "text": "the hollow meadow wanders the timber"
+    },
+    {
+     "startMs": 149865,
+     "text": "the mellow cinder lifts the velvet"
+    },
+    {
+     "startMs": 152287,
+     "text": "the solar violet wraps the ferry"
+    },
+    {
+     "startMs": 154846,
+     "text": "the crimson lantern remembers the meadow"
+    },
+    {
+     "startMs": 156842,
+     "text": "the hollow velvet follows the walnut"
+    },
+    {
+     "startMs": 158975,
+     "text": "the mellow walnut turns the saffron"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-203",
+   "bytes": 4500,
+   "syncType": 1,
+   "lineCount": 82,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the ivory ferry remembers the velvet"
+    },
+    {
+     "startMs": 6118,
+     "text": "the quiet saffron follows the ferry"
+    },
+    {
+     "startMs": 8173,
+     "text": "the amber harbour turns the meadow"
+    },
+    {
+     "startMs": 10365,
+     "text": "the dusky willow hums the walnut"
+    },
+    {
+     "startMs": 12694,
+     "text": "the ivory timber whispers the saffron"
+    },
+    {
+     "startMs": 15160,
+     "text": "the quiet meadow paints the cinder"
+    },
+    {
+     "startMs": 17063,
+     "text": "the amber cinder carries the orchard"
+    },
+    {
+     "startMs": 19103,
+     "text": "the dusky violet shelters the harbour"
+    },
+    {
+     "startMs": 21280,
+     "text": "the ivory lantern gathers the violet"
+    },
+    {
+     "startMs": 23594,
+     "text": "the quiet velvet wanders the marble"
+    },
+    {
+     "startMs": 26045,
+     "text": "the amber walnut lifts the willow"
+    },
+    {
+     "startMs": 28633,
+     "text": "the dusky orchard wraps the lantern"
+    },
+    {
+     "startMs": 30658,
+     "text": "the ivory marble remembers the zephyr"
+    },
+    {
+     "startMs": 32820,
+     "text": "the quiet zephyr follows the timber"
+    },
+    {
+     "startMs": 35119,
+     "text": "the amber ferry turns the velvet"
+    },
+    {
+     "startMs": 37555,
+     "text": "the dusky saffron hums the ferry"
+    },
+    {
+     "startMs": 40128,
+     "text": "the ivory harbour whispers the meadow"
+    },
+    {
+     "startMs": 42138,
+     "text": "the quiet willow paints the walnut"
+    },
+    {
+     "startMs": 44285,
+     "text": "the amber timber carries the saffron"
+    },
+    {
+     "startMs": 46569,
+     "text": "the dusky meadow shelters the cinder"
+    },
+    {
+     "startMs": 48990,
+     "text": "the ivory cinder gathers the orchard"
+    },
+    {
+     "startMs": 51548,
+     "text": "the quiet violet wanders the harbour"
+    },
+    {
+     "startMs": 53543,
+     "text": "the amber lantern lifts the violet"
+    },
+    {
+     "startMs": 55675,
+     "text": "the dusky velvet wraps the marble"
+    },
+    {
+     "startMs": 57944,
+     "text": "the ivory walnut remembers the willow"
+    },
+    {
+     "startMs": 60350,
+     "text": "the quiet orchard follows the lantern"
+    },
+    {
+     "startMs": 62893,
+     "text": "the amber marble turns the zephyr"
+    },
+    {
+     "startMs": 64873,
+     "text": "the dusky zephyr hums the timber"
+    },
+    {
+     "startMs": 66990,
+     "text": "the ivory ferry whispers the velvet"
+    },
+    {
+     "startMs": 69244,
+     "text": "the quiet saffron paints the ferry"
+    },
+    {
+     "startMs": 71635,
+     "text": "the amber harbour carries the meadow"
+    },
+    {
+     "startMs": 74163,
+     "text": "the dusky willow shelters the walnut"
+    },
+    {
+     "startMs": 76128,
+     "text": "the ivory timber gathers the saffron"
+    },
+    {
+     "startMs": 78230,
+     "text": "the quiet meadow wanders the cinder"
+    },
+    {
+     "startMs": 80469,
+     "text": "the amber cinder lifts the orchard"
+    },
+    {
+     "startMs": 82845,
+     "text": "the dusky violet wraps the harbour"
+    },
+    {
+     "startMs": 85358,
+     "text": "the ivory lantern remembers the violet"
+    },
+    {
+     "startMs": 87308,
+     "text": "the quiet velvet follows the marble"
+    },
+    {
+     "startMs": 89395,
+     "text": "the amber walnut turns the willow"
+    },
+    {
+     "startMs": 91619,
+     "text": "the dusky orchard hums the lantern"
+    },
+    {
+     "startMs": 93980,
+     "text": "the ivory marble whispers the zephyr"
+    },
+    {
+     "startMs": 96478,
+     "text": "the quiet zephyr paints the timber"
+    },
+    {
+     "startMs": 98413,
+     "text": "the amber ferry carries the velvet"
+    },
+    {
+     "startMs": 100485,
+     "text": "the dusky saffron shelters the ferry"
+    },
+    {
+     "startMs": 102694,
+     "text": "the ivory harbour gathers the meadow"
+    },
+    {
+     "startMs": 105040,
+     "text": "the quiet willow wanders the walnut"
+    },
+    {
+     "startMs": 107523,
+     "text": "the amber timber lifts the saffron"
+    },
+    {
+     "startMs": 109443,
+     "text": "the dusky meadow wraps the cinder"
+    },
+    {
+     "startMs": 111500,
+     "text": "the ivory cinder remembers the orchard"
+    },
+    {
+     "startMs": 113694,
+     "text": "the quiet violet follows the harbour"
+    },
+    {
+     "startMs": 116025,
+     "text": "the amber lantern turns the violet"
+    },
+    {
+     "startMs": 118493,
+     "text": "the dusky velvet hums the marble"
+    },
+    {
+     "startMs": 120398,
+     "text": "the ivory walnut whispers the willow"
+    },
+    {
+     "startMs": 122440,
+     "text": "the quiet orchard paints the lantern"
+    },
+    {
+     "startMs": 124619,
+     "text": "the amber marble carries the zephyr"
+    },
+    {
+     "startMs": 126935,
+     "text": "the dusky zephyr shelters the timber"
+    },
+    {
+     "startMs": 129388,
+     "text": "the ivory ferry gathers the velvet"
+    },
+    {
+     "startMs": 131978,
+     "text": "the quiet saffron wanders the ferry"
+    },
+    {
+     "startMs": 134005,
+     "text": "the amber harbour lifts the meadow"
+    },
+    {
+     "startMs": 136169,
+     "text": "the dusky willow wraps the walnut"
+    },
+    {
+     "startMs": 138470,
+     "text": "the ivory timber remembers the saffron"
+    },
+    {
+     "startMs": 140908,
+     "text": "the quiet meadow follows the cinder"
+    },
+    {
+     "startMs": 143483,
+     "text": "the amber cinder turns the orchard"
+    },
+    {
+     "startMs": 145495,
+     "text": "the dusky violet hums the harbour"
+    },
+    {
+     "startMs": 147644,
+     "text": "the ivory lantern whispers the violet"
+    },
+    {
+     "startMs": 149930,
+     "text": "the quiet velvet paints the marble"
+    },
+    {
+     "startMs": 152353,
+     "text": "the amber walnut carries the willow"
+    },
+    {
+     "startMs": 154913,
+     "text": "the dusky orchard shelters the lantern"
+    },
+    {
+     "startMs": 156910,
+     "text": "the ivory marble gathers the zephyr"
+    },
+    {
+     "startMs": 159044,
+     "text": "the quiet zephyr wanders the timber"
+    },
+    {
+     "startMs": 161315,
+     "text": "the amber ferry lifts the velvet"
+    },
+    {
+     "startMs": 163723,
+     "text": "the dusky saffron wraps the ferry"
+    },
+    {
+     "startMs": 166268,
+     "text": "the ivory harbour remembers the meadow"
+    },
+    {
+     "startMs": 168250,
+     "text": "the quiet willow follows the walnut"
+    },
+    {
+     "startMs": 170369,
+     "text": "the amber timber turns the saffron"
+    },
+    {
+     "startMs": 172625,
+     "text": "the dusky meadow hums the cinder"
+    },
+    {
+     "startMs": 175018,
+     "text": "the ivory cinder whispers the orchard"
+    },
+    {
+     "startMs": 177548,
+     "text": "the quiet violet paints the harbour"
+    },
+    {
+     "startMs": 179515,
+     "text": "the amber lantern carries the violet"
+    },
+    {
+     "startMs": 181619,
+     "text": "the dusky velvet shelters the marble"
+    },
+    {
+     "startMs": 183860,
+     "text": "the ivory walnut gathers the willow"
+    },
+    {
+     "startMs": 186238,
+     "text": "the quiet orchard wanders the lantern"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-219",
+   "bytes": 7122,
+   "syncType": 1,
+   "lineCount": 125,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the lunar velvet shelters the timber"
+    },
+    {
+     "startMs": 6107,
+     "text": "the rustic walnut gathers the velvet"
+    },
+    {
+     "startMs": 8151,
+     "text": "the brisk orchard wanders the ferry"
+    },
+    {
+     "startMs": 10332,
+     "text": "the gentle marble lifts the meadow"
+    },
+    {
+     "startMs": 12650,
+     "text": "the lunar zephyr wraps the walnut"
+    },
+    {
+     "startMs": 15105,
+     "text": "the rustic ferry remembers the saffron"
+    },
+    {
+     "startMs": 17697,
+     "text": "the brisk saffron follows the cinder"
+    },
+    {
+     "startMs": 19726,
+     "text": "the gentle harbour turns the orchard"
+    },
+    {
+     "startMs": 21892,
+     "text": "the lunar willow hums the harbour"
+    },
+    {
+     "startMs": 24195,
+     "text": "the rustic timber whispers the violet"
+    },
+    {
+     "startMs": 26635,
+     "text": "the brisk meadow paints the marble"
+    },
+    {
+     "startMs": 29212,
+     "text": "the gentle cinder carries the willow"
+    },
+    {
+     "startMs": 31226,
+     "text": "the lunar violet shelters the lantern"
+    },
+    {
+     "startMs": 33377,
+     "text": "the rustic lantern gathers the zephyr"
+    },
+    {
+     "startMs": 35665,
+     "text": "the brisk velvet wanders the timber"
+    },
+    {
+     "startMs": 38090,
+     "text": "the gentle walnut lifts the velvet"
+    },
+    {
+     "startMs": 40652,
+     "text": "the lunar orchard wraps the ferry"
+    },
+    {
+     "startMs": 42651,
+     "text": "the rustic marble remembers the meadow"
+    },
+    {
+     "startMs": 44787,
+     "text": "the brisk zephyr follows the walnut"
+    },
+    {
+     "startMs": 47060,
+     "text": "the gentle ferry turns the saffron"
+    },
+    {
+     "startMs": 49470,
+     "text": "the lunar saffron hums the cinder"
+    },
+    {
+     "startMs": 52017,
+     "text": "the rustic harbour whispers the orchard"
+    },
+    {
+     "startMs": 54001,
+     "text": "the brisk willow paints the harbour"
+    },
+    {
+     "startMs": 56122,
+     "text": "the gentle timber carries the violet"
+    },
+    {
+     "startMs": 58380,
+     "text": "the lunar meadow shelters the marble"
+    },
+    {
+     "startMs": 60775,
+     "text": "the rustic cinder gathers the willow"
+    },
+    {
+     "startMs": 63307,
+     "text": "the brisk violet wanders the lantern"
+    },
+    {
+     "startMs": 65276,
+     "text": "the gentle lantern lifts the zephyr"
+    },
+    {
+     "startMs": 67382,
+     "text": "the lunar velvet wraps the timber"
+    },
+    {
+     "startMs": 69625,
+     "text": "the rustic walnut remembers the velvet"
+    },
+    {
+     "startMs": 72005,
+     "text": "the brisk orchard follows the ferry"
+    },
+    {
+     "startMs": 74522,
+     "text": "the gentle marble turns the meadow"
+    },
+    {
+     "startMs": 76476,
+     "text": "the lunar zephyr hums the walnut"
+    },
+    {
+     "startMs": 78567,
+     "text": "the rustic ferry whispers the saffron"
+    },
+    {
+     "startMs": 80795,
+     "text": "the brisk saffron paints the cinder"
+    },
+    {
+     "startMs": 83160,
+     "text": "the gentle harbour carries the orchard"
+    },
+    {
+     "startMs": 85662,
+     "text": "the lunar willow shelters the harbour"
+    },
+    {
+     "startMs": 87601,
+     "text": "the rustic timber gathers the violet"
+    },
+    {
+     "startMs": 89677,
+     "text": "the brisk meadow wanders the marble"
+    },
+    {
+     "startMs": 91890,
+     "text": "the gentle cinder lifts the willow"
+    },
+    {
+     "startMs": 94240,
+     "text": "the lunar violet wraps the lantern"
+    },
+    {
+     "startMs": 96727,
+     "text": "the rustic lantern remembers the zephyr"
+    },
+    {
+     "startMs": 98651,
+     "text": "the brisk velvet follows the timber"
+    },
+    {
+     "startMs": 100712,
+     "text": "the gentle walnut turns the velvet"
+    },
+    {
+     "startMs": 102910,
+     "text": "the lunar orchard hums the ferry"
+    },
+    {
+     "startMs": 105245,
+     "text": "the rustic marble whispers the meadow"
+    },
+    {
+     "startMs": 107717,
+     "text": "the brisk zephyr paints the walnut"
+    },
+    {
+     "startMs": 109626,
+     "text": "the gentle ferry carries the saffron"
+    },
+    {
+     "startMs": 111672,
+     "text": "the lunar saffron shelters the cinder"
+    },
+    {
+     "startMs": 113855,
+     "text": "the rustic harbour gathers the orchard"
+    },
+    {
+     "startMs": 116175,
+     "text": "the brisk willow wanders the harbour"
+    },
+    {
+     "startMs": 118632,
+     "text": "the gentle timber lifts the violet"
+    },
+    {
+     "startMs": 121226,
+     "text": "the lunar meadow wraps the marble"
+    },
+    {
+     "startMs": 123257,
+     "text": "the rustic cinder remembers the willow"
+    },
+    {
+     "startMs": 125425,
+     "text": "the brisk violet follows the lantern"
+    },
+    {
+     "startMs": 127730,
+     "text": "the gentle lantern turns the zephyr"
+    },
+    {
+     "startMs": 130172,
+     "text": "the lunar velvet hums the timber"
+    },
+    {
+     "startMs": 132751,
+     "text": "the rustic walnut whispers the velvet"
+    },
+    {
+     "startMs": 134767,
+     "text": "the brisk orchard paints the ferry"
+    },
+    {
+     "startMs": 136920,
+     "text": "the gentle marble carries the meadow"
+    },
+    {
+     "startMs": 139210,
+     "text": "the lunar zephyr shelters the walnut"
+    },
+    {
+     "startMs": 141637,
+     "text": "the rustic ferry gathers the saffron"
+    },
+    {
+     "startMs": 144201,
+     "text": "the brisk saffron wanders the cinder"
+    },
+    {
+     "startMs": 146202,
+     "text": "the gentle harbour lifts the orchard"
+    },
+    {
+     "startMs": 148340,
+     "text": "the lunar willow wraps the harbour"
+    },
+    {
+     "startMs": 150615,
+     "text": "the rustic timber remembers the violet"
+    },
+    {
+     "startMs": 153027,
+     "text": "the brisk meadow follows the marble"
+    },
+    {
+     "startMs": 155576,
+     "text": "the gentle cinder turns the willow"
+    },
+    {
+     "startMs": 157562,
+     "text": "the lunar violet hums the lantern"
+    },
+    {
+     "startMs": 159685,
+     "text": "the rustic lantern whispers the zephyr"
+    },
+    {
+     "startMs": 161945,
+     "text": "the brisk velvet paints the timber"
+    },
+    {
+     "startMs": 164342,
+     "text": "the gentle walnut carries the velvet"
+    },
+    {
+     "startMs": 166876,
+     "text": "the lunar orchard shelters the ferry"
+    },
+    {
+     "startMs": 168847,
+     "text": "the rustic marble gathers the meadow"
+    },
+    {
+     "startMs": 170955,
+     "text": "the brisk zephyr wanders the walnut"
+    },
+    {
+     "startMs": 173200,
+     "text": "the gentle ferry lifts the saffron"
+    },
+    {
+     "startMs": 175582,
+     "text": "the lunar saffron wraps the cinder"
+    },
+    {
+     "startMs": 178101,
+     "text": "the rustic harbour remembers the orchard"
+    },
+    {
+     "startMs": 180057,
+     "text": "the brisk willow follows the harbour"
+    },
+    {
+     "startMs": 182150,
+     "text": "the gentle timber turns the violet"
+    },
+    {
+     "startMs": 184380,
+     "text": "the lunar meadow hums the marble"
+    },
+    {
+     "startMs": 186747,
+     "text": "the rustic cinder whispers the willow"
+    },
+    {
+     "startMs": 189251,
+     "text": "the brisk violet paints the lantern"
+    },
+    {
+     "startMs": 191192,
+     "text": "the gentle lantern carries the zephyr"
+    },
+    {
+     "startMs": 193270,
+     "text": "the lunar velvet shelters the timber"
+    },
+    {
+     "startMs": 195485,
+     "text": "the rustic walnut gathers the velvet"
+    },
+    {
+     "startMs": 197837,
+     "text": "the brisk orchard wanders the ferry"
+    },
+    {
+     "startMs": 200326,
+     "text": "the gentle marble lifts the meadow"
+    },
+    {
+     "startMs": 202252,
+     "text": "the lunar zephyr wraps the walnut"
+    },
+    {
+     "startMs": 204315,
+     "text": "the rustic ferry remembers the saffron"
+    },
+    {
+     "startMs": 206515,
+     "text": "the brisk saffron follows the cinder"
+    },
+    {
+     "startMs": 208852,
+     "text": "the gentle harbour turns the orchard"
+    },
+    {
+     "startMs": 211326,
+     "text": "the lunar willow hums the harbour"
+    },
+    {
+     "startMs": 213237,
+     "text": "the rustic timber whispers the violet"
+    },
+    {
+     "startMs": 215285,
+     "text": "the brisk meadow paints the marble"
+    },
+    {
+     "startMs": 217470,
+     "text": "the gentle cinder carries the willow"
+    },
+    {
+     "startMs": 219792,
+     "text": "the lunar violet shelters the lantern"
+    },
+    {
+     "startMs": 222251,
+     "text": "the rustic lantern gathers the zephyr"
+    },
+    {
+     "startMs": 224847,
+     "text": "the brisk velvet wanders the timber"
+    },
+    {
+     "startMs": 226880,
+     "text": "the gentle walnut lifts the velvet"
+    },
+    {
+     "startMs": 229050,
+     "text": "the lunar orchard wraps the ferry"
+    },
+    {
+     "startMs": 231357,
+     "text": "the rustic marble remembers the meadow"
+    },
+    {
+     "startMs": 233801,
+     "text": "the brisk zephyr follows the walnut"
+    },
+    {
+     "startMs": 236382,
+     "text": "the gentle ferry turns the saffron"
+    },
+    {
+     "startMs": 238400,
+     "text": "the lunar saffron hums the cinder"
+    },
+    {
+     "startMs": 240555,
+     "text": "the rustic harbour whispers the orchard"
+    },
+    {
+     "startMs": 242847,
+     "text": "the brisk willow paints the harbour"
+    },
+    {
+     "startMs": 245276,
+     "text": "the gentle timber carries the violet"
+    },
+    {
+     "startMs": 247842,
+     "text": "the lunar meadow shelters the marble"
+    },
+    {
+     "startMs": 249845,
+     "text": "the rustic cinder gathers the willow"
+    },
+    {
+     "startMs": 251985,
+     "text": "the brisk violet wanders the lantern"
+    },
+    {
+     "startMs": 254262,
+     "text": "the gentle lantern lifts the zephyr"
+    },
+    {
+     "startMs": 256676,
+     "text": "the lunar velvet wraps the timber"
+    },
+    {
+     "startMs": 259227,
+     "text": "the rustic walnut remembers the velvet"
+    },
+    {
+     "startMs": 261215,
+     "text": "the brisk orchard follows the ferry"
+    },
+    {
+     "startMs": 263340,
+     "text": "the gentle marble turns the meadow"
+    },
+    {
+     "startMs": 265602,
+     "text": "the lunar zephyr hums the walnut"
+    },
+    {
+     "startMs": 268001,
+     "text": "the rustic ferry whispers the saffron"
+    },
+    {
+     "startMs": 270537,
+     "text": "the brisk saffron paints the cinder"
+    },
+    {
+     "startMs": 272510,
+     "text": "the gentle harbour carries the orchard"
+    },
+    {
+     "startMs": 274620,
+     "text": "the lunar willow shelters the harbour"
+    },
+    {
+     "startMs": 276867,
+     "text": "the rustic timber gathers the violet"
+    },
+    {
+     "startMs": 279251,
+     "text": "the brisk meadow wanders the marble"
+    },
+    {
+     "startMs": 281772,
+     "text": "the gentle cinder lifts the willow"
+    },
+    {
+     "startMs": 283730,
+     "text": "the lunar violet wraps the lantern"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-227",
+   "bytes": 4800,
+   "syncType": 1,
+   "lineCount": 88,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the lunar willow shelters the marble"
+    },
+    {
+     "startMs": 6119,
+     "text": "the rustic timber gathers the willow"
+    },
+    {
+     "startMs": 8175,
+     "text": "the brisk meadow wanders the lantern"
+    },
+    {
+     "startMs": 10368,
+     "text": "the gentle cinder lifts the zephyr"
+    },
+    {
+     "startMs": 12698,
+     "text": "the lunar violet wraps the timber"
+    },
+    {
+     "startMs": 15165,
+     "text": "the rustic lantern remembers the velvet"
+    },
+    {
+     "startMs": 17069,
+     "text": "the brisk velvet follows the ferry"
+    },
+    {
+     "startMs": 19110,
+     "text": "the gentle walnut turns the meadow"
+    },
+    {
+     "startMs": 21288,
+     "text": "the lunar orchard hums the walnut"
+    },
+    {
+     "startMs": 23603,
+     "text": "the rustic marble whispers the saffron"
+    },
+    {
+     "startMs": 26055,
+     "text": "the brisk zephyr paints the cinder"
+    },
+    {
+     "startMs": 28644,
+     "text": "the gentle ferry carries the orchard"
+    },
+    {
+     "startMs": 30670,
+     "text": "the lunar saffron shelters the harbour"
+    },
+    {
+     "startMs": 32833,
+     "text": "the rustic harbour gathers the violet"
+    },
+    {
+     "startMs": 35133,
+     "text": "the brisk willow wanders the marble"
+    },
+    {
+     "startMs": 37570,
+     "text": "the gentle timber lifts the willow"
+    },
+    {
+     "startMs": 40144,
+     "text": "the lunar meadow wraps the lantern"
+    },
+    {
+     "startMs": 42155,
+     "text": "the rustic cinder remembers the zephyr"
+    },
+    {
+     "startMs": 44303,
+     "text": "the brisk violet follows the timber"
+    },
+    {
+     "startMs": 46588,
+     "text": "the gentle lantern turns the velvet"
+    },
+    {
+     "startMs": 49010,
+     "text": "the lunar velvet hums the ferry"
+    },
+    {
+     "startMs": 51569,
+     "text": "the rustic walnut whispers the meadow"
+    },
+    {
+     "startMs": 53565,
+     "text": "the brisk orchard paints the walnut"
+    },
+    {
+     "startMs": 55698,
+     "text": "the gentle marble carries the saffron"
+    },
+    {
+     "startMs": 57968,
+     "text": "the lunar zephyr shelters the cinder"
+    },
+    {
+     "startMs": 60375,
+     "text": "the rustic ferry gathers the orchard"
+    },
+    {
+     "startMs": 62919,
+     "text": "the brisk saffron wanders the harbour"
+    },
+    {
+     "startMs": 64900,
+     "text": "the gentle harbour lifts the violet"
+    },
+    {
+     "startMs": 67018,
+     "text": "the lunar willow wraps the marble"
+    },
+    {
+     "startMs": 69273,
+     "text": "the rustic timber remembers the willow"
+    },
+    {
+     "startMs": 71665,
+     "text": "the brisk meadow follows the lantern"
+    },
+    {
+     "startMs": 74194,
+     "text": "the gentle cinder turns the zephyr"
+    },
+    {
+     "startMs": 76160,
+     "text": "the lunar violet hums the timber"
+    },
+    {
+     "startMs": 78263,
+     "text": "the rustic lantern whispers the velvet"
+    },
+    {
+     "startMs": 80503,
+     "text": "the brisk velvet paints the ferry"
+    },
+    {
+     "startMs": 82880,
+     "text": "the gentle walnut carries the meadow"
+    },
+    {
+     "startMs": 85394,
+     "text": "the lunar orchard shelters the walnut"
+    },
+    {
+     "startMs": 87345,
+     "text": "the rustic marble gathers the saffron"
+    },
+    {
+     "startMs": 89433,
+     "text": "the brisk zephyr wanders the cinder"
+    },
+    {
+     "startMs": 91658,
+     "text": "the gentle ferry lifts the orchard"
+    },
+    {
+     "startMs": 94020,
+     "text": "the lunar saffron wraps the harbour"
+    },
+    {
+     "startMs": 96519,
+     "text": "the rustic harbour remembers the violet"
+    },
+    {
+     "startMs": 98455,
+     "text": "the brisk willow follows the marble"
+    },
+    {
+     "startMs": 100528,
+     "text": "the gentle timber turns the willow"
+    },
+    {
+     "startMs": 102738,
+     "text": "the lunar meadow hums the lantern"
+    },
+    {
+     "startMs": 105085,
+     "text": "the rustic cinder whispers the zephyr"
+    },
+    {
+     "startMs": 107569,
+     "text": "the brisk violet paints the timber"
+    },
+    {
+     "startMs": 109490,
+     "text": "the gentle lantern carries the velvet"
+    },
+    {
+     "startMs": 111548,
+     "text": "the lunar velvet shelters the ferry"
+    },
+    {
+     "startMs": 113743,
+     "text": "the rustic walnut gathers the meadow"
+    },
+    {
+     "startMs": 116075,
+     "text": "the brisk orchard wanders the walnut"
+    },
+    {
+     "startMs": 118544,
+     "text": "the gentle marble lifts the saffron"
+    },
+    {
+     "startMs": 120450,
+     "text": "the lunar zephyr wraps the cinder"
+    },
+    {
+     "startMs": 122493,
+     "text": "the rustic ferry remembers the orchard"
+    },
+    {
+     "startMs": 124673,
+     "text": "the brisk saffron follows the harbour"
+    },
+    {
+     "startMs": 126990,
+     "text": "the gentle harbour turns the violet"
+    },
+    {
+     "startMs": 129444,
+     "text": "the lunar willow hums the marble"
+    },
+    {
+     "startMs": 132035,
+     "text": "the rustic timber whispers the willow"
+    },
+    {
+     "startMs": 134063,
+     "text": "the brisk meadow paints the lantern"
+    },
+    {
+     "startMs": 136228,
+     "text": "the gentle cinder carries the zephyr"
+    },
+    {
+     "startMs": 138530,
+     "text": "the lunar violet shelters the timber"
+    },
+    {
+     "startMs": 140969,
+     "text": "the rustic lantern gathers the velvet"
+    },
+    {
+     "startMs": 143545,
+     "text": "the brisk velvet wanders the ferry"
+    },
+    {
+     "startMs": 145558,
+     "text": "the gentle walnut lifts the meadow"
+    },
+    {
+     "startMs": 147708,
+     "text": "the lunar orchard wraps the walnut"
+    },
+    {
+     "startMs": 149995,
+     "text": "the rustic marble remembers the saffron"
+    },
+    {
+     "startMs": 152419,
+     "text": "the brisk zephyr follows the cinder"
+    },
+    {
+     "startMs": 154980,
+     "text": "the gentle ferry turns the orchard"
+    },
+    {
+     "startMs": 156978,
+     "text": "the lunar saffron hums the harbour"
+    },
+    {
+     "startMs": 159113,
+     "text": "the rustic harbour whispers the violet"
+    },
+    {
+     "startMs": 161385,
+     "text": "the brisk willow paints the marble"
+    },
+    {
+     "startMs": 163794,
+     "text": "the gentle timber carries the willow"
+    },
+    {
+     "startMs": 166340,
+     "text": "the lunar meadow shelters the lantern"
+    },
+    {
+     "startMs": 168323,
+     "text": "the rustic cinder gathers the zephyr"
+    },
+    {
+     "startMs": 170443,
+     "text": "the brisk violet wanders the timber"
+    },
+    {
+     "startMs": 172700,
+     "text": "the gentle lantern lifts the velvet"
+    },
+    {
+     "startMs": 175094,
+     "text": "the lunar velvet wraps the ferry"
+    },
+    {
+     "startMs": 177625,
+     "text": "the rustic walnut remembers the meadow"
+    },
+    {
+     "startMs": 179593,
+     "text": "the brisk orchard follows the walnut"
+    },
+    {
+     "startMs": 181698,
+     "text": "the gentle marble turns the saffron"
+    },
+    {
+     "startMs": 183940,
+     "text": "the lunar zephyr hums the cinder"
+    },
+    {
+     "startMs": 186319,
+     "text": "the rustic ferry whispers the orchard"
+    },
+    {
+     "startMs": 188835,
+     "text": "the brisk saffron paints the harbour"
+    },
+    {
+     "startMs": 190788,
+     "text": "the gentle harbour carries the violet"
+    },
+    {
+     "startMs": 192878,
+     "text": "the lunar willow shelters the marble"
+    },
+    {
+     "startMs": 195105,
+     "text": "the rustic timber gathers the willow"
+    },
+    {
+     "startMs": 197469,
+     "text": "the brisk meadow wanders the lantern"
+    },
+    {
+     "startMs": 199970,
+     "text": "the gentle cinder lifts the zephyr"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-241",
+   "bytes": 5100,
+   "syncType": 1,
+   "lineCount": 94,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the mellow cinder turns the saffron"
+    },
+    {
+     "startMs": 6120,
+     "text": "the solar violet hums the cinder"
+    },
+    {
+     "startMs": 8177,
+     "text": "the crimson lantern whispers the orchard"
+    },
+    {
+     "startMs": 10371,
+     "text": "the hollow velvet paints the harbour"
+    },
+    {
+     "startMs": 12702,
+     "text": "the mellow walnut carries the violet"
+    },
+    {
+     "startMs": 15170,
+     "text": "the solar orchard shelters the marble"
+    },
+    {
+     "startMs": 17075,
+     "text": "the crimson marble gathers the willow"
+    },
+    {
+     "startMs": 19117,
+     "text": "the hollow zephyr wanders the lantern"
+    },
+    {
+     "startMs": 21296,
+     "text": "the mellow ferry lifts the zephyr"
+    },
+    {
+     "startMs": 23612,
+     "text": "the solar saffron wraps the timber"
+    },
+    {
+     "startMs": 26065,
+     "text": "the crimson harbour remembers the velvet"
+    },
+    {
+     "startMs": 28655,
+     "text": "the hollow willow follows the ferry"
+    },
+    {
+     "startMs": 30682,
+     "text": "the mellow timber turns the meadow"
+    },
+    {
+     "startMs": 32846,
+     "text": "the solar meadow hums the walnut"
+    },
+    {
+     "startMs": 35147,
+     "text": "the crimson cinder whispers the saffron"
+    },
+    {
+     "startMs": 37585,
+     "text": "the hollow violet paints the cinder"
+    },
+    {
+     "startMs": 40160,
+     "text": "the mellow lantern carries the orchard"
+    },
+    {
+     "startMs": 42172,
+     "text": "the solar velvet shelters the harbour"
+    },
+    {
+     "startMs": 44321,
+     "text": "the crimson walnut gathers the violet"
+    },
+    {
+     "startMs": 46607,
+     "text": "the hollow orchard wanders the marble"
+    },
+    {
+     "startMs": 49030,
+     "text": "the mellow marble lifts the willow"
+    },
+    {
+     "startMs": 51590,
+     "text": "the solar zephyr wraps the lantern"
+    },
+    {
+     "startMs": 53587,
+     "text": "the crimson ferry remembers the zephyr"
+    },
+    {
+     "startMs": 55721,
+     "text": "the hollow saffron follows the timber"
+    },
+    {
+     "startMs": 57992,
+     "text": "the mellow harbour turns the velvet"
+    },
+    {
+     "startMs": 60400,
+     "text": "the solar willow hums the ferry"
+    },
+    {
+     "startMs": 62945,
+     "text": "the crimson timber whispers the meadow"
+    },
+    {
+     "startMs": 64927,
+     "text": "the hollow meadow paints the walnut"
+    },
+    {
+     "startMs": 67046,
+     "text": "the mellow cinder carries the saffron"
+    },
+    {
+     "startMs": 69302,
+     "text": "the solar violet shelters the cinder"
+    },
+    {
+     "startMs": 71695,
+     "text": "the crimson lantern gathers the orchard"
+    },
+    {
+     "startMs": 74225,
+     "text": "the hollow velvet wanders the harbour"
+    },
+    {
+     "startMs": 76192,
+     "text": "the mellow walnut lifts the violet"
+    },
+    {
+     "startMs": 78296,
+     "text": "the solar orchard wraps the marble"
+    },
+    {
+     "startMs": 80537,
+     "text": "the crimson marble remembers the willow"
+    },
+    {
+     "startMs": 82915,
+     "text": "the hollow zephyr follows the lantern"
+    },
+    {
+     "startMs": 85430,
+     "text": "the mellow ferry turns the zephyr"
+    },
+    {
+     "startMs": 87382,
+     "text": "the solar saffron hums the timber"
+    },
+    {
+     "startMs": 89471,
+     "text": "the crimson harbour whispers the velvet"
+    },
+    {
+     "startMs": 91697,
+     "text": "the hollow willow paints the ferry"
+    },
+    {
+     "startMs": 94060,
+     "text": "the mellow timber carries the meadow"
+    },
+    {
+     "startMs": 96560,
+     "text": "the solar meadow shelters the walnut"
+    },
+    {
+     "startMs": 98497,
+     "text": "the crimson cinder gathers the saffron"
+    },
+    {
+     "startMs": 100571,
+     "text": "the hollow violet wanders the cinder"
+    },
+    {
+     "startMs": 102782,
+     "text": "the mellow lantern lifts the orchard"
+    },
+    {
+     "startMs": 105130,
+     "text": "the solar velvet wraps the harbour"
+    },
+    {
+     "startMs": 107615,
+     "text": "the crimson walnut remembers the violet"
+    },
+    {
+     "startMs": 109537,
+     "text": "the hollow orchard follows the marble"
+    },
+    {
+     "startMs": 111596,
+     "text": "the mellow marble turns the willow"
+    },
+    {
+     "startMs": 113792,
+     "text": "the solar zephyr hums the lantern"
+    },
+    {
+     "startMs": 116125,
+     "text": "the crimson ferry whispers the zephyr"
+    },
+    {
+     "startMs": 118595,
+     "text": "the hollow saffron paints the timber"
+    },
+    {
+     "startMs": 120502,
+     "text": "the mellow harbour carries the velvet"
+    },
+    {
+     "startMs": 122546,
+     "text": "the solar willow shelters the ferry"
+    },
+    {
+     "startMs": 124727,
+     "text": "the crimson timber gathers the meadow"
+    },
+    {
+     "startMs": 127045,
+     "text": "the hollow meadow wanders the walnut"
+    },
+    {
+     "startMs": 129500,
+     "text": "the mellow cinder lifts the saffron"
+    },
+    {
+     "startMs": 132092,
+     "text": "the solar violet wraps the cinder"
+    },
+    {
+     "startMs": 134121,
+     "text": "the crimson lantern remembers the orchard"
+    },
+    {
+     "startMs": 136287,
+     "text": "the hollow velvet follows the harbour"
+    },
+    {
+     "startMs": 138590,
+     "text": "the mellow walnut turns the violet"
+    },
+    {
+     "startMs": 141030,
+     "text": "the solar orchard hums the marble"
+    },
+    {
+     "startMs": 143607,
+     "text": "the crimson marble whispers the willow"
+    },
+    {
+     "startMs": 145621,
+     "text": "the hollow zephyr paints the lantern"
+    },
+    {
+     "startMs": 147772,
+     "text": "the mellow ferry carries the zephyr"
+    },
+    {
+     "startMs": 150060,
+     "text": "the solar saffron shelters the timber"
+    },
+    {
+     "startMs": 152485,
+     "text": "the crimson harbour gathers the velvet"
+    },
+    {
+     "startMs": 155047,
+     "text": "the hollow willow wanders the ferry"
+    },
+    {
+     "startMs": 157046,
+     "text": "the mellow timber lifts the meadow"
+    },
+    {
+     "startMs": 159182,
+     "text": "the solar meadow wraps the walnut"
+    },
+    {
+     "startMs": 161455,
+     "text": "the crimson cinder remembers the saffron"
+    },
+    {
+     "startMs": 163865,
+     "text": "the hollow violet follows the cinder"
+    },
+    {
+     "startMs": 166412,
+     "text": "the mellow lantern turns the orchard"
+    },
+    {
+     "startMs": 168396,
+     "text": "the solar velvet hums the harbour"
+    },
+    {
+     "startMs": 170517,
+     "text": "the crimson walnut whispers the violet"
+    },
+    {
+     "startMs": 172775,
+     "text": "the hollow orchard paints the marble"
+    },
+    {
+     "startMs": 175170,
+     "text": "the mellow marble carries the willow"
+    },
+    {
+     "startMs": 177702,
+     "text": "the solar zephyr shelters the lantern"
+    },
+    {
+     "startMs": 179671,
+     "text": "the crimson ferry gathers the zephyr"
+    },
+    {
+     "startMs": 181777,
+     "text": "the hollow saffron wanders the timber"
+    },
+    {
+     "startMs": 184020,
+     "text": "the mellow harbour lifts the velvet"
+    },
+    {
+     "startMs": 186400,
+     "text": "the solar willow wraps the ferry"
+    },
+    {
+     "startMs": 188917,
+     "text": "the crimson timber remembers the meadow"
+    },
+    {
+     "startMs": 190871,
+     "text": "the hollow meadow follows the walnut"
+    },
+    {
+     "startMs": 192962,
+     "text": "the mellow cinder turns the saffron"
+    },
+    {
+     "startMs": 195190,
+     "text": "the solar violet hums the cinder"
+    },
+    {
+     "startMs": 197555,
+     "text": "the crimson lantern whispers the orchard"
+    },
+    {
+     "startMs": 200057,
+     "text": "the hollow velvet paints the harbour"
+    },
+    {
+     "startMs": 201996,
+     "text": "the mellow walnut carries the violet"
+    },
+    {
+     "startMs": 204072,
+     "text": "the solar orchard shelters the marble"
+    },
+    {
+     "startMs": 206285,
+     "text": "the crimson marble gathers the willow"
+    },
+    {
+     "startMs": 208635,
+     "text": "the hollow zephyr wanders the lantern"
+    },
+    {
+     "startMs": 211122,
+     "text": "the mellow ferry lifts the zephyr"
+    },
+    {
+     "startMs": 213046,
+     "text": "the solar saffron wraps the timber"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-258",
+   "bytes": 5500,
+   "syncType": 1,
+   "lineCount": 101,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the quiet velvet wanders the timber"
+    },
+    {
+     "startMs": 6121,
+     "text": "the amber walnut lifts the velvet"
+    },
+    {
+     "startMs": 8179,
+     "text": "the dusky orchard wraps the ferry"
+    },
+    {
+     "startMs": 10374,
+     "text": "the ivory marble remembers the meadow"
+    },
+    {
+     "startMs": 12706,
+     "text": "the quiet zephyr follows the walnut"
+    },
+    {
+     "startMs": 15175,
+     "text": "the amber ferry turns the saffron"
+    },
+    {
+     "startMs": 17081,
+     "text": "the dusky saffron hums the cinder"
+    },
+    {
+     "startMs": 19124,
+     "text": "the ivory harbour whispers the orchard"
+    },
+    {
+     "startMs": 21304,
+     "text": "the quiet willow paints the harbour"
+    },
+    {
+     "startMs": 23621,
+     "text": "the amber timber carries the violet"
+    },
+    {
+     "startMs": 26075,
+     "text": "the dusky meadow shelters the marble"
+    },
+    {
+     "startMs": 28666,
+     "text": "the ivory cinder gathers the willow"
+    },
+    {
+     "startMs": 30694,
+     "text": "the quiet violet wanders the lantern"
+    },
+    {
+     "startMs": 32859,
+     "text": "the amber lantern lifts the zephyr"
+    },
+    {
+     "startMs": 35161,
+     "text": "the dusky velvet wraps the timber"
+    },
+    {
+     "startMs": 37600,
+     "text": "the ivory walnut remembers the velvet"
+    },
+    {
+     "startMs": 40176,
+     "text": "the quiet orchard follows the ferry"
+    },
+    {
+     "startMs": 42189,
+     "text": "the amber marble turns the meadow"
+    },
+    {
+     "startMs": 44339,
+     "text": "the dusky zephyr hums the walnut"
+    },
+    {
+     "startMs": 46626,
+     "text": "the ivory ferry whispers the saffron"
+    },
+    {
+     "startMs": 49050,
+     "text": "the quiet saffron paints the cinder"
+    },
+    {
+     "startMs": 51611,
+     "text": "the amber harbour carries the orchard"
+    },
+    {
+     "startMs": 53609,
+     "text": "the dusky willow shelters the harbour"
+    },
+    {
+     "startMs": 55744,
+     "text": "the ivory timber gathers the violet"
+    },
+    {
+     "startMs": 58016,
+     "text": "the quiet meadow wanders the marble"
+    },
+    {
+     "startMs": 60425,
+     "text": "the amber cinder lifts the willow"
+    },
+    {
+     "startMs": 62971,
+     "text": "the dusky violet wraps the lantern"
+    },
+    {
+     "startMs": 64954,
+     "text": "the ivory lantern remembers the zephyr"
+    },
+    {
+     "startMs": 67074,
+     "text": "the quiet velvet follows the timber"
+    },
+    {
+     "startMs": 69331,
+     "text": "the amber walnut turns the velvet"
+    },
+    {
+     "startMs": 71725,
+     "text": "the dusky orchard hums the ferry"
+    },
+    {
+     "startMs": 74256,
+     "text": "the ivory marble whispers the meadow"
+    },
+    {
+     "startMs": 76224,
+     "text": "the quiet zephyr paints the walnut"
+    },
+    {
+     "startMs": 78329,
+     "text": "the amber ferry carries the saffron"
+    },
+    {
+     "startMs": 80571,
+     "text": "the dusky saffron shelters the cinder"
+    },
+    {
+     "startMs": 82950,
+     "text": "the ivory harbour gathers the orchard"
+    },
+    {
+     "startMs": 85466,
+     "text": "the quiet willow wanders the harbour"
+    },
+    {
+     "startMs": 87419,
+     "text": "the amber timber lifts the violet"
+    },
+    {
+     "startMs": 89509,
+     "text": "the dusky meadow wraps the marble"
+    },
+    {
+     "startMs": 91736,
+     "text": "the ivory cinder remembers the willow"
+    },
+    {
+     "startMs": 94100,
+     "text": "the quiet violet follows the lantern"
+    },
+    {
+     "startMs": 96601,
+     "text": "the amber lantern turns the zephyr"
+    },
+    {
+     "startMs": 98539,
+     "text": "the dusky velvet hums the timber"
+    },
+    {
+     "startMs": 100614,
+     "text": "the ivory walnut whispers the velvet"
+    },
+    {
+     "startMs": 102826,
+     "text": "the quiet orchard paints the ferry"
+    },
+    {
+     "startMs": 105175,
+     "text": "the amber marble carries the meadow"
+    },
+    {
+     "startMs": 107661,
+     "text": "the dusky zephyr shelters the walnut"
+    },
+    {
+     "startMs": 109584,
+     "text": "the ivory ferry gathers the saffron"
+    },
+    {
+     "startMs": 111644,
+     "text": "the quiet saffron wanders the cinder"
+    },
+    {
+     "startMs": 113841,
+     "text": "the amber harbour lifts the orchard"
+    },
+    {
+     "startMs": 116175,
+     "text": "the dusky willow wraps the harbour"
+    },
+    {
+     "startMs": 118646,
+     "text": "the ivory timber remembers the violet"
+    },
+    {
+     "startMs": 120554,
+     "text": "the quiet meadow follows the marble"
+    },
+    {
+     "startMs": 122599,
+     "text": "the amber cinder turns the willow"
+    },
+    {
+     "startMs": 124781,
+     "text": "the dusky violet hums the lantern"
+    },
+    {
+     "startMs": 127100,
+     "text": "the ivory lantern whispers the zephyr"
+    },
+    {
+     "startMs": 129556,
+     "text": "the quiet velvet paints the timber"
+    },
+    {
+     "startMs": 132149,
+     "text": "the amber walnut carries the velvet"
+    },
+    {
+     "startMs": 134179,
+     "text": "the dusky orchard shelters the ferry"
+    },
+    {
+     "startMs": 136346,
+     "text": "the ivory marble gathers the meadow"
+    },
+    {
+     "startMs": 138650,
+     "text": "the quiet zephyr wanders the walnut"
+    },
+    {
+     "startMs": 141091,
+     "text": "the amber ferry lifts the saffron"
+    },
+    {
+     "startMs": 143669,
+     "text": "the dusky saffron wraps the cinder"
+    },
+    {
+     "startMs": 145684,
+     "text": "the ivory harbour remembers the orchard"
+    },
+    {
+     "startMs": 147836,
+     "text": "the quiet willow follows the harbour"
+    },
+    {
+     "startMs": 150125,
+     "text": "the amber timber turns the violet"
+    },
+    {
+     "startMs": 152551,
+     "text": "the dusky meadow hums the marble"
+    },
+    {
+     "startMs": 155114,
+     "text": "the ivory cinder whispers the willow"
+    },
+    {
+     "startMs": 157114,
+     "text": "the quiet violet paints the lantern"
+    },
+    {
+     "startMs": 159251,
+     "text": "the amber lantern carries the zephyr"
+    },
+    {
+     "startMs": 161525,
+     "text": "the dusky velvet shelters the timber"
+    },
+    {
+     "startMs": 163936,
+     "text": "the ivory walnut gathers the velvet"
+    },
+    {
+     "startMs": 166484,
+     "text": "the quiet orchard wanders the ferry"
+    },
+    {
+     "startMs": 168469,
+     "text": "the amber marble lifts the meadow"
+    },
+    {
+     "startMs": 170591,
+     "text": "the dusky zephyr wraps the walnut"
+    },
+    {
+     "startMs": 172850,
+     "text": "the ivory ferry remembers the saffron"
+    },
+    {
+     "startMs": 175246,
+     "text": "the quiet saffron follows the cinder"
+    },
+    {
+     "startMs": 177779,
+     "text": "the amber harbour turns the orchard"
+    },
+    {
+     "startMs": 179749,
+     "text": "the dusky willow hums the harbour"
+    },
+    {
+     "startMs": 181856,
+     "text": "the ivory timber whispers the violet"
+    },
+    {
+     "startMs": 184100,
+     "text": "the quiet meadow paints the marble"
+    },
+    {
+     "startMs": 186481,
+     "text": "the amber cinder carries the willow"
+    },
+    {
+     "startMs": 188999,
+     "text": "the dusky violet shelters the lantern"
+    },
+    {
+     "startMs": 190954,
+     "text": "the ivory lantern gathers the zephyr"
+    },
+    {
+     "startMs": 193046,
+     "text": "the quiet velvet wanders the timber"
+    },
+    {
+     "startMs": 195275,
+     "text": "the amber walnut lifts the velvet"
+    },
+    {
+     "startMs": 197641,
+     "text": "the dusky orchard wraps the ferry"
+    },
+    {
+     "startMs": 200144,
+     "text": "the ivory marble remembers the meadow"
+    },
+    {
+     "startMs": 202084,
+     "text": "the quiet zephyr follows the walnut"
+    },
+    {
+     "startMs": 204161,
+     "text": "the amber ferry turns the saffron"
+    },
+    {
+     "startMs": 206375,
+     "text": "the dusky saffron hums the cinder"
+    },
+    {
+     "startMs": 208726,
+     "text": "the ivory harbour whispers the orchard"
+    },
+    {
+     "startMs": 211214,
+     "text": "the quiet willow paints the harbour"
+    },
+    {
+     "startMs": 213139,
+     "text": "the amber timber carries the violet"
+    },
+    {
+     "startMs": 215201,
+     "text": "the dusky meadow shelters the marble"
+    },
+    {
+     "startMs": 217400,
+     "text": "the ivory cinder gathers the willow"
+    },
+    {
+     "startMs": 219736,
+     "text": "the quiet violet wanders the lantern"
+    },
+    {
+     "startMs": 222209,
+     "text": "the amber lantern lifts the zephyr"
+    },
+    {
+     "startMs": 224119,
+     "text": "the dusky velvet wraps the timber"
+    },
+    {
+     "startMs": 226166,
+     "text": "the ivory walnut remembers the velvet"
+    },
+    {
+     "startMs": 228350,
+     "text": "the quiet orchard follows the ferry"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-264",
+   "bytes": 5900,
+   "syncType": 1,
+   "lineCount": 110,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the rustic marble whispers the violet"
+    },
+    {
+     "startMs": 6122,
+     "text": "the brisk zephyr paints the marble"
+    },
+    {
+     "startMs": 8181,
+     "text": "the gentle ferry carries the willow"
+    },
+    {
+     "startMs": 10377,
+     "text": "the lunar saffron shelters the lantern"
+    },
+    {
+     "startMs": 12710,
+     "text": "the rustic harbour gathers the zephyr"
+    },
+    {
+     "startMs": 15180,
+     "text": "the brisk willow wanders the timber"
+    },
+    {
+     "startMs": 17087,
+     "text": "the gentle timber lifts the velvet"
+    },
+    {
+     "startMs": 19131,
+     "text": "the lunar meadow wraps the ferry"
+    },
+    {
+     "startMs": 21312,
+     "text": "the rustic cinder remembers the meadow"
+    },
+    {
+     "startMs": 23630,
+     "text": "the brisk violet follows the walnut"
+    },
+    {
+     "startMs": 26085,
+     "text": "the gentle lantern turns the saffron"
+    },
+    {
+     "startMs": 28677,
+     "text": "the lunar velvet hums the cinder"
+    },
+    {
+     "startMs": 30706,
+     "text": "the rustic walnut whispers the orchard"
+    },
+    {
+     "startMs": 32872,
+     "text": "the brisk orchard paints the harbour"
+    },
+    {
+     "startMs": 35175,
+     "text": "the gentle marble carries the violet"
+    },
+    {
+     "startMs": 37615,
+     "text": "the lunar zephyr shelters the marble"
+    },
+    {
+     "startMs": 40192,
+     "text": "the rustic ferry gathers the willow"
+    },
+    {
+     "startMs": 42206,
+     "text": "the brisk saffron wanders the lantern"
+    },
+    {
+     "startMs": 44357,
+     "text": "the gentle harbour lifts the zephyr"
+    },
+    {
+     "startMs": 46645,
+     "text": "the lunar willow wraps the timber"
+    },
+    {
+     "startMs": 49070,
+     "text": "the rustic timber remembers the velvet"
+    },
+    {
+     "startMs": 51632,
+     "text": "the brisk meadow follows the ferry"
+    },
+    {
+     "startMs": 53631,
+     "text": "the gentle cinder turns the meadow"
+    },
+    {
+     "startMs": 55767,
+     "text": "the lunar violet hums the walnut"
+    },
+    {
+     "startMs": 58040,
+     "text": "the rustic lantern whispers the saffron"
+    },
+    {
+     "startMs": 60450,
+     "text": "the brisk velvet paints the cinder"
+    },
+    {
+     "startMs": 62997,
+     "text": "the gentle walnut carries the orchard"
+    },
+    {
+     "startMs": 64981,
+     "text": "the lunar orchard shelters the harbour"
+    },
+    {
+     "startMs": 67102,
+     "text": "the rustic marble gathers the violet"
+    },
+    {
+     "startMs": 69360,
+     "text": "the brisk zephyr wanders the marble"
+    },
+    {
+     "startMs": 71755,
+     "text": "the gentle ferry lifts the willow"
+    },
+    {
+     "startMs": 74287,
+     "text": "the lunar saffron wraps the lantern"
+    },
+    {
+     "startMs": 76256,
+     "text": "the rustic harbour remembers the zephyr"
+    },
+    {
+     "startMs": 78362,
+     "text": "the brisk willow follows the timber"
+    },
+    {
+     "startMs": 80605,
+     "text": "the gentle timber turns the velvet"
+    },
+    {
+     "startMs": 82985,
+     "text": "the lunar meadow hums the ferry"
+    },
+    {
+     "startMs": 85502,
+     "text": "the rustic cinder whispers the meadow"
+    },
+    {
+     "startMs": 87456,
+     "text": "the brisk violet paints the walnut"
+    },
+    {
+     "startMs": 89547,
+     "text": "the gentle lantern carries the saffron"
+    },
+    {
+     "startMs": 91775,
+     "text": "the lunar velvet shelters the cinder"
+    },
+    {
+     "startMs": 94140,
+     "text": "the rustic walnut gathers the orchard"
+    },
+    {
+     "startMs": 96642,
+     "text": "the brisk orchard wanders the harbour"
+    },
+    {
+     "startMs": 98581,
+     "text": "the gentle marble lifts the violet"
+    },
+    {
+     "startMs": 100657,
+     "text": "the lunar zephyr wraps the marble"
+    },
+    {
+     "startMs": 102870,
+     "text": "the rustic ferry remembers the willow"
+    },
+    {
+     "startMs": 105220,
+     "text": "the brisk saffron follows the lantern"
+    },
+    {
+     "startMs": 107707,
+     "text": "the gentle harbour turns the zephyr"
+    },
+    {
+     "startMs": 109631,
+     "text": "the lunar willow hums the timber"
+    },
+    {
+     "startMs": 111692,
+     "text": "the rustic timber whispers the velvet"
+    },
+    {
+     "startMs": 113890,
+     "text": "the brisk meadow paints the ferry"
+    },
+    {
+     "startMs": 116225,
+     "text": "the gentle cinder carries the meadow"
+    },
+    {
+     "startMs": 118697,
+     "text": "the lunar violet shelters the walnut"
+    },
+    {
+     "startMs": 120606,
+     "text": "the rustic lantern gathers the saffron"
+    },
+    {
+     "startMs": 122652,
+     "text": "the brisk velvet wanders the cinder"
+    },
+    {
+     "startMs": 124835,
+     "text": "the gentle walnut lifts the orchard"
+    },
+    {
+     "startMs": 127155,
+     "text": "the lunar orchard wraps the harbour"
+    },
+    {
+     "startMs": 129612,
+     "text": "the rustic marble remembers the violet"
+    },
+    {
+     "startMs": 132206,
+     "text": "the brisk zephyr follows the marble"
+    },
+    {
+     "startMs": 134237,
+     "text": "the gentle ferry turns the willow"
+    },
+    {
+     "startMs": 136405,
+     "text": "the lunar saffron hums the lantern"
+    },
+    {
+     "startMs": 138710,
+     "text": "the rustic harbour whispers the zephyr"
+    },
+    {
+     "startMs": 141152,
+     "text": "the brisk willow paints the timber"
+    },
+    {
+     "startMs": 143731,
+     "text": "the gentle timber carries the velvet"
+    },
+    {
+     "startMs": 145747,
+     "text": "the lunar meadow shelters the ferry"
+    },
+    {
+     "startMs": 147900,
+     "text": "the rustic cinder gathers the meadow"
+    },
+    {
+     "startMs": 150190,
+     "text": "the brisk violet wanders the walnut"
+    },
+    {
+     "startMs": 152617,
+     "text": "the gentle lantern lifts the saffron"
+    },
+    {
+     "startMs": 155181,
+     "text": "the lunar velvet wraps the cinder"
+    },
+    {
+     "startMs": 157182,
+     "text": "the rustic walnut remembers the orchard"
+    },
+    {
+     "startMs": 159320,
+     "text": "the brisk orchard follows the harbour"
+    },
+    {
+     "startMs": 161595,
+     "text": "the gentle marble turns the violet"
+    },
+    {
+     "startMs": 164007,
+     "text": "the lunar zephyr hums the marble"
+    },
+    {
+     "startMs": 166556,
+     "text": "the rustic ferry whispers the willow"
+    },
+    {
+     "startMs": 168542,
+     "text": "the brisk saffron paints the lantern"
+    },
+    {
+     "startMs": 170665,
+     "text": "the gentle harbour carries the zephyr"
+    },
+    {
+     "startMs": 172925,
+     "text": "the lunar willow shelters the timber"
+    },
+    {
+     "startMs": 175322,
+     "text": "the rustic timber gathers the velvet"
+    },
+    {
+     "startMs": 177856,
+     "text": "the brisk meadow wanders the ferry"
+    },
+    {
+     "startMs": 179827,
+     "text": "the gentle cinder lifts the meadow"
+    },
+    {
+     "startMs": 181935,
+     "text": "the lunar violet wraps the walnut"
+    },
+    {
+     "startMs": 184180,
+     "text": "the rustic lantern remembers the saffron"
+    },
+    {
+     "startMs": 186562,
+     "text": "the brisk velvet follows the cinder"
+    },
+    {
+     "startMs": 189081,
+     "text": "the gentle walnut turns the orchard"
+    },
+    {
+     "startMs": 191037,
+     "text": "the lunar orchard hums the harbour"
+    },
+    {
+     "startMs": 193130,
+     "text": "the rustic marble whispers the violet"
+    },
+    {
+     "startMs": 195360,
+     "text": "the brisk zephyr paints the marble"
+    },
+    {
+     "startMs": 197727,
+     "text": "the gentle ferry carries the willow"
+    },
+    {
+     "startMs": 200231,
+     "text": "the lunar saffron shelters the lantern"
+    },
+    {
+     "startMs": 202172,
+     "text": "the rustic harbour gathers the zephyr"
+    },
+    {
+     "startMs": 204250,
+     "text": "the brisk willow wanders the timber"
+    },
+    {
+     "startMs": 206465,
+     "text": "the gentle timber lifts the velvet"
+    },
+    {
+     "startMs": 208817,
+     "text": "the lunar meadow wraps the ferry"
+    },
+    {
+     "startMs": 211306,
+     "text": "the rustic cinder remembers the meadow"
+    },
+    {
+     "startMs": 213232,
+     "text": "the brisk violet follows the walnut"
+    },
+    {
+     "startMs": 215295,
+     "text": "the gentle lantern turns the saffron"
+    },
+    {
+     "startMs": 217495,
+     "text": "the lunar velvet hums the cinder"
+    },
+    {
+     "startMs": 219832,
+     "text": "the rustic walnut whispers the orchard"
+    },
+    {
+     "startMs": 222306,
+     "text": "the brisk orchard paints the harbour"
+    },
+    {
+     "startMs": 224217,
+     "text": "the gentle marble carries the violet"
+    },
+    {
+     "startMs": 226265,
+     "text": "the lunar zephyr shelters the marble"
+    },
+    {
+     "startMs": 228450,
+     "text": "the rustic ferry gathers the willow"
+    },
+    {
+     "startMs": 230772,
+     "text": "the brisk saffron wanders the lantern"
+    },
+    {
+     "startMs": 233231,
+     "text": "the gentle harbour lifts the zephyr"
+    },
+    {
+     "startMs": 235827,
+     "text": "the lunar willow wraps the timber"
+    },
+    {
+     "startMs": 237860,
+     "text": "the rustic timber remembers the velvet"
+    },
+    {
+     "startMs": 240030,
+     "text": "the brisk meadow follows the ferry"
+    },
+    {
+     "startMs": 242337,
+     "text": "the gentle cinder turns the meadow"
+    },
+    {
+     "startMs": 244781,
+     "text": "the lunar violet hums the walnut"
+    },
+    {
+     "startMs": 247362,
+     "text": "the rustic lantern whispers the saffron"
+    },
+    {
+     "startMs": 249380,
+     "text": "the brisk velvet paints the cinder"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-279",
+   "bytes": 6300,
+   "syncType": 1,
+   "lineCount": 118,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the solar saffron wraps the walnut"
+    },
+    {
+     "startMs": 6123,
+     "text": "the crimson harbour remembers the saffron"
+    },
+    {
+     "startMs": 8183,
+     "text": "the hollow willow follows the cinder"
+    },
+    {
+     "startMs": 10380,
+     "text": "the mellow timber turns the orchard"
+    },
+    {
+     "startMs": 12714,
+     "text": "the solar meadow hums the harbour"
+    },
+    {
+     "startMs": 15185,
+     "text": "the crimson cinder whispers the violet"
+    },
+    {
+     "startMs": 17093,
+     "text": "the hollow violet paints the marble"
+    },
+    {
+     "startMs": 19138,
+     "text": "the mellow lantern carries the willow"
+    },
+    {
+     "startMs": 21320,
+     "text": "the solar velvet shelters the lantern"
+    },
+    {
+     "startMs": 23639,
+     "text": "the crimson walnut gathers the zephyr"
+    },
+    {
+     "startMs": 26095,
+     "text": "the hollow orchard wanders the timber"
+    },
+    {
+     "startMs": 28688,
+     "text": "the mellow marble lifts the velvet"
+    },
+    {
+     "startMs": 30718,
+     "text": "the solar zephyr wraps the ferry"
+    },
+    {
+     "startMs": 32885,
+     "text": "the crimson ferry remembers the meadow"
+    },
+    {
+     "startMs": 35189,
+     "text": "the hollow saffron follows the walnut"
+    },
+    {
+     "startMs": 37630,
+     "text": "the mellow harbour turns the saffron"
+    },
+    {
+     "startMs": 40208,
+     "text": "the solar willow hums the cinder"
+    },
+    {
+     "startMs": 42223,
+     "text": "the crimson timber whispers the orchard"
+    },
+    {
+     "startMs": 44375,
+     "text": "the hollow meadow paints the harbour"
+    },
+    {
+     "startMs": 46664,
+     "text": "the mellow cinder carries the violet"
+    },
+    {
+     "startMs": 49090,
+     "text": "the solar violet shelters the marble"
+    },
+    {
+     "startMs": 51653,
+     "text": "the crimson lantern gathers the willow"
+    },
+    {
+     "startMs": 53653,
+     "text": "the hollow velvet wanders the lantern"
+    },
+    {
+     "startMs": 55790,
+     "text": "the mellow walnut lifts the zephyr"
+    },
+    {
+     "startMs": 58064,
+     "text": "the solar orchard wraps the timber"
+    },
+    {
+     "startMs": 60475,
+     "text": "the crimson marble remembers the velvet"
+    },
+    {
+     "startMs": 63023,
+     "text": "the hollow zephyr follows the ferry"
+    },
+    {
+     "startMs": 65008,
+     "text": "the mellow ferry turns the meadow"
+    },
+    {
+     "startMs": 67130,
+     "text": "the solar saffron hums the walnut"
+    },
+    {
+     "startMs": 69389,
+     "text": "the crimson harbour whispers the saffron"
+    },
+    {
+     "startMs": 71785,
+     "text": "the hollow willow paints the cinder"
+    },
+    {
+     "startMs": 74318,
+     "text": "the mellow timber carries the orchard"
+    },
+    {
+     "startMs": 76288,
+     "text": "the solar meadow shelters the harbour"
+    },
+    {
+     "startMs": 78395,
+     "text": "the crimson cinder gathers the violet"
+    },
+    {
+     "startMs": 80639,
+     "text": "the hollow violet wanders the marble"
+    },
+    {
+     "startMs": 83020,
+     "text": "the mellow lantern lifts the willow"
+    },
+    {
+     "startMs": 85538,
+     "text": "the solar velvet wraps the lantern"
+    },
+    {
+     "startMs": 87493,
+     "text": "the crimson walnut remembers the zephyr"
+    },
+    {
+     "startMs": 89585,
+     "text": "the hollow orchard follows the timber"
+    },
+    {
+     "startMs": 91814,
+     "text": "the mellow marble turns the velvet"
+    },
+    {
+     "startMs": 94180,
+     "text": "the solar zephyr hums the ferry"
+    },
+    {
+     "startMs": 96683,
+     "text": "the crimson ferry whispers the meadow"
+    },
+    {
+     "startMs": 98623,
+     "text": "the hollow saffron paints the walnut"
+    },
+    {
+     "startMs": 100700,
+     "text": "the mellow harbour carries the saffron"
+    },
+    {
+     "startMs": 102914,
+     "text": "the solar willow shelters the cinder"
+    },
+    {
+     "startMs": 105265,
+     "text": "the crimson timber gathers the orchard"
+    },
+    {
+     "startMs": 107753,
+     "text": "the hollow meadow wanders the harbour"
+    },
+    {
+     "startMs": 109678,
+     "text": "the mellow cinder lifts the violet"
+    },
+    {
+     "startMs": 111740,
+     "text": "the solar violet wraps the marble"
+    },
+    {
+     "startMs": 113939,
+     "text": "the crimson lantern remembers the willow"
+    },
+    {
+     "startMs": 116275,
+     "text": "the hollow velvet follows the lantern"
+    },
+    {
+     "startMs": 118748,
+     "text": "the mellow walnut turns the zephyr"
+    },
+    {
+     "startMs": 120658,
+     "text": "the solar orchard hums the timber"
+    },
+    {
+     "startMs": 122705,
+     "text": "the crimson marble whispers the velvet"
+    },
+    {
+     "startMs": 124889,
+     "text": "the hollow zephyr paints the ferry"
+    },
+    {
+     "startMs": 127210,
+     "text": "the mellow ferry carries the meadow"
+    },
+    {
+     "startMs": 129668,
+     "text": "the solar saffron shelters the walnut"
+    },
+    {
+     "startMs": 132263,
+     "text": "the crimson harbour gathers the saffron"
+    },
+    {
+     "startMs": 134295,
+     "text": "the hollow willow wanders the cinder"
+    },
+    {
+     "startMs": 136464,
+     "text": "the mellow timber lifts the orchard"
+    },
+    {
+     "startMs": 138770,
+     "text": "the solar meadow wraps the harbour"
+    },
+    {
+     "startMs": 141213,
+     "text": "the crimson cinder remembers the violet"
+    },
+    {
+     "startMs": 143793,
+     "text": "the hollow violet follows the marble"
+    },
+    {
+     "startMs": 145810,
+     "text": "the mellow lantern turns the willow"
+    },
+    {
+     "startMs": 147964,
+     "text": "the solar velvet hums the lantern"
+    },
+    {
+     "startMs": 150255,
+     "text": "the crimson walnut whispers the zephyr"
+    },
+    {
+     "startMs": 152683,
+     "text": "the hollow orchard paints the timber"
+    },
+    {
+     "startMs": 155248,
+     "text": "the mellow marble carries the velvet"
+    },
+    {
+     "startMs": 157250,
+     "text": "the solar zephyr shelters the ferry"
+    },
+    {
+     "startMs": 159389,
+     "text": "the crimson ferry gathers the meadow"
+    },
+    {
+     "startMs": 161665,
+     "text": "the hollow saffron wanders the walnut"
+    },
+    {
+     "startMs": 164078,
+     "text": "the mellow harbour lifts the saffron"
+    },
+    {
+     "startMs": 166628,
+     "text": "the solar willow wraps the cinder"
+    },
+    {
+     "startMs": 168615,
+     "text": "the crimson timber remembers the orchard"
+    },
+    {
+     "startMs": 170739,
+     "text": "the hollow meadow follows the harbour"
+    },
+    {
+     "startMs": 173000,
+     "text": "the mellow cinder turns the violet"
+    },
+    {
+     "startMs": 175398,
+     "text": "the solar violet hums the marble"
+    },
+    {
+     "startMs": 177933,
+     "text": "the crimson lantern whispers the willow"
+    },
+    {
+     "startMs": 179905,
+     "text": "the hollow velvet paints the lantern"
+    },
+    {
+     "startMs": 182014,
+     "text": "the mellow walnut carries the zephyr"
+    },
+    {
+     "startMs": 184260,
+     "text": "the solar orchard shelters the timber"
+    },
+    {
+     "startMs": 186643,
+     "text": "the crimson marble gathers the velvet"
+    },
+    {
+     "startMs": 189163,
+     "text": "the hollow zephyr wanders the ferry"
+    },
+    {
+     "startMs": 191120,
+     "text": "the mellow ferry lifts the meadow"
+    },
+    {
+     "startMs": 193214,
+     "text": "the solar saffron wraps the walnut"
+    },
+    {
+     "startMs": 195445,
+     "text": "the crimson harbour remembers the saffron"
+    },
+    {
+     "startMs": 197813,
+     "text": "the hollow willow follows the cinder"
+    },
+    {
+     "startMs": 200318,
+     "text": "the mellow timber turns the orchard"
+    },
+    {
+     "startMs": 202260,
+     "text": "the solar meadow hums the harbour"
+    },
+    {
+     "startMs": 204339,
+     "text": "the crimson cinder whispers the violet"
+    },
+    {
+     "startMs": 206555,
+     "text": "the hollow violet paints the marble"
+    },
+    {
+     "startMs": 208908,
+     "text": "the mellow lantern carries the willow"
+    },
+    {
+     "startMs": 211398,
+     "text": "the solar velvet shelters the lantern"
+    },
+    {
+     "startMs": 213325,
+     "text": "the crimson walnut gathers the zephyr"
+    },
+    {
+     "startMs": 215389,
+     "text": "the hollow orchard wanders the timber"
+    },
+    {
+     "startMs": 217590,
+     "text": "the mellow marble lifts the velvet"
+    },
+    {
+     "startMs": 219928,
+     "text": "the solar zephyr wraps the ferry"
+    },
+    {
+     "startMs": 222403,
+     "text": "the crimson ferry remembers the meadow"
+    },
+    {
+     "startMs": 224315,
+     "text": "the hollow saffron follows the walnut"
+    },
+    {
+     "startMs": 226364,
+     "text": "the mellow harbour turns the saffron"
+    },
+    {
+     "startMs": 228550,
+     "text": "the solar willow hums the cinder"
+    },
+    {
+     "startMs": 230873,
+     "text": "the crimson timber whispers the orchard"
+    },
+    {
+     "startMs": 233333,
+     "text": "the hollow meadow paints the harbour"
+    },
+    {
+     "startMs": 235930,
+     "text": "the mellow cinder carries the violet"
+    },
+    {
+     "startMs": 237964,
+     "text": "the solar violet shelters the marble"
+    },
+    {
+     "startMs": 240135,
+     "text": "the crimson lantern gathers the willow"
+    },
+    {
+     "startMs": 242443,
+     "text": "the hollow velvet wanders the lantern"
+    },
+    {
+     "startMs": 244888,
+     "text": "the mellow walnut lifts the zephyr"
+    },
+    {
+     "startMs": 247470,
+     "text": "the solar orchard wraps the timber"
+    },
+    {
+     "startMs": 249489,
+     "text": "the crimson marble remembers the velvet"
+    },
+    {
+     "startMs": 251645,
+     "text": "the hollow zephyr follows the ferry"
+    },
+    {
+     "startMs": 253938,
+     "text": "the mellow ferry turns the meadow"
+    },
+    {
+     "startMs": 256368,
+     "text": "the solar saffron hums the walnut"
+    },
+    {
+     "startMs": 258935,
+     "text": "the crimson harbour whispers the saffron"
+    },
+    {
+     "startMs": 260939,
+     "text": "the hollow willow paints the cinder"
+    },
+    {
+     "startMs": 263080,
+     "text": "the mellow timber carries the orchard"
+    },
+    {
+     "startMs": 265358,
+     "text": "the solar meadow shelters the harbour"
+    },
+    {
+     "startMs": 267773,
+     "text": "the crimson cinder gathers the violet"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-290",
+   "bytes": 1200,
+   "syncType": 1,
+   "lineCount": 18,
+   "lines": [
+    {
+     "startMs": 4200,
+     "text": "the amber timber carries the zephyr"
+    },
+    {
+     "startMs": 6124,
+     "text": "the dusky meadow shelters the timber"
+    },
+    {
+     "startMs": 8185,
+     "text": "the ivory cinder gathers the velvet"
+    },
+    {
+     "startMs": 10383,
+     "text": "the quiet violet wanders the ferry"
+    },
+    {
+     "startMs": 12718,
+     "text": "the amber lantern lifts the meadow"
+    },
+    {
+     "startMs": 15190,
+     "text": "the dusky velvet wraps the walnut"
+    },
+    {
+     "startMs": 17099,
+     "text": "the ivory walnut remembers the saffron"
+    },
+    {
+     "startMs": 19145,
+     "text": "the quiet orchard follows the cinder"
+    },
+    {
+     "startMs": 21328,
+     "text": "the amber marble turns the orchard"
+    },
+    {
+     "startMs": 23648,
+     "text": "the dusky zephyr hums the harbour"
+    },
+    {
+     "startMs": 26105,
+     "text": "the ivory ferry whispers the violet"
+    },
+    {
+     "startMs": 28699,
+     "text": "the quiet saffron paints the marble"
+    },
+    {
+     "startMs": 30730,
+     "text": "the amber harbour carries the willow"
+    },
+    {
+     "startMs": 32898,
+     "text": "the dusky willow shelters the lantern"
+    },
+    {
+     "startMs": 35203,
+     "text": "the ivory timber gathers the zephyr"
+    },
+    {
+     "startMs": 37645,
+     "text": "the quiet meadow wanders the timber"
+    },
+    {
+     "startMs": 40224,
+     "text": "the amber cinder lifts the velvet"
+    },
+    {
+     "startMs": 42240,
+     "text": "the dusky violet wraps the ferry"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-295",
+   "bytes": 6900,
+   "syncType": null,
+   "lineCount": 157,
+   "lines": [
+    {
+     "startMs": null,
+     "text": "the solar zephyr wraps the lantern"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson ferry remembers the zephyr"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow saffron follows the timber"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow harbour turns the velvet"
+    },
+    {
+     "startMs": null,
+     "text": "the solar willow hums the ferry"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson timber whispers the meadow"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow meadow paints the walnut"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow cinder carries the saffron"
+    },
+    {
+     "startMs": null,
+     "text": "the solar violet shelters the cinder"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson lantern gathers the orchard"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow velvet wanders the harbour"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow walnut lifts the violet"
+    },
+    {
+     "startMs": null,
+     "text": "the solar orchard wraps the marble"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson marble remembers the willow"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow zephyr follows the lantern"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow ferry turns the zephyr"
+    },
+    {
+     "startMs": null,
+     "text": "the solar saffron hums the timber"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson harbour whispers the velvet"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow willow paints the ferry"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow timber carries the meadow"
+    },
+    {
+     "startMs": null,
+     "text": "the solar meadow shelters the walnut"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson cinder gathers the saffron"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow violet wanders the cinder"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow lantern lifts the orchard"
+    },
+    {
+     "startMs": null,
+     "text": "the solar velvet wraps the harbour"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson walnut remembers the violet"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow orchard follows the marble"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow marble turns the willow"
+    },
+    {
+     "startMs": null,
+     "text": "the solar zephyr hums the lantern"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson ferry whispers the zephyr"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow saffron paints the timber"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow harbour carries the velvet"
+    },
+    {
+     "startMs": null,
+     "text": "the solar willow shelters the ferry"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson timber gathers the meadow"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow meadow wanders the walnut"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow cinder lifts the saffron"
+    },
+    {
+     "startMs": null,
+     "text": "the solar violet wraps the cinder"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson lantern remembers the orchard"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow velvet follows the harbour"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow walnut turns the violet"
+    },
+    {
+     "startMs": null,
+     "text": "the solar orchard hums the marble"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson marble whispers the willow"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow zephyr paints the lantern"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow ferry carries the zephyr"
+    },
+    {
+     "startMs": null,
+     "text": "the solar saffron shelters the timber"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson harbour gathers the velvet"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow willow wanders the ferry"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow timber lifts the meadow"
+    },
+    {
+     "startMs": null,
+     "text": "the solar meadow wraps the walnut"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson cinder remembers the saffron"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow violet follows the cinder"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow lantern turns the orchard"
+    },
+    {
+     "startMs": null,
+     "text": "the solar velvet hums the harbour"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson walnut whispers the violet"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow orchard paints the marble"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow marble carries the willow"
+    },
+    {
+     "startMs": null,
+     "text": "the solar zephyr shelters the lantern"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson ferry gathers the zephyr"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow saffron wanders the timber"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow harbour lifts the velvet"
+    },
+    {
+     "startMs": null,
+     "text": ""
+    },
+    {
+     "startMs": null,
+     "text": "the crimson timber remembers the meadow"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow meadow follows the walnut"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow cinder turns the saffron"
+    },
+    {
+     "startMs": null,
+     "text": "the solar violet hums the cinder"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson lantern whispers the orchard"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow velvet paints the harbour"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow walnut carries the violet"
+    },
+    {
+     "startMs": null,
+     "text": "the solar orchard shelters the marble"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson marble gathers the willow"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow zephyr wanders the lantern"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow ferry lifts the zephyr"
+    },
+    {
+     "startMs": null,
+     "text": "the solar saffron wraps the timber"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson harbour remembers the velvet"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow willow follows the ferry"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow timber turns the meadow"
+    },
+    {
+     "startMs": null,
+     "text": "the solar meadow hums the walnut"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson cinder whispers the saffron"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow violet paints the cinder"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow lantern carries the orchard"
+    },
+    {
+     "startMs": null,
+     "text": "the solar velvet shelters the harbour"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson walnut gathers the violet"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow orchard wanders the marble"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow marble lifts the willow"
+    },
+    {
+     "startMs": null,
+     "text": "the solar zephyr wraps the lantern"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson ferry remembers the zephyr"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow saffron follows the timber"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow harbour turns the velvet"
+    },
+    {
+     "startMs": null,
+     "text": "the solar willow hums the ferry"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson timber whispers the meadow"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow meadow paints the walnut"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow cinder carries the saffron"
+    },
+    {
+     "startMs": null,
+     "text": "the solar violet shelters the cinder"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson lantern gathers the orchard"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow velvet wanders the harbour"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow walnut lifts the violet"
+    },
+    {
+     "startMs": null,
+     "text": "the solar orchard wraps the marble"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson marble remembers the willow"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow zephyr follows the lantern"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow ferry turns the zephyr"
+    },
+    {
+     "startMs": null,
+     "text": "the solar saffron hums the timber"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson harbour whispers the velvet"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow willow paints the ferry"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow timber carries the meadow"
+    },
+    {
+     "startMs": null,
+     "text": "the solar meadow shelters the walnut"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson cinder gathers the saffron"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow violet wanders the cinder"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow lantern lifts the orchard"
+    },
+    {
+     "startMs": null,
+     "text": "the solar velvet wraps the harbour"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson walnut remembers the violet"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow orchard follows the marble"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow marble turns the willow"
+    },
+    {
+     "startMs": null,
+     "text": "the solar zephyr hums the lantern"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson ferry whispers the zephyr"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow saffron paints the timber"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow harbour carries the velvet"
+    },
+    {
+     "startMs": null,
+     "text": "the solar willow shelters the ferry"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson timber gathers the meadow"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow meadow wanders the walnut"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow cinder lifts the saffron"
+    },
+    {
+     "startMs": null,
+     "text": "the solar violet wraps the cinder"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson lantern remembers the orchard"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow velvet follows the harbour"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow walnut turns the violet"
+    },
+    {
+     "startMs": null,
+     "text": "the solar orchard hums the marble"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson marble whispers the willow"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow zephyr paints the lantern"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow ferry carries the zephyr"
+    },
+    {
+     "startMs": null,
+     "text": "the solar saffron shelters the timber"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson harbour gathers the velvet"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow willow wanders the ferry"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow timber lifts the meadow"
+    },
+    {
+     "startMs": null,
+     "text": "the solar meadow wraps the walnut"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson cinder remembers the saffron"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow violet follows the cinder"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow lantern turns the orchard"
+    },
+    {
+     "startMs": null,
+     "text": "the solar velvet hums the harbour"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson walnut whispers the violet"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow orchard paints the marble"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow marble carries the willow"
+    },
+    {
+     "startMs": null,
+     "text": "the solar zephyr shelters the lantern"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson ferry gathers the zephyr"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow saffron wanders the timber"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow harbour lifts the velvet"
+    },
+    {
+     "startMs": null,
+     "text": "the solar willow wraps the ferry"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson timber remembers the meadow"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow meadow follows the walnut"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow cinder turns the saffron"
+    },
+    {
+     "startMs": null,
+     "text": "the solar violet hums the cinder"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson lantern whispers the orchard"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow velvet paints the harbour"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow walnut carries the violet"
+    },
+    {
+     "startMs": null,
+     "text": "the solar orchard shelters the marble"
+    },
+    {
+     "startMs": null,
+     "text": "the crimson marble gathers the willow"
+    },
+    {
+     "startMs": null,
+     "text": "the hollow zephyr wanders the lantern"
+    },
+    {
+     "startMs": null,
+     "text": "the mellow ferry lifts the zephyr"
+    },
+    {
+     "startMs": null,
+     "text": "the solar saffron wraps the timber"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  },
+  {
+   "entry": "lyrics-36",
+   "bytes": 3300,
+   "syncType": 1,
+   "lineCount": 77,
+   "lines": [
+    {
+     "startMs": 9600,
+     "text": "paper lanterns drift above the harbour"
+    },
+    {
+     "startMs": 13140,
+     "text": "silver threads of"
+    },
+    {
+     "startMs": 14850,
+     "text": "rain keep falling"
+    },
+    {
+     "startMs": 16680,
+     "text": "you were standing"
+    },
+    {
+     "startMs": 18390,
+     "text": "by the gate"
+    },
+    {
+     "startMs": 20220,
+     "text": "with a letter"
+    },
+    {
+     "startMs": 21930,
+     "text": "in your hand"
+    },
+    {
+     "startMs": 23760,
+     "text": "every clock in"
+    },
+    {
+     "startMs": 25470,
+     "text": "town struck midnight"
+    },
+    {
+     "startMs": 29820,
+     "text": "and the ferry"
+    },
+    {
+     "startMs": 31530,
+     "text": "crossed the bay"
+    },
+    {
+     "startMs": 33360,
+     "text": "we were younger"
+    },
+    {
+     "startMs": 35070,
+     "text": "than the morning"
+    },
+    {
+     "startMs": 36900,
+     "text": "promising the stars"
+    },
+    {
+     "startMs": 38610,
+     "text": "would keep us"
+    },
+    {
+     "startMs": 40440,
+     "text": "you said the"
+    },
+    {
+     "startMs": 42066,
+     "text": "road would remember us"
+    },
+    {
+     "startMs": 44300,
+     "text": "and the orchard"
+    },
+    {
+     "startMs": 45926,
+     "text": "smelled of rain again"
+    },
+    {
+     "startMs": 50680,
+     "text": "we kept the"
+    },
+    {
+     "startMs": 52306,
+     "text": "letters tied with string"
+    },
+    {
+     "startMs": 54540,
+     "text": "underneath the old"
+    },
+    {
+     "startMs": 56166,
+     "text": "floorboards of the hall"
+    },
+    {
+     "startMs": 58400,
+     "text": "till the harbour"
+    },
+    {
+     "startMs": 60026,
+     "text": "lights came on again"
+    },
+    {
+     "startMs": 62260,
+     "text": "autumn folded all"
+    },
+    {
+     "startMs": 63970,
+     "text": "the maps away"
+    },
+    {
+     "startMs": 65800,
+     "text": "your coat hangs"
+    },
+    {
+     "startMs": 67510,
+     "text": "by the door"
+    },
+    {
+     "startMs": 69340,
+     "text": "velvet moths circled porcelain"
+    },
+    {
+     "startMs": 71286,
+     "text": "lamps while cinder smoke curled"
+    },
+    {
+     "startMs": 76360,
+     "text": "and nobody has"
+    },
+    {
+     "startMs": 78070,
+     "text": "claimed it since"
+    },
+    {
+     "startMs": 79900,
+     "text": "we were counting"
+    },
+    {
+     "startMs": 81610,
+     "text": "trains until dawn"
+    },
+    {
+     "startMs": 83440,
+     "text": "with our pockets"
+    },
+    {
+     "startMs": 85150,
+     "text": "full of shells"
+    },
+    {
+     "startMs": 86980,
+     "text": "every window glowed"
+    },
+    {
+     "startMs": 88690,
+     "text": "a little longer"
+    },
+    {
+     "startMs": 90520,
+     "text": "when the band"
+    },
+    {
+     "startMs": 92230,
+     "text": "began to play"
+    },
+    {
+     "startMs": 96580,
+     "text": "you were dancing"
+    },
+    {
+     "startMs": 98290,
+     "text": "in the kitchen"
+    },
+    {
+     "startMs": 100120,
+     "text": "barefoot on the"
+    },
+    {
+     "startMs": 101830,
+     "text": "cold tile floor"
+    },
+    {
+     "startMs": 103660,
+     "text": "and the radio"
+    },
+    {
+     "startMs": 105370,
+     "text": "kept humming low"
+    },
+    {
+     "startMs": 107200,
+     "text": "songs our parents"
+    },
+    {
+     "startMs": 108910,
+     "text": "used to know"
+    },
+    {
+     "startMs": 110740,
+     "text": "we were never"
+    },
+    {
+     "startMs": 112450,
+     "text": "good at leaving"
+    },
+    {
+     "startMs": 116800,
+     "text": "so we stayed"
+    },
+    {
+     "startMs": 118510,
+     "text": "another summer through"
+    },
+    {
+     "startMs": 120340,
+     "text": "till the paint"
+    },
+    {
+     "startMs": 122050,
+     "text": "began to peel"
+    },
+    {
+     "startMs": 123880,
+     "text": "and the garden"
+    },
+    {
+     "startMs": 125590,
+     "text": "took the fence"
+    },
+    {
+     "startMs": 127420,
+     "text": "you kept every"
+    },
+    {
+     "startMs": 129130,
+     "text": "ticket stub safe"
+    },
+    {
+     "startMs": 130960,
+     "text": "in a biscuit"
+    },
+    {
+     "startMs": 132670,
+     "text": "tin from june"
+    },
+    {
+     "startMs": 137020,
+     "text": "we were writing"
+    },
+    {
+     "startMs": 138730,
+     "text": "names in steam"
+    },
+    {
+     "startMs": 140560,
+     "text": "on the windows"
+    },
+    {
+     "startMs": 142270,
+     "text": "of the train"
+    },
+    {
+     "startMs": 144100,
+     "text": "heading north beyond"
+    },
+    {
+     "startMs": 145810,
+     "text": "the pine ridge"
+    },
+    {
+     "startMs": 147640,
+     "text": "where the river"
+    },
+    {
+     "startMs": 149350,
+     "text": "bends at dusk"
+    },
+    {
+     "startMs": 151180,
+     "text": "and the swallows"
+    },
+    {
+     "startMs": 152890,
+     "text": "stitched the sky"
+    },
+    {
+     "startMs": 157240,
+     "text": "we were braver"
+    },
+    {
+     "startMs": 158950,
+     "text": "after midnight fell"
+    },
+    {
+     "startMs": 160780,
+     "text": "with the lantern"
+    },
+    {
+     "startMs": 162490,
+     "text": "light between us"
+    },
+    {
+     "startMs": 164320,
+     "text": "home was never"
+    },
+    {
+     "startMs": 166030,
+     "text": "just a place"
+    }
+   ],
+   "providerName": "syncpower",
+   "providerTrackId": "0000000",
+   "providerLabel": "プチリリ",
+   "providerUrl": null,
+   "f17Count": 5,
+   "colorsF2": [
+    12,
+    34,
+    56
+   ],
+   "colorsF4": [
+    230,
+    220,
+    200
+   ],
+   "topF3": 1
+  }
+ ],
+ "composite": {
+  "syncType": 2,
+  "lineCount": 46,
+  "syllableCount": 233,
+  "linesWithSyllables": 38,
+  "tilingExact": true,
+  "lines": [
+   {
+    "startMs": 9600,
+    "endMs": 13020,
+    "text": "paper lanterns drift above the harbour",
+    "syllables": [
+     {
+      "text": "paper ",
+      "startMs": 9600,
+      "endMs": 10170,
+      "isPartOfWord": true
+     },
+     {
+      "text": "lanterns ",
+      "startMs": 10170,
+      "endMs": 10683,
+      "isPartOfWord": true
+     },
+     {
+      "text": "drift ",
+      "startMs": 10683,
+      "endMs": 11310,
+      "isPartOfWord": true
+     },
+     {
+      "text": "above ",
+      "startMs": 11310,
+      "endMs": 11852,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 11852,
+      "endMs": 12450,
+      "isPartOfWord": true
+     },
+     {
+      "text": "harbour",
+      "startMs": 12450,
+      "endMs": 13020,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 13140,
+    "endMs": 16560,
+    "text": "silver threads of rain keep falling",
+    "syllables": [
+     {
+      "text": "silver ",
+      "startMs": 13140,
+      "endMs": 13710,
+      "isPartOfWord": true
+     },
+     {
+      "text": "threads ",
+      "startMs": 13710,
+      "endMs": 14223,
+      "isPartOfWord": true
+     },
+     {
+      "text": "of ",
+      "startMs": 14223,
+      "endMs": 14850,
+      "isPartOfWord": true
+     },
+     {
+      "text": "rain ",
+      "startMs": 14850,
+      "endMs": 15392,
+      "isPartOfWord": true
+     },
+     {
+      "text": "keep ",
+      "startMs": 15392,
+      "endMs": 15990,
+      "isPartOfWord": true
+     },
+     {
+      "text": "falling",
+      "startMs": 15990,
+      "endMs": 16560,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 16680,
+    "endMs": 20100,
+    "text": "you were standing by the gate",
+    "syllables": [
+     {
+      "text": "you ",
+      "startMs": 16680,
+      "endMs": 17250,
+      "isPartOfWord": true
+     },
+     {
+      "text": "were ",
+      "startMs": 17250,
+      "endMs": 17763,
+      "isPartOfWord": true
+     },
+     {
+      "text": "standing ",
+      "startMs": 17763,
+      "endMs": 18390,
+      "isPartOfWord": true
+     },
+     {
+      "text": "by ",
+      "startMs": 18390,
+      "endMs": 18932,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 18932,
+      "endMs": 19530,
+      "isPartOfWord": true
+     },
+     {
+      "text": "gate",
+      "startMs": 19530,
+      "endMs": 20100,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 20220,
+    "endMs": 23640,
+    "text": "with a letter in your hand",
+    "syllables": [
+     {
+      "text": "with ",
+      "startMs": 20220,
+      "endMs": 20790,
+      "isPartOfWord": true
+     },
+     {
+      "text": "a ",
+      "startMs": 20790,
+      "endMs": 21303,
+      "isPartOfWord": true
+     },
+     {
+      "text": "letter ",
+      "startMs": 21303,
+      "endMs": 21930,
+      "isPartOfWord": true
+     },
+     {
+      "text": "in ",
+      "startMs": 21930,
+      "endMs": 22472,
+      "isPartOfWord": true
+     },
+     {
+      "text": "your ",
+      "startMs": 22472,
+      "endMs": 23070,
+      "isPartOfWord": true
+     },
+     {
+      "text": "hand",
+      "startMs": 23070,
+      "endMs": 23640,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 23760,
+    "endMs": 27180,
+    "text": "every clock in town struck midnight",
+    "syllables": [
+     {
+      "text": "every ",
+      "startMs": 23760,
+      "endMs": 24330,
+      "isPartOfWord": true
+     },
+     {
+      "text": "clock ",
+      "startMs": 24330,
+      "endMs": 24843,
+      "isPartOfWord": true
+     },
+     {
+      "text": "in ",
+      "startMs": 24843,
+      "endMs": 25470,
+      "isPartOfWord": true
+     },
+     {
+      "text": "town ",
+      "startMs": 25470,
+      "endMs": 26012,
+      "isPartOfWord": true
+     },
+     {
+      "text": "struck ",
+      "startMs": 26012,
+      "endMs": 26610,
+      "isPartOfWord": true
+     },
+     {
+      "text": "midnight",
+      "startMs": 26610,
+      "endMs": 27180,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 27300,
+    "endMs": 29700,
+    "text": "♪",
+    "syllables": []
+   },
+   {
+    "startMs": 29820,
+    "endMs": 33240,
+    "text": "and the ferry crossed the bay",
+    "syllables": [
+     {
+      "text": "and ",
+      "startMs": 29820,
+      "endMs": 30390,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 30390,
+      "endMs": 30903,
+      "isPartOfWord": true
+     },
+     {
+      "text": "ferry ",
+      "startMs": 30903,
+      "endMs": 31530,
+      "isPartOfWord": true
+     },
+     {
+      "text": "crossed ",
+      "startMs": 31530,
+      "endMs": 32072,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 32072,
+      "endMs": 32670,
+      "isPartOfWord": true
+     },
+     {
+      "text": "bay",
+      "startMs": 32670,
+      "endMs": 33240,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 33360,
+    "endMs": 36780,
+    "text": "we were younger than the morning",
+    "syllables": [
+     {
+      "text": "we ",
+      "startMs": 33360,
+      "endMs": 33930,
+      "isPartOfWord": true
+     },
+     {
+      "text": "were ",
+      "startMs": 33930,
+      "endMs": 34443,
+      "isPartOfWord": true
+     },
+     {
+      "text": "younger ",
+      "startMs": 34443,
+      "endMs": 35070,
+      "isPartOfWord": true
+     },
+     {
+      "text": "than ",
+      "startMs": 35070,
+      "endMs": 35612,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 35612,
+      "endMs": 36210,
+      "isPartOfWord": true
+     },
+     {
+      "text": "morning",
+      "startMs": 36210,
+      "endMs": 36780,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 36900,
+    "endMs": 40320,
+    "text": "promising the stars would keep us",
+    "syllables": [
+     {
+      "text": "promising ",
+      "startMs": 36900,
+      "endMs": 37470,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 37470,
+      "endMs": 37983,
+      "isPartOfWord": true
+     },
+     {
+      "text": "stars ",
+      "startMs": 37983,
+      "endMs": 38610,
+      "isPartOfWord": true
+     },
+     {
+      "text": "would ",
+      "startMs": 38610,
+      "endMs": 39152,
+      "isPartOfWord": true
+     },
+     {
+      "text": "keep ",
+      "startMs": 39152,
+      "endMs": 39750,
+      "isPartOfWord": true
+     },
+     {
+      "text": "us",
+      "startMs": 39750,
+      "endMs": 40320,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 40440,
+    "endMs": 44180,
+    "text": "you said the road would remember us",
+    "syllables": [
+     {
+      "text": "you ",
+      "startMs": 40440,
+      "endMs": 40982,
+      "isPartOfWord": true
+     },
+     {
+      "text": "said ",
+      "startMs": 40982,
+      "endMs": 41470,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 41470,
+      "endMs": 42066,
+      "isPartOfWord": true
+     },
+     {
+      "text": "road ",
+      "startMs": 42066,
+      "endMs": 42581,
+      "isPartOfWord": true
+     },
+     {
+      "text": "would ",
+      "startMs": 42581,
+      "endMs": 43150,
+      "isPartOfWord": true
+     },
+     {
+      "text": "remember ",
+      "startMs": 43150,
+      "endMs": 43692,
+      "isPartOfWord": true
+     },
+     {
+      "text": "us",
+      "startMs": 43692,
+      "endMs": 44180,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 44300,
+    "endMs": 48040,
+    "text": "and the orchard smelled of rain again",
+    "syllables": [
+     {
+      "text": "and ",
+      "startMs": 44300,
+      "endMs": 44842,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 44842,
+      "endMs": 45330,
+      "isPartOfWord": true
+     },
+     {
+      "text": "orchard ",
+      "startMs": 45330,
+      "endMs": 45926,
+      "isPartOfWord": true
+     },
+     {
+      "text": "smelled ",
+      "startMs": 45926,
+      "endMs": 46441,
+      "isPartOfWord": true
+     },
+     {
+      "text": "of ",
+      "startMs": 46441,
+      "endMs": 47010,
+      "isPartOfWord": true
+     },
+     {
+      "text": "rain ",
+      "startMs": 47010,
+      "endMs": 47552,
+      "isPartOfWord": true
+     },
+     {
+      "text": "again",
+      "startMs": 47552,
+      "endMs": 48040,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 48160,
+    "endMs": 50560,
+    "text": "♪",
+    "syllables": []
+   },
+   {
+    "startMs": 50680,
+    "endMs": 54420,
+    "text": "we kept the letters tied with string",
+    "syllables": [
+     {
+      "text": "we ",
+      "startMs": 50680,
+      "endMs": 51222,
+      "isPartOfWord": true
+     },
+     {
+      "text": "kept ",
+      "startMs": 51222,
+      "endMs": 51710,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 51710,
+      "endMs": 52306,
+      "isPartOfWord": true
+     },
+     {
+      "text": "letters ",
+      "startMs": 52306,
+      "endMs": 52821,
+      "isPartOfWord": true
+     },
+     {
+      "text": "tied ",
+      "startMs": 52821,
+      "endMs": 53390,
+      "isPartOfWord": true
+     },
+     {
+      "text": "with ",
+      "startMs": 53390,
+      "endMs": 53932,
+      "isPartOfWord": true
+     },
+     {
+      "text": "string",
+      "startMs": 53932,
+      "endMs": 54420,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 54540,
+    "endMs": 58280,
+    "text": "underneath the old floorboards of the hall",
+    "syllables": [
+     {
+      "text": "underneath ",
+      "startMs": 54540,
+      "endMs": 55082,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 55082,
+      "endMs": 55570,
+      "isPartOfWord": true
+     },
+     {
+      "text": "old ",
+      "startMs": 55570,
+      "endMs": 56166,
+      "isPartOfWord": true
+     },
+     {
+      "text": "floorboards ",
+      "startMs": 56166,
+      "endMs": 56681,
+      "isPartOfWord": true
+     },
+     {
+      "text": "of ",
+      "startMs": 56681,
+      "endMs": 57250,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 57250,
+      "endMs": 57792,
+      "isPartOfWord": true
+     },
+     {
+      "text": "hall",
+      "startMs": 57792,
+      "endMs": 58280,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 58400,
+    "endMs": 62140,
+    "text": "till the harbour lights came on again",
+    "syllables": [
+     {
+      "text": "till ",
+      "startMs": 58400,
+      "endMs": 58942,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 58942,
+      "endMs": 59430,
+      "isPartOfWord": true
+     },
+     {
+      "text": "harbour ",
+      "startMs": 59430,
+      "endMs": 60026,
+      "isPartOfWord": true
+     },
+     {
+      "text": "lights ",
+      "startMs": 60026,
+      "endMs": 60541,
+      "isPartOfWord": true
+     },
+     {
+      "text": "came ",
+      "startMs": 60541,
+      "endMs": 61110,
+      "isPartOfWord": true
+     },
+     {
+      "text": "on ",
+      "startMs": 61110,
+      "endMs": 61652,
+      "isPartOfWord": true
+     },
+     {
+      "text": "again",
+      "startMs": 61652,
+      "endMs": 62140,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 62260,
+    "endMs": 65680,
+    "text": "autumn folded all the maps away",
+    "syllables": [
+     {
+      "text": "autumn ",
+      "startMs": 62260,
+      "endMs": 62830,
+      "isPartOfWord": true
+     },
+     {
+      "text": "folded ",
+      "startMs": 62830,
+      "endMs": 63343,
+      "isPartOfWord": true
+     },
+     {
+      "text": "all ",
+      "startMs": 63343,
+      "endMs": 63970,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 63970,
+      "endMs": 64512,
+      "isPartOfWord": true
+     },
+     {
+      "text": "maps ",
+      "startMs": 64512,
+      "endMs": 65110,
+      "isPartOfWord": true
+     },
+     {
+      "text": "away",
+      "startMs": 65110,
+      "endMs": 65680,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 65800,
+    "endMs": 69220,
+    "text": "your coat hangs by the door",
+    "syllables": [
+     {
+      "text": "your ",
+      "startMs": 65800,
+      "endMs": 66370,
+      "isPartOfWord": true
+     },
+     {
+      "text": "coat ",
+      "startMs": 66370,
+      "endMs": 66883,
+      "isPartOfWord": true
+     },
+     {
+      "text": "hangs ",
+      "startMs": 66883,
+      "endMs": 67510,
+      "isPartOfWord": true
+     },
+     {
+      "text": "by ",
+      "startMs": 67510,
+      "endMs": 68052,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 68052,
+      "endMs": 68650,
+      "isPartOfWord": true
+     },
+     {
+      "text": "door",
+      "startMs": 68650,
+      "endMs": 69220,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 69340,
+    "endMs": 73720,
+    "text": "velvet moths circled porcelain lamps while cinder smoke curled",
+    "syllables": []
+   },
+   {
+    "startMs": 73840,
+    "endMs": 76240,
+    "text": "♪",
+    "syllables": []
+   },
+   {
+    "startMs": 76360,
+    "endMs": 79780,
+    "text": "and nobody has claimed it since",
+    "syllables": [
+     {
+      "text": "and ",
+      "startMs": 76360,
+      "endMs": 76930,
+      "isPartOfWord": true
+     },
+     {
+      "text": "nobody ",
+      "startMs": 76930,
+      "endMs": 77443,
+      "isPartOfWord": true
+     },
+     {
+      "text": "has ",
+      "startMs": 77443,
+      "endMs": 78070,
+      "isPartOfWord": true
+     },
+     {
+      "text": "claimed ",
+      "startMs": 78070,
+      "endMs": 78612,
+      "isPartOfWord": true
+     },
+     {
+      "text": "it ",
+      "startMs": 78612,
+      "endMs": 79210,
+      "isPartOfWord": true
+     },
+     {
+      "text": "since",
+      "startMs": 79210,
+      "endMs": 79780,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 79900,
+    "endMs": 83320,
+    "text": "we were counting trains until dawn",
+    "syllables": [
+     {
+      "text": "we ",
+      "startMs": 79900,
+      "endMs": 80470,
+      "isPartOfWord": true
+     },
+     {
+      "text": "were ",
+      "startMs": 80470,
+      "endMs": 80983,
+      "isPartOfWord": true
+     },
+     {
+      "text": "counting ",
+      "startMs": 80983,
+      "endMs": 81610,
+      "isPartOfWord": true
+     },
+     {
+      "text": "trains ",
+      "startMs": 81610,
+      "endMs": 82152,
+      "isPartOfWord": true
+     },
+     {
+      "text": "until ",
+      "startMs": 82152,
+      "endMs": 82750,
+      "isPartOfWord": true
+     },
+     {
+      "text": "dawn",
+      "startMs": 82750,
+      "endMs": 83320,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 83440,
+    "endMs": 86860,
+    "text": "with our pockets full of shells",
+    "syllables": [
+     {
+      "text": "with ",
+      "startMs": 83440,
+      "endMs": 84010,
+      "isPartOfWord": true
+     },
+     {
+      "text": "our ",
+      "startMs": 84010,
+      "endMs": 84523,
+      "isPartOfWord": true
+     },
+     {
+      "text": "pockets ",
+      "startMs": 84523,
+      "endMs": 85150,
+      "isPartOfWord": true
+     },
+     {
+      "text": "full ",
+      "startMs": 85150,
+      "endMs": 85692,
+      "isPartOfWord": true
+     },
+     {
+      "text": "of ",
+      "startMs": 85692,
+      "endMs": 86290,
+      "isPartOfWord": true
+     },
+     {
+      "text": "shells",
+      "startMs": 86290,
+      "endMs": 86860,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 86980,
+    "endMs": 90400,
+    "text": "every window glowed a little longer",
+    "syllables": [
+     {
+      "text": "every ",
+      "startMs": 86980,
+      "endMs": 87550,
+      "isPartOfWord": true
+     },
+     {
+      "text": "window ",
+      "startMs": 87550,
+      "endMs": 88063,
+      "isPartOfWord": true
+     },
+     {
+      "text": "glowed ",
+      "startMs": 88063,
+      "endMs": 88690,
+      "isPartOfWord": true
+     },
+     {
+      "text": "a ",
+      "startMs": 88690,
+      "endMs": 89232,
+      "isPartOfWord": true
+     },
+     {
+      "text": "little ",
+      "startMs": 89232,
+      "endMs": 89830,
+      "isPartOfWord": true
+     },
+     {
+      "text": "longer",
+      "startMs": 89830,
+      "endMs": 90400,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 90520,
+    "endMs": 93940,
+    "text": "when the band began to play",
+    "syllables": [
+     {
+      "text": "when ",
+      "startMs": 90520,
+      "endMs": 91090,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 91090,
+      "endMs": 91603,
+      "isPartOfWord": true
+     },
+     {
+      "text": "band ",
+      "startMs": 91603,
+      "endMs": 92230,
+      "isPartOfWord": true
+     },
+     {
+      "text": "began ",
+      "startMs": 92230,
+      "endMs": 92772,
+      "isPartOfWord": true
+     },
+     {
+      "text": "to ",
+      "startMs": 92772,
+      "endMs": 93370,
+      "isPartOfWord": true
+     },
+     {
+      "text": "play",
+      "startMs": 93370,
+      "endMs": 93940,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 94060,
+    "endMs": 96460,
+    "text": "♪",
+    "syllables": []
+   },
+   {
+    "startMs": 96580,
+    "endMs": 100000,
+    "text": "you were dancing in the kitchen",
+    "syllables": [
+     {
+      "text": "you ",
+      "startMs": 96580,
+      "endMs": 97150,
+      "isPartOfWord": true
+     },
+     {
+      "text": "were ",
+      "startMs": 97150,
+      "endMs": 97663,
+      "isPartOfWord": true
+     },
+     {
+      "text": "dancing ",
+      "startMs": 97663,
+      "endMs": 98290,
+      "isPartOfWord": true
+     },
+     {
+      "text": "in ",
+      "startMs": 98290,
+      "endMs": 98832,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 98832,
+      "endMs": 99430,
+      "isPartOfWord": true
+     },
+     {
+      "text": "kitchen",
+      "startMs": 99430,
+      "endMs": 100000,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 100120,
+    "endMs": 103540,
+    "text": "barefoot on the cold tile floor",
+    "syllables": [
+     {
+      "text": "barefoot ",
+      "startMs": 100120,
+      "endMs": 100690,
+      "isPartOfWord": true
+     },
+     {
+      "text": "on ",
+      "startMs": 100690,
+      "endMs": 101203,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 101203,
+      "endMs": 101830,
+      "isPartOfWord": true
+     },
+     {
+      "text": "cold ",
+      "startMs": 101830,
+      "endMs": 102372,
+      "isPartOfWord": true
+     },
+     {
+      "text": "tile ",
+      "startMs": 102372,
+      "endMs": 102970,
+      "isPartOfWord": true
+     },
+     {
+      "text": "floor",
+      "startMs": 102970,
+      "endMs": 103540,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 103660,
+    "endMs": 107080,
+    "text": "and the radio kept humming low",
+    "syllables": [
+     {
+      "text": "and ",
+      "startMs": 103660,
+      "endMs": 104230,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 104230,
+      "endMs": 104743,
+      "isPartOfWord": true
+     },
+     {
+      "text": "radio ",
+      "startMs": 104743,
+      "endMs": 105370,
+      "isPartOfWord": true
+     },
+     {
+      "text": "kept ",
+      "startMs": 105370,
+      "endMs": 105912,
+      "isPartOfWord": true
+     },
+     {
+      "text": "humming ",
+      "startMs": 105912,
+      "endMs": 106510,
+      "isPartOfWord": true
+     },
+     {
+      "text": "low",
+      "startMs": 106510,
+      "endMs": 107080,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 107200,
+    "endMs": 110620,
+    "text": "songs our parents used to know",
+    "syllables": [
+     {
+      "text": "songs ",
+      "startMs": 107200,
+      "endMs": 107770,
+      "isPartOfWord": true
+     },
+     {
+      "text": "our ",
+      "startMs": 107770,
+      "endMs": 108283,
+      "isPartOfWord": true
+     },
+     {
+      "text": "parents ",
+      "startMs": 108283,
+      "endMs": 108910,
+      "isPartOfWord": true
+     },
+     {
+      "text": "used ",
+      "startMs": 108910,
+      "endMs": 109452,
+      "isPartOfWord": true
+     },
+     {
+      "text": "to ",
+      "startMs": 109452,
+      "endMs": 110050,
+      "isPartOfWord": true
+     },
+     {
+      "text": "know",
+      "startMs": 110050,
+      "endMs": 110620,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 110740,
+    "endMs": 114160,
+    "text": "we were never good at leaving",
+    "syllables": [
+     {
+      "text": "we ",
+      "startMs": 110740,
+      "endMs": 111310,
+      "isPartOfWord": true
+     },
+     {
+      "text": "were ",
+      "startMs": 111310,
+      "endMs": 111823,
+      "isPartOfWord": true
+     },
+     {
+      "text": "never ",
+      "startMs": 111823,
+      "endMs": 112450,
+      "isPartOfWord": true
+     },
+     {
+      "text": "good ",
+      "startMs": 112450,
+      "endMs": 112992,
+      "isPartOfWord": true
+     },
+     {
+      "text": "at ",
+      "startMs": 112992,
+      "endMs": 113590,
+      "isPartOfWord": true
+     },
+     {
+      "text": "leaving",
+      "startMs": 113590,
+      "endMs": 114160,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 114280,
+    "endMs": 116680,
+    "text": "♪",
+    "syllables": []
+   },
+   {
+    "startMs": 116800,
+    "endMs": 120220,
+    "text": "so we stayed another summer through",
+    "syllables": [
+     {
+      "text": "so ",
+      "startMs": 116800,
+      "endMs": 117370,
+      "isPartOfWord": true
+     },
+     {
+      "text": "we ",
+      "startMs": 117370,
+      "endMs": 117883,
+      "isPartOfWord": true
+     },
+     {
+      "text": "stayed ",
+      "startMs": 117883,
+      "endMs": 118510,
+      "isPartOfWord": true
+     },
+     {
+      "text": "another ",
+      "startMs": 118510,
+      "endMs": 119052,
+      "isPartOfWord": true
+     },
+     {
+      "text": "summer ",
+      "startMs": 119052,
+      "endMs": 119650,
+      "isPartOfWord": true
+     },
+     {
+      "text": "through",
+      "startMs": 119650,
+      "endMs": 120220,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 120340,
+    "endMs": 123760,
+    "text": "till the paint began to peel",
+    "syllables": [
+     {
+      "text": "till ",
+      "startMs": 120340,
+      "endMs": 120910,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 120910,
+      "endMs": 121423,
+      "isPartOfWord": true
+     },
+     {
+      "text": "paint ",
+      "startMs": 121423,
+      "endMs": 122050,
+      "isPartOfWord": true
+     },
+     {
+      "text": "began ",
+      "startMs": 122050,
+      "endMs": 122592,
+      "isPartOfWord": true
+     },
+     {
+      "text": "to ",
+      "startMs": 122592,
+      "endMs": 123190,
+      "isPartOfWord": true
+     },
+     {
+      "text": "peel",
+      "startMs": 123190,
+      "endMs": 123760,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 123880,
+    "endMs": 127300,
+    "text": "and the garden took the fence",
+    "syllables": [
+     {
+      "text": "and ",
+      "startMs": 123880,
+      "endMs": 124450,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 124450,
+      "endMs": 124963,
+      "isPartOfWord": true
+     },
+     {
+      "text": "garden ",
+      "startMs": 124963,
+      "endMs": 125590,
+      "isPartOfWord": true
+     },
+     {
+      "text": "took ",
+      "startMs": 125590,
+      "endMs": 126132,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 126132,
+      "endMs": 126730,
+      "isPartOfWord": true
+     },
+     {
+      "text": "fence",
+      "startMs": 126730,
+      "endMs": 127300,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 127420,
+    "endMs": 130840,
+    "text": "you kept every ticket stub safe",
+    "syllables": [
+     {
+      "text": "you ",
+      "startMs": 127420,
+      "endMs": 127990,
+      "isPartOfWord": true
+     },
+     {
+      "text": "kept ",
+      "startMs": 127990,
+      "endMs": 128503,
+      "isPartOfWord": true
+     },
+     {
+      "text": "every ",
+      "startMs": 128503,
+      "endMs": 129130,
+      "isPartOfWord": true
+     },
+     {
+      "text": "ticket ",
+      "startMs": 129130,
+      "endMs": 129672,
+      "isPartOfWord": true
+     },
+     {
+      "text": "stub ",
+      "startMs": 129672,
+      "endMs": 130270,
+      "isPartOfWord": true
+     },
+     {
+      "text": "safe",
+      "startMs": 130270,
+      "endMs": 130840,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 130960,
+    "endMs": 134380,
+    "text": "in a biscuit tin from june",
+    "syllables": [
+     {
+      "text": "in ",
+      "startMs": 130960,
+      "endMs": 131530,
+      "isPartOfWord": true
+     },
+     {
+      "text": "a ",
+      "startMs": 131530,
+      "endMs": 132043,
+      "isPartOfWord": true
+     },
+     {
+      "text": "biscuit ",
+      "startMs": 132043,
+      "endMs": 132670,
+      "isPartOfWord": true
+     },
+     {
+      "text": "tin ",
+      "startMs": 132670,
+      "endMs": 133212,
+      "isPartOfWord": true
+     },
+     {
+      "text": "from ",
+      "startMs": 133212,
+      "endMs": 133810,
+      "isPartOfWord": true
+     },
+     {
+      "text": "june",
+      "startMs": 133810,
+      "endMs": 134380,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 134500,
+    "endMs": 136900,
+    "text": "♪",
+    "syllables": []
+   },
+   {
+    "startMs": 137020,
+    "endMs": 140440,
+    "text": "we were writing names in steam",
+    "syllables": [
+     {
+      "text": "we ",
+      "startMs": 137020,
+      "endMs": 137590,
+      "isPartOfWord": true
+     },
+     {
+      "text": "were ",
+      "startMs": 137590,
+      "endMs": 138103,
+      "isPartOfWord": true
+     },
+     {
+      "text": "writing ",
+      "startMs": 138103,
+      "endMs": 138730,
+      "isPartOfWord": true
+     },
+     {
+      "text": "names ",
+      "startMs": 138730,
+      "endMs": 139272,
+      "isPartOfWord": true
+     },
+     {
+      "text": "in ",
+      "startMs": 139272,
+      "endMs": 139870,
+      "isPartOfWord": true
+     },
+     {
+      "text": "steam",
+      "startMs": 139870,
+      "endMs": 140440,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 140560,
+    "endMs": 143980,
+    "text": "on the windows of the train",
+    "syllables": [
+     {
+      "text": "on ",
+      "startMs": 140560,
+      "endMs": 141130,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 141130,
+      "endMs": 141643,
+      "isPartOfWord": true
+     },
+     {
+      "text": "windows ",
+      "startMs": 141643,
+      "endMs": 142270,
+      "isPartOfWord": true
+     },
+     {
+      "text": "of ",
+      "startMs": 142270,
+      "endMs": 142812,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 142812,
+      "endMs": 143410,
+      "isPartOfWord": true
+     },
+     {
+      "text": "train",
+      "startMs": 143410,
+      "endMs": 143980,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 144100,
+    "endMs": 147520,
+    "text": "heading north beyond the pine ridge",
+    "syllables": [
+     {
+      "text": "heading ",
+      "startMs": 144100,
+      "endMs": 144670,
+      "isPartOfWord": true
+     },
+     {
+      "text": "north ",
+      "startMs": 144670,
+      "endMs": 145183,
+      "isPartOfWord": true
+     },
+     {
+      "text": "beyond ",
+      "startMs": 145183,
+      "endMs": 145810,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 145810,
+      "endMs": 146352,
+      "isPartOfWord": true
+     },
+     {
+      "text": "pine ",
+      "startMs": 146352,
+      "endMs": 146950,
+      "isPartOfWord": true
+     },
+     {
+      "text": "ridge",
+      "startMs": 146950,
+      "endMs": 147520,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 147640,
+    "endMs": 151060,
+    "text": "where the river bends at dusk",
+    "syllables": [
+     {
+      "text": "where ",
+      "startMs": 147640,
+      "endMs": 148210,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 148210,
+      "endMs": 148723,
+      "isPartOfWord": true
+     },
+     {
+      "text": "river ",
+      "startMs": 148723,
+      "endMs": 149350,
+      "isPartOfWord": true
+     },
+     {
+      "text": "bends ",
+      "startMs": 149350,
+      "endMs": 149892,
+      "isPartOfWord": true
+     },
+     {
+      "text": "at ",
+      "startMs": 149892,
+      "endMs": 150490,
+      "isPartOfWord": true
+     },
+     {
+      "text": "dusk",
+      "startMs": 150490,
+      "endMs": 151060,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 151180,
+    "endMs": 154600,
+    "text": "and the swallows stitched the sky",
+    "syllables": [
+     {
+      "text": "and ",
+      "startMs": 151180,
+      "endMs": 151750,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 151750,
+      "endMs": 152263,
+      "isPartOfWord": true
+     },
+     {
+      "text": "swallows ",
+      "startMs": 152263,
+      "endMs": 152890,
+      "isPartOfWord": true
+     },
+     {
+      "text": "stitched ",
+      "startMs": 152890,
+      "endMs": 153432,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 153432,
+      "endMs": 154030,
+      "isPartOfWord": true
+     },
+     {
+      "text": "sky",
+      "startMs": 154030,
+      "endMs": 154600,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 154720,
+    "endMs": 157120,
+    "text": "♪",
+    "syllables": []
+   },
+   {
+    "startMs": 157240,
+    "endMs": 160660,
+    "text": "we were braver after midnight fell",
+    "syllables": [
+     {
+      "text": "we ",
+      "startMs": 157240,
+      "endMs": 157810,
+      "isPartOfWord": true
+     },
+     {
+      "text": "were ",
+      "startMs": 157810,
+      "endMs": 158323,
+      "isPartOfWord": true
+     },
+     {
+      "text": "braver ",
+      "startMs": 158323,
+      "endMs": 158950,
+      "isPartOfWord": true
+     },
+     {
+      "text": "after ",
+      "startMs": 158950,
+      "endMs": 159492,
+      "isPartOfWord": true
+     },
+     {
+      "text": "midnight ",
+      "startMs": 159492,
+      "endMs": 160090,
+      "isPartOfWord": true
+     },
+     {
+      "text": "fell",
+      "startMs": 160090,
+      "endMs": 160660,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 160780,
+    "endMs": 164200,
+    "text": "with the lantern light between us",
+    "syllables": [
+     {
+      "text": "with ",
+      "startMs": 160780,
+      "endMs": 161350,
+      "isPartOfWord": true
+     },
+     {
+      "text": "the ",
+      "startMs": 161350,
+      "endMs": 161863,
+      "isPartOfWord": true
+     },
+     {
+      "text": "lantern ",
+      "startMs": 161863,
+      "endMs": 162490,
+      "isPartOfWord": true
+     },
+     {
+      "text": "light ",
+      "startMs": 162490,
+      "endMs": 163032,
+      "isPartOfWord": true
+     },
+     {
+      "text": "between ",
+      "startMs": 163032,
+      "endMs": 163630,
+      "isPartOfWord": true
+     },
+     {
+      "text": "us",
+      "startMs": 163630,
+      "endMs": 164200,
+      "isPartOfWord": true
+     }
+    ]
+   },
+   {
+    "startMs": 164320,
+    "endMs": 167740,
+    "text": "home was never just a place",
+    "syllables": [
+     {
+      "text": "home ",
+      "startMs": 164320,
+      "endMs": 164890,
+      "isPartOfWord": true
+     },
+     {
+      "text": "was ",
+      "startMs": 164890,
+      "endMs": 165403,
+      "isPartOfWord": true
+     },
+     {
+      "text": "never ",
+      "startMs": 165403,
+      "endMs": 166030,
+      "isPartOfWord": true
+     },
+     {
+      "text": "just ",
+      "startMs": 166030,
+      "endMs": 166572,
+      "isPartOfWord": true
+     },
+     {
+      "text": "a ",
+      "startMs": 166572,
+      "endMs": 167170,
+      "isPartOfWord": true
+     },
+     {
+      "text": "place",
+      "startMs": 167170,
+      "endMs": 167740,
+      "isPartOfWord": true
+     }
+    ]
+   }
+  ]
+ }
+}

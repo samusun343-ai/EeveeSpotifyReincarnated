@@ -472,7 +472,7 @@ section("re-harvest latches after one full-depth round (device log 2026-12-08-10
 do {
     let fetcher = ScriptedFetcher()
     // The source's full-depth fetch still has no karaoke (the
-    // Our Memories shape: line sync only, nothing to harvest).
+    // abridged-base shape: line sync only, nothing to harvest).
     // The device log showed the promotion path restarting the
     // same refetch on every playback state change — three
     // identical rounds inside 2.5s for one track. One full-depth

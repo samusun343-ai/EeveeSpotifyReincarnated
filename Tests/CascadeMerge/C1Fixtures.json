@@ -1,0 +1,5822 @@
+{
+ "pairs": [
+  {
+   "title": "Synthetic Ballad One",
+   "donor": "lrclib",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the dusky dagger drifts the gentle harbour"
+    },
+    {
+     "start": 10393,
+     "text": "the ivory island kindles the dusky saddle"
+    },
+    {
+     "start": 12959,
+     "text": "the quiet needle ripples the crimson basket"
+    },
+    {
+     "start": 15698,
+     "text": "the velvet saddle glimmers the brisk magnet"
+    },
+    {
+     "start": 18110,
+     "text": "the brisk yonder folds the amber yonder"
+    },
+    {
+     "start": 20695,
+     "text": "the gentle anchor murmurs the wooden garden"
+    },
+    {
+     "start": 23453,
+     "text": "the lunar falcon turns the velvet ribbon"
+    },
+    {
+     "start": 25884,
+     "text": "the rustic kettle awaits the solar anchor"
+    },
+    {
+     "start": 28488,
+     "text": "the wooden paddle hides the rustic ladder"
+    },
+    {
+     "start": 31265,
+     "text": "the crimson umbrella opens the quiet walnut"
+    },
+    {
+     "start": 33715,
+     "text": "the hollow meadow veers the mellow falcon"
+    },
+    {
+     "start": 36338,
+     "text": "the mellow candle carries the lunar quiver"
+    },
+    {
+     "start": 39134,
+     "text": "the solar harbour journeys the ivory timber"
+    },
+    {
+     "start": 41603,
+     "text": "the amber magnet quiets the hollow kettle"
+    },
+    {
+     "start": 44245,
+     "text": "the dusky ribbon yields the gentle valley"
+    },
+    {
+     "start": 46560,
+     "text": "the ivory walnut echoes the dusky ember"
+    },
+    {
+     "start": 49048,
+     "text": "the quiet timber lingers the crimson paddle"
+    },
+    {
+     "start": 51709,
+     "text": "the velvet ember settles the brisk saffron"
+    },
+    {
+     "start": 54043,
+     "text": "the brisk jacket hums the amber jacket"
+    },
+    {
+     "start": 56550,
+     "text": "the gentle orchard gathers the wooden umbrella"
+    },
+    {
+     "start": 59230,
+     "text": "the lunar temple nestles the velvet dagger"
+    },
+    {
+     "start": 61583,
+     "text": "the rustic zephyr unfolds the solar orchard"
+    },
+    {
+     "start": 64109,
+     "text": "the wooden basket bends the rustic meadow"
+    },
+    {
+     "start": 66808,
+     "text": "the crimson garden ignites the quiet island"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the dusky dagger drifts the gentle harbour"
+    },
+    {
+     "start": 10330,
+     "text": "the ivory island kindles the dusky saddle"
+    },
+    {
+     "start": 13033,
+     "text": "the quiet needle ripples the crimson basket the velvet saddle glimmers the brisk magnet"
+    },
+    {
+     "start": 18058,
+     "text": "the brisk yonder folds the amber yonder"
+    },
+    {
+     "start": 20780,
+     "text": "the gentle anchor murmurs the wooden garden"
+    },
+    {
+     "start": 23275,
+     "text": "the lunar falcon turns the velvet ribbon the rustic kettle awaits the solar anchor"
+    },
+    {
+     "start": 28584,
+     "text": "the wooden paddle hides the rustic ladder"
+    },
+    {
+     "start": 31098,
+     "text": "the crimson umbrella opens the quiet walnut"
+    },
+    {
+     "start": 33685,
+     "text": "the hollow meadow veers the mellow falcon the mellow candle carries the lunar quiver"
+    },
+    {
+     "start": 38978,
+     "text": "the solar harbour journeys the ivory timber"
+    },
+    {
+     "start": 41584,
+     "text": "the amber magnet quiets the hollow kettle"
+    },
+    {
+     "start": 44363,
+     "text": "the dusky ribbon yields the gentle valley the ivory walnut echoes the dusky ember"
+    },
+    {
+     "start": 49040,
+     "text": "the quiet timber lingers the crimson paddle"
+    },
+    {
+     "start": 51838,
+     "text": "the velvet ember settles the brisk saffron"
+    },
+    {
+     "start": 53909,
+     "text": "the brisk jacket hums the amber jacket the gentle orchard gathers the wooden umbrella"
+    },
+    {
+     "start": 59370,
+     "text": "the lunar temple nestles the velvet dagger"
+    },
+    {
+     "start": 61460,
+     "text": "the rustic zephyr unfolds the solar orchard"
+    },
+    {
+     "start": 64123,
+     "text": "the wooden basket bends the rustic meadow the crimson garden ignites the quiet island"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad One",
+   "donor": "liriqo",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the dusky dagger drifts the gentle harbour"
+    },
+    {
+     "start": 10393,
+     "text": "the ivory island kindles the dusky saddle"
+    },
+    {
+     "start": 12959,
+     "text": "the quiet needle ripples the crimson basket"
+    },
+    {
+     "start": 15698,
+     "text": "the velvet saddle glimmers the brisk magnet"
+    },
+    {
+     "start": 18110,
+     "text": "the brisk yonder folds the amber yonder"
+    },
+    {
+     "start": 20695,
+     "text": "the gentle anchor murmurs the wooden garden"
+    },
+    {
+     "start": 23453,
+     "text": "the lunar falcon turns the velvet ribbon"
+    },
+    {
+     "start": 25884,
+     "text": "the rustic kettle awaits the solar anchor"
+    },
+    {
+     "start": 28488,
+     "text": "the wooden paddle hides the rustic ladder"
+    },
+    {
+     "start": 31265,
+     "text": "the crimson umbrella opens the quiet walnut"
+    },
+    {
+     "start": 33715,
+     "text": "the hollow meadow veers the mellow falcon"
+    },
+    {
+     "start": 36338,
+     "text": "the mellow candle carries the lunar quiver"
+    },
+    {
+     "start": 39134,
+     "text": "the solar harbour journeys the ivory timber"
+    },
+    {
+     "start": 41603,
+     "text": "the amber magnet quiets the hollow kettle"
+    },
+    {
+     "start": 44245,
+     "text": "the dusky ribbon yields the gentle valley"
+    },
+    {
+     "start": 46560,
+     "text": "the ivory walnut echoes the dusky ember"
+    },
+    {
+     "start": 49048,
+     "text": "the quiet timber lingers the crimson paddle"
+    },
+    {
+     "start": 51709,
+     "text": "the velvet ember settles the brisk saffron"
+    },
+    {
+     "start": 54043,
+     "text": "the brisk jacket hums the amber jacket"
+    },
+    {
+     "start": 56550,
+     "text": "the gentle orchard gathers the wooden umbrella"
+    },
+    {
+     "start": 59230,
+     "text": "the lunar temple nestles the velvet dagger"
+    },
+    {
+     "start": 61583,
+     "text": "the rustic zephyr unfolds the solar orchard"
+    },
+    {
+     "start": 64109,
+     "text": "the wooden basket bends the rustic meadow"
+    },
+    {
+     "start": 66808,
+     "text": "the crimson garden ignites the quiet island"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the dusky dagger drifts the gentle harbour"
+    },
+    {
+     "start": 10330,
+     "text": "the ivory island kindles the dusky saddle"
+    },
+    {
+     "start": 13033,
+     "text": "the quiet needle ripples the crimson basket the velvet saddle glimmers the brisk magnet"
+    },
+    {
+     "start": 18058,
+     "text": "the brisk yonder folds the amber yonder"
+    },
+    {
+     "start": 20780,
+     "text": "the gentle anchor murmurs the wooden garden"
+    },
+    {
+     "start": 23275,
+     "text": "the lunar falcon turns the velvet ribbon the rustic kettle awaits the solar anchor"
+    },
+    {
+     "start": 28584,
+     "text": "the wooden paddle hides the rustic ladder"
+    },
+    {
+     "start": 31098,
+     "text": "the crimson umbrella opens the quiet walnut"
+    },
+    {
+     "start": 33685,
+     "text": "the hollow meadow veers the mellow falcon the mellow candle carries the lunar quiver"
+    },
+    {
+     "start": 38978,
+     "text": "the solar harbour journeys the ivory timber"
+    },
+    {
+     "start": 41584,
+     "text": "the amber magnet quiets the hollow kettle"
+    },
+    {
+     "start": 44363,
+     "text": "the dusky ribbon yields the gentle valley the ivory walnut echoes the dusky ember"
+    },
+    {
+     "start": 49040,
+     "text": "the quiet timber lingers the crimson paddle"
+    },
+    {
+     "start": 51838,
+     "text": "the velvet ember settles the brisk saffron"
+    },
+    {
+     "start": 53909,
+     "text": "the brisk jacket hums the amber jacket the gentle orchard gathers the wooden umbrella"
+    },
+    {
+     "start": 59370,
+     "text": "the lunar temple nestles the velvet dagger"
+    },
+    {
+     "start": 61460,
+     "text": "the rustic zephyr unfolds the solar orchard"
+    },
+    {
+     "start": 64123,
+     "text": "the wooden basket bends the rustic meadow the crimson garden ignites the quiet island"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad One",
+   "donor": "lrcred",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the dusky dagger drifts the gentle harbour"
+    },
+    {
+     "start": 10393,
+     "text": "the ivory island kindles the dusky saddle"
+    },
+    {
+     "start": 12959,
+     "text": "the quiet needle ripples the crimson basket"
+    },
+    {
+     "start": 15698,
+     "text": "the velvet saddle glimmers the brisk magnet"
+    },
+    {
+     "start": 18110,
+     "text": "the brisk yonder folds the amber yonder"
+    },
+    {
+     "start": 20695,
+     "text": "the gentle anchor murmurs the wooden garden"
+    },
+    {
+     "start": 23453,
+     "text": "the lunar falcon turns the velvet ribbon"
+    },
+    {
+     "start": 25884,
+     "text": "the rustic kettle awaits the solar anchor"
+    },
+    {
+     "start": 28488,
+     "text": "the wooden paddle hides the rustic ladder"
+    },
+    {
+     "start": 31265,
+     "text": "the crimson umbrella opens the quiet walnut"
+    },
+    {
+     "start": 33715,
+     "text": "the hollow meadow veers the mellow falcon"
+    },
+    {
+     "start": 36338,
+     "text": "the mellow candle carries the lunar quiver"
+    },
+    {
+     "start": 39134,
+     "text": "the solar harbour journeys the ivory timber"
+    },
+    {
+     "start": 41603,
+     "text": "the amber magnet quiets the hollow kettle"
+    },
+    {
+     "start": 44245,
+     "text": "the dusky ribbon yields the gentle valley"
+    },
+    {
+     "start": 46560,
+     "text": "the ivory walnut echoes the dusky ember"
+    },
+    {
+     "start": 49048,
+     "text": "the quiet timber lingers the crimson paddle"
+    },
+    {
+     "start": 51709,
+     "text": "the velvet ember settles the brisk saffron"
+    },
+    {
+     "start": 54043,
+     "text": "the brisk jacket hums the amber jacket"
+    },
+    {
+     "start": 56550,
+     "text": "the gentle orchard gathers the wooden umbrella"
+    },
+    {
+     "start": 59230,
+     "text": "the lunar temple nestles the velvet dagger"
+    },
+    {
+     "start": 61583,
+     "text": "the rustic zephyr unfolds the solar orchard"
+    },
+    {
+     "start": 64109,
+     "text": "the wooden basket bends the rustic meadow"
+    },
+    {
+     "start": 66808,
+     "text": "the crimson garden ignites the quiet island"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the dusky dagger drifts the gentle harbour"
+    },
+    {
+     "start": 10330,
+     "text": "the ivory island kindles the dusky saddle"
+    },
+    {
+     "start": 13033,
+     "text": "the quiet needle ripples the crimson basket the velvet saddle glimmers the brisk magnet"
+    },
+    {
+     "start": 18058,
+     "text": "the brisk yonder folds the amber yonder"
+    },
+    {
+     "start": 20780,
+     "text": "the gentle anchor murmurs the wooden garden"
+    },
+    {
+     "start": 23275,
+     "text": "the lunar falcon turns the velvet ribbon the rustic kettle awaits the solar anchor"
+    },
+    {
+     "start": 28584,
+     "text": "the wooden paddle hides the rustic ladder"
+    },
+    {
+     "start": 31098,
+     "text": "the crimson umbrella opens the quiet walnut"
+    },
+    {
+     "start": 33685,
+     "text": "the hollow meadow veers the mellow falcon the mellow candle carries the lunar quiver"
+    },
+    {
+     "start": 38978,
+     "text": "the solar harbour journeys the ivory timber"
+    },
+    {
+     "start": 41584,
+     "text": "the amber magnet quiets the hollow kettle"
+    },
+    {
+     "start": 44363,
+     "text": "the dusky ribbon yields the gentle valley the ivory walnut echoes the dusky ember"
+    },
+    {
+     "start": 49040,
+     "text": "the quiet timber lingers the crimson paddle"
+    },
+    {
+     "start": 51838,
+     "text": "the velvet ember settles the brisk saffron"
+    },
+    {
+     "start": 53909,
+     "text": "the brisk jacket hums the amber jacket the gentle orchard gathers the wooden umbrella"
+    },
+    {
+     "start": 59370,
+     "text": "the lunar temple nestles the velvet dagger"
+    },
+    {
+     "start": 61460,
+     "text": "the rustic zephyr unfolds the solar orchard"
+    },
+    {
+     "start": 64123,
+     "text": "the wooden basket bends the rustic meadow the crimson garden ignites the quiet island"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Two",
+   "donor": "lrclib",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the hollow falcon folds the ivory jacket"
+    },
+    {
+     "start": 10455,
+     "text": "the mellow kettle murmurs the hollow umbrella"
+    },
+    {
+     "start": 13083,
+     "text": "the solar paddle turns the gentle dagger"
+    },
+    {
+     "start": 15384,
+     "text": "the amber umbrella awaits the dusky orchard"
+    },
+    {
+     "start": 17858,
+     "text": "the dusky meadow hides the crimson meadow"
+    },
+    {
+     "start": 20505,
+     "text": "the ivory candle opens the brisk island"
+    },
+    {
+     "start": 22825,
+     "text": "the quiet harbour veers the amber temple"
+    },
+    {
+     "start": 25318,
+     "text": "the velvet magnet carries the wooden candle"
+    },
+    {
+     "start": 27984,
+     "text": "the brisk ribbon journeys the velvet needle"
+    },
+    {
+     "start": 30323,
+     "text": "the gentle walnut quiets the solar zephyr"
+    },
+    {
+     "start": 32835,
+     "text": "the lunar timber yields the rustic harbour"
+    },
+    {
+     "start": 35520,
+     "text": "the rustic ember echoes the quiet saddle"
+    },
+    {
+     "start": 37878,
+     "text": "the wooden jacket lingers the mellow basket"
+    },
+    {
+     "start": 40409,
+     "text": "the crimson orchard settles the lunar magnet"
+    },
+    {
+     "start": 43113,
+     "text": "the hollow temple hums the ivory yonder"
+    },
+    {
+     "start": 45490,
+     "text": "the mellow zephyr gathers the hollow garden"
+    },
+    {
+     "start": 48040,
+     "text": "the solar basket nestles the gentle ribbon"
+    },
+    {
+     "start": 50763,
+     "text": "the amber garden unfolds the dusky anchor"
+    },
+    {
+     "start": 53159,
+     "text": "the dusky ladder bends the crimson ladder"
+    },
+    {
+     "start": 55728,
+     "text": "the ivory quiver ignites the brisk walnut"
+    },
+    {
+     "start": 58470,
+     "text": "the quiet valley pauses the amber falcon"
+    },
+    {
+     "start": 60885,
+     "text": "the velvet saffron wanders the wooden quiver"
+    },
+    {
+     "start": 63473,
+     "text": "the brisk dagger drifts the velvet timber"
+    },
+    {
+     "start": 66234,
+     "text": "the gentle island kindles the solar kettle"
+    },
+    {
+     "start": 68668,
+     "text": "the lunar needle ripples the rustic valley"
+    },
+    {
+     "start": 71275,
+     "text": "the rustic saddle glimmers the quiet ember"
+    },
+    {
+     "start": 74055,
+     "text": "the wooden yonder folds the mellow paddle"
+    },
+    {
+     "start": 76508,
+     "text": "the crimson anchor murmurs the lunar saffron"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the hollow falcon folds the ivory jacket"
+    },
+    {
+     "start": 10392,
+     "text": "the mellow kettle murmurs the hollow umbrella"
+    },
+    {
+     "start": 13157,
+     "text": "the solar paddle turns the gentle dagger the amber umbrella awaits the dusky orchard"
+    },
+    {
+     "start": 17806,
+     "text": "the dusky meadow hides the crimson meadow"
+    },
+    {
+     "start": 20590,
+     "text": "the ivory candle opens the brisk island"
+    },
+    {
+     "start": 22647,
+     "text": "the quiet harbour veers the amber temple the velvet magnet carries the wooden candle"
+    },
+    {
+     "start": 28080,
+     "text": "the brisk ribbon journeys the velvet needle"
+    },
+    {
+     "start": 30156,
+     "text": "the gentle walnut quiets the solar zephyr"
+    },
+    {
+     "start": 32805,
+     "text": "the lunar timber yields the rustic harbour the rustic ember echoes the quiet saddle"
+    },
+    {
+     "start": 37722,
+     "text": "the wooden jacket lingers the mellow basket"
+    },
+    {
+     "start": 40390,
+     "text": "the crimson orchard settles the lunar magnet"
+    },
+    {
+     "start": 43231,
+     "text": "the hollow temple hums the ivory yonder the mellow zephyr gathers the hollow garden"
+    },
+    {
+     "start": 48032,
+     "text": "the solar basket nestles the gentle ribbon"
+    },
+    {
+     "start": 50892,
+     "text": "the amber garden unfolds the dusky anchor"
+    },
+    {
+     "start": 53025,
+     "text": "the dusky ladder bends the crimson ladder the ivory quiver ignites the brisk walnut"
+    },
+    {
+     "start": 58610,
+     "text": "the quiet valley pauses the amber falcon"
+    },
+    {
+     "start": 60762,
+     "text": "the velvet saffron wanders the wooden quiver"
+    },
+    {
+     "start": 63487,
+     "text": "the brisk dagger drifts the velvet timber the gentle island kindles the solar kettle"
+    },
+    {
+     "start": 68556,
+     "text": "the lunar needle ripples the rustic valley"
+    },
+    {
+     "start": 71300,
+     "text": "the rustic saddle glimmers the quiet ember"
+    },
+    {
+     "start": 74217,
+     "text": "the wooden yonder folds the mellow paddle the crimson anchor murmurs the lunar saffron"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Two",
+   "donor": "liriqo",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the hollow falcon folds the ivory jacket"
+    },
+    {
+     "start": 10455,
+     "text": "the mellow kettle murmurs the hollow umbrella"
+    },
+    {
+     "start": 13083,
+     "text": "the solar paddle turns the gentle dagger"
+    },
+    {
+     "start": 15384,
+     "text": "the amber umbrella awaits the dusky orchard"
+    },
+    {
+     "start": 17858,
+     "text": "the dusky meadow hides the crimson meadow"
+    },
+    {
+     "start": 20505,
+     "text": "the ivory candle opens the brisk island"
+    },
+    {
+     "start": 22825,
+     "text": "the quiet harbour veers the amber temple"
+    },
+    {
+     "start": 25318,
+     "text": "the velvet magnet carries the wooden candle"
+    },
+    {
+     "start": 27984,
+     "text": "the brisk ribbon journeys the velvet needle"
+    },
+    {
+     "start": 30323,
+     "text": "the gentle walnut quiets the solar zephyr"
+    },
+    {
+     "start": 32835,
+     "text": "the lunar timber yields the rustic harbour"
+    },
+    {
+     "start": 35520,
+     "text": "the rustic ember echoes the quiet saddle"
+    },
+    {
+     "start": 37878,
+     "text": "the wooden jacket lingers the mellow basket"
+    },
+    {
+     "start": 40409,
+     "text": "the crimson orchard settles the lunar magnet"
+    },
+    {
+     "start": 43113,
+     "text": "the hollow temple hums the ivory yonder"
+    },
+    {
+     "start": 45490,
+     "text": "the mellow zephyr gathers the hollow garden"
+    },
+    {
+     "start": 48040,
+     "text": "the solar basket nestles the gentle ribbon"
+    },
+    {
+     "start": 50763,
+     "text": "the amber garden unfolds the dusky anchor"
+    },
+    {
+     "start": 53159,
+     "text": "the dusky ladder bends the crimson ladder"
+    },
+    {
+     "start": 55728,
+     "text": "the ivory quiver ignites the brisk walnut"
+    },
+    {
+     "start": 58470,
+     "text": "the quiet valley pauses the amber falcon"
+    },
+    {
+     "start": 60885,
+     "text": "the velvet saffron wanders the wooden quiver"
+    },
+    {
+     "start": 63473,
+     "text": "the brisk dagger drifts the velvet timber"
+    },
+    {
+     "start": 66234,
+     "text": "the gentle island kindles the solar kettle"
+    },
+    {
+     "start": 68668,
+     "text": "the lunar needle ripples the rustic valley"
+    },
+    {
+     "start": 71275,
+     "text": "the rustic saddle glimmers the quiet ember"
+    },
+    {
+     "start": 74055,
+     "text": "the wooden yonder folds the mellow paddle"
+    },
+    {
+     "start": 76508,
+     "text": "the crimson anchor murmurs the lunar saffron"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the hollow falcon folds the ivory jacket"
+    },
+    {
+     "start": 10392,
+     "text": "the mellow kettle murmurs the hollow umbrella"
+    },
+    {
+     "start": 13157,
+     "text": "the solar paddle turns the gentle dagger the amber umbrella awaits the dusky orchard"
+    },
+    {
+     "start": 17806,
+     "text": "the dusky meadow hides the crimson meadow"
+    },
+    {
+     "start": 20590,
+     "text": "the ivory candle opens the brisk island"
+    },
+    {
+     "start": 22647,
+     "text": "the quiet harbour veers the amber temple the velvet magnet carries the wooden candle"
+    },
+    {
+     "start": 28080,
+     "text": "the brisk ribbon journeys the velvet needle"
+    },
+    {
+     "start": 30156,
+     "text": "the gentle walnut quiets the solar zephyr"
+    },
+    {
+     "start": 32805,
+     "text": "the lunar timber yields the rustic harbour the rustic ember echoes the quiet saddle"
+    },
+    {
+     "start": 37722,
+     "text": "the wooden jacket lingers the mellow basket"
+    },
+    {
+     "start": 40390,
+     "text": "the crimson orchard settles the lunar magnet"
+    },
+    {
+     "start": 43231,
+     "text": "the hollow temple hums the ivory yonder the mellow zephyr gathers the hollow garden"
+    },
+    {
+     "start": 48032,
+     "text": "the solar basket nestles the gentle ribbon"
+    },
+    {
+     "start": 50892,
+     "text": "the amber garden unfolds the dusky anchor"
+    },
+    {
+     "start": 53025,
+     "text": "the dusky ladder bends the crimson ladder the ivory quiver ignites the brisk walnut"
+    },
+    {
+     "start": 58610,
+     "text": "the quiet valley pauses the amber falcon"
+    },
+    {
+     "start": 60762,
+     "text": "the velvet saffron wanders the wooden quiver"
+    },
+    {
+     "start": 63487,
+     "text": "the brisk dagger drifts the velvet timber the gentle island kindles the solar kettle"
+    },
+    {
+     "start": 68556,
+     "text": "the lunar needle ripples the rustic valley"
+    },
+    {
+     "start": 71300,
+     "text": "the rustic saddle glimmers the quiet ember"
+    },
+    {
+     "start": 74217,
+     "text": "the wooden yonder folds the mellow paddle the crimson anchor murmurs the lunar saffron"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Two",
+   "donor": "lrcred",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the hollow falcon folds the ivory jacket"
+    },
+    {
+     "start": 10455,
+     "text": "the mellow kettle murmurs the hollow umbrella"
+    },
+    {
+     "start": 13083,
+     "text": "the solar paddle turns the gentle dagger"
+    },
+    {
+     "start": 15384,
+     "text": "the amber umbrella awaits the dusky orchard"
+    },
+    {
+     "start": 17858,
+     "text": "the dusky meadow hides the crimson meadow"
+    },
+    {
+     "start": 20505,
+     "text": "the ivory candle opens the brisk island"
+    },
+    {
+     "start": 22825,
+     "text": "the quiet harbour veers the amber temple"
+    },
+    {
+     "start": 25318,
+     "text": "the velvet magnet carries the wooden candle"
+    },
+    {
+     "start": 27984,
+     "text": "the brisk ribbon journeys the velvet needle"
+    },
+    {
+     "start": 30323,
+     "text": "the gentle walnut quiets the solar zephyr"
+    },
+    {
+     "start": 32835,
+     "text": "the lunar timber yields the rustic harbour"
+    },
+    {
+     "start": 35520,
+     "text": "the rustic ember echoes the quiet saddle"
+    },
+    {
+     "start": 37878,
+     "text": "the wooden jacket lingers the mellow basket"
+    },
+    {
+     "start": 40409,
+     "text": "the crimson orchard settles the lunar magnet"
+    },
+    {
+     "start": 43113,
+     "text": "the hollow temple hums the ivory yonder"
+    },
+    {
+     "start": 45490,
+     "text": "the mellow zephyr gathers the hollow garden"
+    },
+    {
+     "start": 48040,
+     "text": "the solar basket nestles the gentle ribbon"
+    },
+    {
+     "start": 50763,
+     "text": "the amber garden unfolds the dusky anchor"
+    },
+    {
+     "start": 53159,
+     "text": "the dusky ladder bends the crimson ladder"
+    },
+    {
+     "start": 55728,
+     "text": "the ivory quiver ignites the brisk walnut"
+    },
+    {
+     "start": 58470,
+     "text": "the quiet valley pauses the amber falcon"
+    },
+    {
+     "start": 60885,
+     "text": "the velvet saffron wanders the wooden quiver"
+    },
+    {
+     "start": 63473,
+     "text": "the brisk dagger drifts the velvet timber"
+    },
+    {
+     "start": 66234,
+     "text": "the gentle island kindles the solar kettle"
+    },
+    {
+     "start": 68668,
+     "text": "the lunar needle ripples the rustic valley"
+    },
+    {
+     "start": 71275,
+     "text": "the rustic saddle glimmers the quiet ember"
+    },
+    {
+     "start": 74055,
+     "text": "the wooden yonder folds the mellow paddle"
+    },
+    {
+     "start": 76508,
+     "text": "the crimson anchor murmurs the lunar saffron"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the hollow falcon folds the ivory jacket"
+    },
+    {
+     "start": 10392,
+     "text": "the mellow kettle murmurs the hollow umbrella"
+    },
+    {
+     "start": 13157,
+     "text": "the solar paddle turns the gentle dagger the amber umbrella awaits the dusky orchard"
+    },
+    {
+     "start": 17806,
+     "text": "the dusky meadow hides the crimson meadow"
+    },
+    {
+     "start": 20590,
+     "text": "the ivory candle opens the brisk island"
+    },
+    {
+     "start": 22647,
+     "text": "the quiet harbour veers the amber temple the velvet magnet carries the wooden candle"
+    },
+    {
+     "start": 28080,
+     "text": "the brisk ribbon journeys the velvet needle"
+    },
+    {
+     "start": 30156,
+     "text": "the gentle walnut quiets the solar zephyr"
+    },
+    {
+     "start": 32805,
+     "text": "the lunar timber yields the rustic harbour the rustic ember echoes the quiet saddle"
+    },
+    {
+     "start": 37722,
+     "text": "the wooden jacket lingers the mellow basket"
+    },
+    {
+     "start": 40390,
+     "text": "the crimson orchard settles the lunar magnet"
+    },
+    {
+     "start": 43231,
+     "text": "the hollow temple hums the ivory yonder the mellow zephyr gathers the hollow garden"
+    },
+    {
+     "start": 48032,
+     "text": "the solar basket nestles the gentle ribbon"
+    },
+    {
+     "start": 50892,
+     "text": "the amber garden unfolds the dusky anchor"
+    },
+    {
+     "start": 53025,
+     "text": "the dusky ladder bends the crimson ladder the ivory quiver ignites the brisk walnut"
+    },
+    {
+     "start": 58610,
+     "text": "the quiet valley pauses the amber falcon"
+    },
+    {
+     "start": 60762,
+     "text": "the velvet saffron wanders the wooden quiver"
+    },
+    {
+     "start": 63487,
+     "text": "the brisk dagger drifts the velvet timber the gentle island kindles the solar kettle"
+    },
+    {
+     "start": 68556,
+     "text": "the lunar needle ripples the rustic valley"
+    },
+    {
+     "start": 71300,
+     "text": "the rustic saddle glimmers the quiet ember"
+    },
+    {
+     "start": 74217,
+     "text": "the wooden yonder folds the mellow paddle the crimson anchor murmurs the lunar saffron"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Three",
+   "donor": "lrclib",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the lunar harbour hides the mellow ladder"
+    },
+    {
+     "start": 10517,
+     "text": "the rustic magnet opens the lunar walnut"
+    },
+    {
+     "start": 13207,
+     "text": "the wooden ribbon veers the ivory falcon"
+    },
+    {
+     "start": 15570,
+     "text": "the crimson walnut carries the hollow quiver"
+    },
+    {
+     "start": 18106,
+     "text": "the hollow timber journeys the gentle timber"
+    },
+    {
+     "start": 20815,
+     "text": "the mellow ember quiets the dusky kettle"
+    },
+    {
+     "start": 23197,
+     "text": "the solar jacket yields the crimson valley"
+    },
+    {
+     "start": 25752,
+     "text": "the amber orchard echoes the brisk ember"
+    },
+    {
+     "start": 28480,
+     "text": "the dusky temple lingers the amber paddle"
+    },
+    {
+     "start": 30881,
+     "text": "the ivory zephyr settles the wooden saffron"
+    },
+    {
+     "start": 33455,
+     "text": "the quiet basket hums the velvet jacket"
+    },
+    {
+     "start": 36202,
+     "text": "the velvet garden gathers the solar umbrella"
+    },
+    {
+     "start": 38622,
+     "text": "the brisk ladder nestles the rustic dagger"
+    },
+    {
+     "start": 41215,
+     "text": "the gentle quiver unfolds the quiet orchard"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the lunar harbour hides the mellow ladder"
+    },
+    {
+     "start": 10454,
+     "text": "the rustic magnet opens the lunar walnut"
+    },
+    {
+     "start": 13281,
+     "text": "the wooden ribbon veers the ivory falcon the crimson walnut carries the hollow quiver"
+    },
+    {
+     "start": 18054,
+     "text": "the hollow timber journeys the gentle timber"
+    },
+    {
+     "start": 20900,
+     "text": "the mellow ember quiets the dusky kettle"
+    },
+    {
+     "start": 23019,
+     "text": "the solar jacket yields the crimson valley the amber orchard echoes the brisk ember"
+    },
+    {
+     "start": 28576,
+     "text": "the dusky temple lingers the amber paddle"
+    },
+    {
+     "start": 30714,
+     "text": "the ivory zephyr settles the wooden saffron"
+    },
+    {
+     "start": 33425,
+     "text": "the quiet basket hums the velvet jacket the velvet garden gathers the solar umbrella"
+    },
+    {
+     "start": 38466,
+     "text": "the brisk ladder nestles the rustic dagger"
+    },
+    {
+     "start": 41196,
+     "text": "the gentle quiver unfolds the quiet orchard"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 154,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Three",
+   "donor": "liriqo",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the lunar harbour hides the mellow ladder"
+    },
+    {
+     "start": 10517,
+     "text": "the rustic magnet opens the lunar walnut"
+    },
+    {
+     "start": 13207,
+     "text": "the wooden ribbon veers the ivory falcon"
+    },
+    {
+     "start": 15570,
+     "text": "the crimson walnut carries the hollow quiver"
+    },
+    {
+     "start": 18106,
+     "text": "the hollow timber journeys the gentle timber"
+    },
+    {
+     "start": 20815,
+     "text": "the mellow ember quiets the dusky kettle"
+    },
+    {
+     "start": 23197,
+     "text": "the solar jacket yields the crimson valley"
+    },
+    {
+     "start": 25752,
+     "text": "the amber orchard echoes the brisk ember"
+    },
+    {
+     "start": 28480,
+     "text": "the dusky temple lingers the amber paddle"
+    },
+    {
+     "start": 30881,
+     "text": "the ivory zephyr settles the wooden saffron"
+    },
+    {
+     "start": 33455,
+     "text": "the quiet basket hums the velvet jacket"
+    },
+    {
+     "start": 36202,
+     "text": "the velvet garden gathers the solar umbrella"
+    },
+    {
+     "start": 38622,
+     "text": "the brisk ladder nestles the rustic dagger"
+    },
+    {
+     "start": 41215,
+     "text": "the gentle quiver unfolds the quiet orchard"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the lunar harbour hides the mellow ladder"
+    },
+    {
+     "start": 10454,
+     "text": "the rustic magnet opens the lunar walnut"
+    },
+    {
+     "start": 13281,
+     "text": "the wooden ribbon veers the ivory falcon the crimson walnut carries the hollow quiver"
+    },
+    {
+     "start": 18054,
+     "text": "the hollow timber journeys the gentle timber"
+    },
+    {
+     "start": 20900,
+     "text": "the mellow ember quiets the dusky kettle"
+    },
+    {
+     "start": 23019,
+     "text": "the solar jacket yields the crimson valley the amber orchard echoes the brisk ember"
+    },
+    {
+     "start": 28576,
+     "text": "the dusky temple lingers the amber paddle"
+    },
+    {
+     "start": 30714,
+     "text": "the ivory zephyr settles the wooden saffron"
+    },
+    {
+     "start": 33425,
+     "text": "the quiet basket hums the velvet jacket the velvet garden gathers the solar umbrella"
+    },
+    {
+     "start": 38466,
+     "text": "the brisk ladder nestles the rustic dagger"
+    },
+    {
+     "start": 41196,
+     "text": "the gentle quiver unfolds the quiet orchard"
+    },
+    {
+     "start": 43596,
+     "text": "p7word0part0 p7word0part1 p7word0part2 p7word0part3 p7word0part4 p7word0part5"
+    },
+    {
+     "start": 45996,
+     "text": "p7word1part0 p7word1part1 p7word1part2 p7word1part3 p7word1part4 p7word1part5"
+    },
+    {
+     "start": 48396,
+     "text": "p7word2part0 p7word2part1 p7word2part2 p7word2part3 p7word2part4 p7word2part5"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 0.845,
+    "residP95": 154,
+    "coverage": 1.0
+   },
+   "expectC1": false,
+   "failReason": "stream"
+  },
+  {
+   "title": "Synthetic Ballad Three",
+   "donor": "lrcred",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the lunar harbour hides the mellow ladder"
+    },
+    {
+     "start": 10517,
+     "text": "the rustic magnet opens the lunar walnut"
+    },
+    {
+     "start": 13207,
+     "text": "the wooden ribbon veers the ivory falcon"
+    },
+    {
+     "start": 15570,
+     "text": "the crimson walnut carries the hollow quiver"
+    },
+    {
+     "start": 18106,
+     "text": "the hollow timber journeys the gentle timber"
+    },
+    {
+     "start": 20815,
+     "text": "the mellow ember quiets the dusky kettle"
+    },
+    {
+     "start": 23197,
+     "text": "the solar jacket yields the crimson valley"
+    },
+    {
+     "start": 25752,
+     "text": "the amber orchard echoes the brisk ember"
+    },
+    {
+     "start": 28480,
+     "text": "the dusky temple lingers the amber paddle"
+    },
+    {
+     "start": 30881,
+     "text": "the ivory zephyr settles the wooden saffron"
+    },
+    {
+     "start": 33455,
+     "text": "the quiet basket hums the velvet jacket"
+    },
+    {
+     "start": 36202,
+     "text": "the velvet garden gathers the solar umbrella"
+    },
+    {
+     "start": 38622,
+     "text": "the brisk ladder nestles the rustic dagger"
+    },
+    {
+     "start": 41215,
+     "text": "the gentle quiver unfolds the quiet orchard"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the lunar harbour hides the mellow ladder"
+    },
+    {
+     "start": 10454,
+     "text": "the rustic magnet opens the lunar walnut"
+    },
+    {
+     "start": 13281,
+     "text": "the wooden ribbon veers the ivory falcon the crimson walnut carries the hollow quiver"
+    },
+    {
+     "start": 18054,
+     "text": "the hollow timber journeys the gentle timber"
+    },
+    {
+     "start": 20900,
+     "text": "the mellow ember quiets the dusky kettle"
+    },
+    {
+     "start": 23019,
+     "text": "the solar jacket yields the crimson valley the amber orchard echoes the brisk ember"
+    },
+    {
+     "start": 28576,
+     "text": "the dusky temple lingers the amber paddle"
+    },
+    {
+     "start": 30714,
+     "text": "the ivory zephyr settles the wooden saffron"
+    },
+    {
+     "start": 33425,
+     "text": "the quiet basket hums the velvet jacket the velvet garden gathers the solar umbrella"
+    },
+    {
+     "start": 38466,
+     "text": "the brisk ladder nestles the rustic dagger"
+    },
+    {
+     "start": 41196,
+     "text": "the gentle quiver unfolds the quiet orchard"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 154,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Four",
+   "donor": "lrclib",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the quiet jacket journeys the rustic needle"
+    },
+    {
+     "start": 10579,
+     "text": "the velvet orchard quiets the quiet zephyr"
+    },
+    {
+     "start": 13331,
+     "text": "the brisk temple yields the mellow harbour"
+    },
+    {
+     "start": 15756,
+     "text": "the gentle zephyr echoes the lunar saddle"
+    },
+    {
+     "start": 18354,
+     "text": "the lunar basket lingers the ivory basket"
+    },
+    {
+     "start": 21125,
+     "text": "the rustic garden settles the hollow magnet"
+    },
+    {
+     "start": 23569,
+     "text": "the wooden ladder hums the gentle yonder"
+    },
+    {
+     "start": 26186,
+     "text": "the crimson quiver gathers the dusky garden"
+    },
+    {
+     "start": 28976,
+     "text": "the hollow valley nestles the crimson ribbon"
+    },
+    {
+     "start": 31439,
+     "text": "the mellow saffron unfolds the brisk anchor"
+    },
+    {
+     "start": 34075,
+     "text": "the solar dagger bends the amber ladder"
+    },
+    {
+     "start": 36384,
+     "text": "the amber island ignites the wooden walnut"
+    },
+    {
+     "start": 38866,
+     "text": "the dusky needle pauses the velvet falcon"
+    },
+    {
+     "start": 41521,
+     "text": "the ivory saddle wanders the solar quiver"
+    },
+    {
+     "start": 43849,
+     "text": "the quiet yonder drifts the rustic timber"
+    },
+    {
+     "start": 46350,
+     "text": "the velvet anchor kindles the quiet kettle"
+    },
+    {
+     "start": 49024,
+     "text": "the brisk falcon ripples the mellow valley"
+    },
+    {
+     "start": 51371,
+     "text": "the gentle kettle glimmers the lunar ember"
+    },
+    {
+     "start": 53891,
+     "text": "the lunar paddle folds the ivory paddle"
+    },
+    {
+     "start": 56584,
+     "text": "the rustic umbrella murmurs the hollow saffron"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the quiet jacket journeys the rustic needle"
+    },
+    {
+     "start": 10516,
+     "text": "the velvet orchard quiets the quiet zephyr"
+    },
+    {
+     "start": 13405,
+     "text": "the brisk temple yields the mellow harbour the gentle zephyr echoes the lunar saddle"
+    },
+    {
+     "start": 18302,
+     "text": "the lunar basket lingers the ivory basket"
+    },
+    {
+     "start": 21210,
+     "text": "the rustic garden settles the hollow magnet"
+    },
+    {
+     "start": 23391,
+     "text": "the wooden ladder hums the gentle yonder the crimson quiver gathers the dusky garden"
+    },
+    {
+     "start": 29072,
+     "text": "the hollow valley nestles the crimson ribbon"
+    },
+    {
+     "start": 31272,
+     "text": "the mellow saffron unfolds the brisk anchor"
+    },
+    {
+     "start": 34045,
+     "text": "the solar dagger bends the amber ladder the amber island ignites the wooden walnut"
+    },
+    {
+     "start": 38710,
+     "text": "the dusky needle pauses the velvet falcon"
+    },
+    {
+     "start": 41502,
+     "text": "the ivory saddle wanders the solar quiver"
+    },
+    {
+     "start": 43967,
+     "text": "the quiet yonder drifts the rustic timber the velvet anchor kindles the quiet kettle"
+    },
+    {
+     "start": 49016,
+     "text": "the brisk falcon ripples the mellow valley"
+    },
+    {
+     "start": 51500,
+     "text": "the gentle kettle glimmers the lunar ember"
+    },
+    {
+     "start": 53757,
+     "text": "the lunar paddle folds the ivory paddle the rustic umbrella murmurs the hollow saffron"
+    },
+    {
+     "start": 56157,
+     "text": "p9word0part0 p9word0part1 p9word0part2 p9word0part3 p9word0part4 p9word0part5"
+    },
+    {
+     "start": 58557,
+     "text": "p9word1part0 p9word1part1 p9word1part2 p9word1part3 p9word1part4 p9word1part5"
+    },
+    {
+     "start": 60957,
+     "text": "p9word2part0 p9word2part1 p9word2part2 p9word2part3 p9word2part4 p9word2part5"
+    },
+    {
+     "start": 63357,
+     "text": "p9word3part0 p9word3part1 p9word3part2 p9word3part3 p9word3part4 p9word3part5"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 0.854,
+    "residP95": 164,
+    "coverage": 1.0
+   },
+   "expectC1": false,
+   "failReason": "stream"
+  },
+  {
+   "title": "Synthetic Ballad Four",
+   "donor": "liriqo",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the quiet jacket journeys the rustic needle"
+    },
+    {
+     "start": 10579,
+     "text": "the velvet orchard quiets the quiet zephyr"
+    },
+    {
+     "start": 13331,
+     "text": "the brisk temple yields the mellow harbour"
+    },
+    {
+     "start": 15756,
+     "text": "the gentle zephyr echoes the lunar saddle"
+    },
+    {
+     "start": 18354,
+     "text": "the lunar basket lingers the ivory basket"
+    },
+    {
+     "start": 21125,
+     "text": "the rustic garden settles the hollow magnet"
+    },
+    {
+     "start": 23569,
+     "text": "the wooden ladder hums the gentle yonder"
+    },
+    {
+     "start": 26186,
+     "text": "the crimson quiver gathers the dusky garden"
+    },
+    {
+     "start": 28976,
+     "text": "the hollow valley nestles the crimson ribbon"
+    },
+    {
+     "start": 31439,
+     "text": "the mellow saffron unfolds the brisk anchor"
+    },
+    {
+     "start": 34075,
+     "text": "the solar dagger bends the amber ladder"
+    },
+    {
+     "start": 36384,
+     "text": "the amber island ignites the wooden walnut"
+    },
+    {
+     "start": 38866,
+     "text": "the dusky needle pauses the velvet falcon"
+    },
+    {
+     "start": 41521,
+     "text": "the ivory saddle wanders the solar quiver"
+    },
+    {
+     "start": 43849,
+     "text": "the quiet yonder drifts the rustic timber"
+    },
+    {
+     "start": 46350,
+     "text": "the velvet anchor kindles the quiet kettle"
+    },
+    {
+     "start": 49024,
+     "text": "the brisk falcon ripples the mellow valley"
+    },
+    {
+     "start": 51371,
+     "text": "the gentle kettle glimmers the lunar ember"
+    },
+    {
+     "start": 53891,
+     "text": "the lunar paddle folds the ivory paddle"
+    },
+    {
+     "start": 56584,
+     "text": "the rustic umbrella murmurs the hollow saffron"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the quiet jacket journeys the rustic needle"
+    },
+    {
+     "start": 10516,
+     "text": "the velvet orchard quiets the quiet zephyr"
+    },
+    {
+     "start": 13405,
+     "text": "the brisk temple yields the mellow harbour the gentle zephyr echoes the lunar saddle"
+    },
+    {
+     "start": 18302,
+     "text": "the lunar basket lingers the ivory basket"
+    },
+    {
+     "start": 21210,
+     "text": "the rustic garden settles the hollow magnet"
+    },
+    {
+     "start": 23391,
+     "text": "the wooden ladder hums the gentle yonder the crimson quiver gathers the dusky garden"
+    },
+    {
+     "start": 29072,
+     "text": "the hollow valley nestles the crimson ribbon"
+    },
+    {
+     "start": 31272,
+     "text": "the mellow saffron unfolds the brisk anchor"
+    },
+    {
+     "start": 34045,
+     "text": "the solar dagger bends the amber ladder the amber island ignites the wooden walnut"
+    },
+    {
+     "start": 38710,
+     "text": "the dusky needle pauses the velvet falcon"
+    },
+    {
+     "start": 41502,
+     "text": "the ivory saddle wanders the solar quiver"
+    },
+    {
+     "start": 43967,
+     "text": "the quiet yonder drifts the rustic timber the velvet anchor kindles the quiet kettle"
+    },
+    {
+     "start": 49016,
+     "text": "the brisk falcon ripples the mellow valley"
+    },
+    {
+     "start": 51500,
+     "text": "the gentle kettle glimmers the lunar ember"
+    },
+    {
+     "start": 53757,
+     "text": "the lunar paddle folds the ivory paddle the rustic umbrella murmurs the hollow saffron"
+    },
+    {
+     "start": 56157,
+     "text": "p10word0part0 p10word0part1 p10word0part2 p10word0part3 p10word0part4 p10word0part5"
+    },
+    {
+     "start": 58557,
+     "text": "p10word1part0 p10word1part1 p10word1part2 p10word1part3 p10word1part4 p10word1part5"
+    },
+    {
+     "start": 60957,
+     "text": "p10word2part0 p10word2part1 p10word2part2 p10word2part3 p10word2part4 p10word2part5"
+    },
+    {
+     "start": 63357,
+     "text": "p10word3part0 p10word3part1 p10word3part2 p10word3part3 p10word3part4 p10word3part5"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 0.854,
+    "residP95": 164,
+    "coverage": 1.0
+   },
+   "expectC1": false,
+   "failReason": "stream"
+  },
+  {
+   "title": "Synthetic Ballad Five",
+   "donor": "liriqo",
+   "syncType": 0,
+   "baseLines": [
+    {
+     "start": null,
+     "text": "the brisk basket drifts the crimson falcon"
+    },
+    {
+     "start": null,
+     "text": "the gentle garden kindles the brisk quiver"
+    },
+    {
+     "start": null,
+     "text": "the lunar ladder ripples the amber timber"
+    },
+    {
+     "start": null,
+     "text": "the rustic quiver glimmers the wooden kettle"
+    },
+    {
+     "start": null,
+     "text": "the wooden valley folds the velvet valley"
+    },
+    {
+     "start": null,
+     "text": "the crimson saffron murmurs the solar ember"
+    },
+    {
+     "start": null,
+     "text": "the hollow dagger turns the rustic paddle"
+    },
+    {
+     "start": null,
+     "text": "the mellow island awaits the quiet saffron"
+    },
+    {
+     "start": null,
+     "text": "the solar needle hides the mellow jacket"
+    },
+    {
+     "start": null,
+     "text": "the amber saddle opens the lunar umbrella"
+    },
+    {
+     "start": null,
+     "text": "the dusky yonder veers the ivory dagger"
+    },
+    {
+     "start": null,
+     "text": "the ivory anchor carries the hollow orchard"
+    },
+    {
+     "start": null,
+     "text": "the quiet falcon journeys the gentle meadow"
+    },
+    {
+     "start": null,
+     "text": "the velvet kettle quiets the dusky island"
+    },
+    {
+     "start": null,
+     "text": "the brisk paddle yields the crimson temple"
+    },
+    {
+     "start": null,
+     "text": "the gentle umbrella echoes the brisk candle"
+    },
+    {
+     "start": null,
+     "text": "the lunar meadow lingers the amber needle"
+    },
+    {
+     "start": null,
+     "text": "the rustic candle settles the wooden zephyr"
+    },
+    {
+     "start": null,
+     "text": "the wooden harbour hums the velvet harbour"
+    },
+    {
+     "start": null,
+     "text": "the crimson magnet gathers the solar saddle"
+    },
+    {
+     "start": null,
+     "text": "the hollow ribbon nestles the rustic basket"
+    },
+    {
+     "start": null,
+     "text": "the mellow walnut unfolds the quiet magnet"
+    },
+    {
+     "start": null,
+     "text": "the solar timber bends the mellow yonder"
+    },
+    {
+     "start": null,
+     "text": "the amber ember ignites the lunar garden"
+    },
+    {
+     "start": null,
+     "text": "the dusky jacket pauses the ivory ribbon"
+    },
+    {
+     "start": null,
+     "text": "the ivory orchard wanders the hollow anchor"
+    },
+    {
+     "start": null,
+     "text": "the quiet temple drifts the gentle ladder"
+    },
+    {
+     "start": null,
+     "text": "the velvet zephyr kindles the dusky walnut"
+    },
+    {
+     "start": null,
+     "text": "the brisk basket ripples the crimson falcon"
+    },
+    {
+     "start": null,
+     "text": "the gentle garden glimmers the brisk quiver"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 0,
+     "text": "the brisk basket drifts the crimson falcon"
+    },
+    {
+     "start": 0,
+     "text": "the gentle garden kindles the brisk quiver"
+    },
+    {
+     "start": 0,
+     "text": "the lunar ladder ripples the amber timber"
+    },
+    {
+     "start": 0,
+     "text": "the rustic quiver glimmers the wooden kettle"
+    },
+    {
+     "start": 0,
+     "text": "the wooden valley folds the velvet valley"
+    },
+    {
+     "start": 0,
+     "text": "the crimson saffron murmurs the solar ember"
+    },
+    {
+     "start": 0,
+     "text": "the hollow dagger turns the rustic paddle"
+    },
+    {
+     "start": 0,
+     "text": "the mellow island awaits the quiet saffron"
+    },
+    {
+     "start": 0,
+     "text": "the solar needle hides the mellow jacket"
+    },
+    {
+     "start": 0,
+     "text": "the amber saddle opens the lunar umbrella"
+    },
+    {
+     "start": 0,
+     "text": "the dusky yonder veers the ivory dagger"
+    },
+    {
+     "start": 0,
+     "text": "the ivory anchor carries the hollow orchard"
+    },
+    {
+     "start": 0,
+     "text": "the quiet falcon journeys the gentle meadow"
+    },
+    {
+     "start": 0,
+     "text": "the velvet kettle quiets the dusky island"
+    },
+    {
+     "start": 0,
+     "text": "the brisk paddle yields the crimson temple"
+    },
+    {
+     "start": 0,
+     "text": "the gentle umbrella echoes the brisk candle"
+    },
+    {
+     "start": 0,
+     "text": "the lunar meadow lingers the amber needle"
+    },
+    {
+     "start": 0,
+     "text": "the rustic candle settles the wooden zephyr"
+    },
+    {
+     "start": 0,
+     "text": "the wooden harbour hums the velvet harbour"
+    },
+    {
+     "start": 0,
+     "text": "the crimson magnet gathers the solar saddle"
+    },
+    {
+     "start": 0,
+     "text": "the hollow ribbon nestles the rustic basket"
+    },
+    {
+     "start": 0,
+     "text": "the mellow walnut unfolds the quiet magnet"
+    },
+    {
+     "start": 0,
+     "text": "the solar timber bends the mellow yonder"
+    },
+    {
+     "start": 0,
+     "text": "the amber ember ignites the lunar garden"
+    },
+    {
+     "start": 0,
+     "text": "the dusky jacket pauses the ivory ribbon"
+    },
+    {
+     "start": 0,
+     "text": "the ivory orchard wanders the hollow anchor"
+    },
+    {
+     "start": 0,
+     "text": "the quiet temple drifts the gentle ladder"
+    },
+    {
+     "start": 0,
+     "text": "the velvet zephyr kindles the dusky walnut"
+    },
+    {
+     "start": 0,
+     "text": "the brisk basket ripples the crimson falcon"
+    },
+    {
+     "start": 0,
+     "text": "the gentle garden glimmers the brisk quiver"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": null,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Five",
+   "donor": "lrcred",
+   "syncType": 0,
+   "baseLines": [
+    {
+     "start": null,
+     "text": "the brisk basket drifts the crimson falcon"
+    },
+    {
+     "start": null,
+     "text": "the gentle garden kindles the brisk quiver"
+    },
+    {
+     "start": null,
+     "text": "the lunar ladder ripples the amber timber"
+    },
+    {
+     "start": null,
+     "text": "the rustic quiver glimmers the wooden kettle"
+    },
+    {
+     "start": null,
+     "text": "the wooden valley folds the velvet valley"
+    },
+    {
+     "start": null,
+     "text": "the crimson saffron murmurs the solar ember"
+    },
+    {
+     "start": null,
+     "text": "the hollow dagger turns the rustic paddle"
+    },
+    {
+     "start": null,
+     "text": "the mellow island awaits the quiet saffron"
+    },
+    {
+     "start": null,
+     "text": "the solar needle hides the mellow jacket"
+    },
+    {
+     "start": null,
+     "text": "the amber saddle opens the lunar umbrella"
+    },
+    {
+     "start": null,
+     "text": "the dusky yonder veers the ivory dagger"
+    },
+    {
+     "start": null,
+     "text": "the ivory anchor carries the hollow orchard"
+    },
+    {
+     "start": null,
+     "text": "the quiet falcon journeys the gentle meadow"
+    },
+    {
+     "start": null,
+     "text": "the velvet kettle quiets the dusky island"
+    },
+    {
+     "start": null,
+     "text": "the brisk paddle yields the crimson temple"
+    },
+    {
+     "start": null,
+     "text": "the gentle umbrella echoes the brisk candle"
+    },
+    {
+     "start": null,
+     "text": "the lunar meadow lingers the amber needle"
+    },
+    {
+     "start": null,
+     "text": "the rustic candle settles the wooden zephyr"
+    },
+    {
+     "start": null,
+     "text": "the wooden harbour hums the velvet harbour"
+    },
+    {
+     "start": null,
+     "text": "the crimson magnet gathers the solar saddle"
+    },
+    {
+     "start": null,
+     "text": "the hollow ribbon nestles the rustic basket"
+    },
+    {
+     "start": null,
+     "text": "the mellow walnut unfolds the quiet magnet"
+    },
+    {
+     "start": null,
+     "text": "the solar timber bends the mellow yonder"
+    },
+    {
+     "start": null,
+     "text": "the amber ember ignites the lunar garden"
+    },
+    {
+     "start": null,
+     "text": "the dusky jacket pauses the ivory ribbon"
+    },
+    {
+     "start": null,
+     "text": "the ivory orchard wanders the hollow anchor"
+    },
+    {
+     "start": null,
+     "text": "the quiet temple drifts the gentle ladder"
+    },
+    {
+     "start": null,
+     "text": "the velvet zephyr kindles the dusky walnut"
+    },
+    {
+     "start": null,
+     "text": "the brisk basket ripples the crimson falcon"
+    },
+    {
+     "start": null,
+     "text": "the gentle garden glimmers the brisk quiver"
+    }
+   ],
+   "donorLines": [],
+   "metrics": {
+    "recall": 0.0,
+    "precision": null,
+    "residP95": null,
+    "coverage": 0.0
+   },
+   "expectC1": false,
+   "failReason": "stream"
+  },
+  {
+   "title": "Synthetic Ballad Six",
+   "donor": "lrclib",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the solar ladder lingers the velvet paddle"
+    },
+    {
+     "start": 10641,
+     "text": "the amber quiver settles the solar saffron"
+    },
+    {
+     "start": 12955,
+     "text": "the dusky valley hums the rustic jacket"
+    },
+    {
+     "start": 15442,
+     "text": "the ivory saffron gathers the quiet umbrella"
+    },
+    {
+     "start": 18102,
+     "text": "the quiet dagger nestles the mellow dagger"
+    },
+    {
+     "start": 20435,
+     "text": "the velvet island unfolds the lunar orchard"
+    },
+    {
+     "start": 22941,
+     "text": "the brisk needle bends the ivory meadow"
+    },
+    {
+     "start": 25620,
+     "text": "the gentle saddle ignites the hollow island"
+    },
+    {
+     "start": 27972,
+     "text": "the lunar yonder pauses the gentle temple"
+    },
+    {
+     "start": 30497,
+     "text": "the rustic anchor wanders the dusky candle"
+    },
+    {
+     "start": 33195,
+     "text": "the wooden falcon drifts the crimson needle"
+    },
+    {
+     "start": 35566,
+     "text": "the crimson kettle kindles the brisk zephyr"
+    },
+    {
+     "start": 38110,
+     "text": "the hollow paddle ripples the amber harbour"
+    },
+    {
+     "start": 40827,
+     "text": "the mellow umbrella glimmers the wooden saddle"
+    },
+    {
+     "start": 43217,
+     "text": "the solar meadow folds the velvet basket"
+    },
+    {
+     "start": 45780,
+     "text": "the amber candle murmurs the solar magnet"
+    },
+    {
+     "start": 48516,
+     "text": "the dusky harbour turns the rustic yonder"
+    },
+    {
+     "start": 50925,
+     "text": "the ivory magnet awaits the quiet garden"
+    },
+    {
+     "start": 53507,
+     "text": "the quiet ribbon hides the mellow ribbon"
+    },
+    {
+     "start": 56262,
+     "text": "the velvet walnut opens the lunar anchor"
+    },
+    {
+     "start": 58690,
+     "text": "the brisk timber veers the ivory ladder"
+    },
+    {
+     "start": 61291,
+     "text": "the gentle ember carries the hollow walnut"
+    },
+    {
+     "start": 64065,
+     "text": "the lunar jacket journeys the gentle falcon"
+    },
+    {
+     "start": 66512,
+     "text": "the rustic orchard quiets the dusky quiver"
+    },
+    {
+     "start": 69132,
+     "text": "the wooden temple yields the crimson timber"
+    },
+    {
+     "start": 71925,
+     "text": "the crimson zephyr echoes the brisk kettle"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the solar ladder lingers the velvet paddle"
+    },
+    {
+     "start": 10578,
+     "text": "the amber quiver settles the solar saffron"
+    },
+    {
+     "start": 13029,
+     "text": "the dusky valley hums the rustic jacket the ivory saffron gathers the quiet umbrella"
+    },
+    {
+     "start": 18050,
+     "text": "the quiet dagger nestles the mellow dagger"
+    },
+    {
+     "start": 20520,
+     "text": "the velvet island unfolds the lunar orchard"
+    },
+    {
+     "start": 22763,
+     "text": "the brisk needle bends the ivory meadow the gentle saddle ignites the hollow island"
+    },
+    {
+     "start": 28068,
+     "text": "the lunar yonder pauses the gentle temple"
+    },
+    {
+     "start": 30330,
+     "text": "the rustic anchor wanders the dusky candle"
+    },
+    {
+     "start": 33165,
+     "text": "the wooden falcon drifts the crimson needle the crimson kettle kindles the brisk zephyr"
+    },
+    {
+     "start": 37954,
+     "text": "the hollow paddle ripples the amber harbour"
+    },
+    {
+     "start": 40808,
+     "text": "the mellow umbrella glimmers the wooden saddle"
+    },
+    {
+     "start": 43335,
+     "text": "the solar meadow folds the velvet basket the amber candle murmurs the solar magnet"
+    },
+    {
+     "start": 48508,
+     "text": "the dusky harbour turns the rustic yonder"
+    },
+    {
+     "start": 51054,
+     "text": "the ivory magnet awaits the quiet garden"
+    },
+    {
+     "start": 53373,
+     "text": "the quiet ribbon hides the mellow ribbon the velvet walnut opens the lunar anchor"
+    },
+    {
+     "start": 58830,
+     "text": "the brisk timber veers the ivory ladder"
+    },
+    {
+     "start": 61168,
+     "text": "the gentle ember carries the hollow walnut"
+    },
+    {
+     "start": 64079,
+     "text": "the lunar jacket journeys the gentle falcon the rustic orchard quiets the dusky quiver"
+    },
+    {
+     "start": 69020,
+     "text": "the wooden temple yields the crimson timber"
+    },
+    {
+     "start": 71950,
+     "text": "the crimson zephyr echoes the brisk kettle"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Six",
+   "donor": "liriqo",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the solar ladder lingers the velvet paddle"
+    },
+    {
+     "start": 10641,
+     "text": "the amber quiver settles the solar saffron"
+    },
+    {
+     "start": 12955,
+     "text": "the dusky valley hums the rustic jacket"
+    },
+    {
+     "start": 15442,
+     "text": "the ivory saffron gathers the quiet umbrella"
+    },
+    {
+     "start": 18102,
+     "text": "the quiet dagger nestles the mellow dagger"
+    },
+    {
+     "start": 20435,
+     "text": "the velvet island unfolds the lunar orchard"
+    },
+    {
+     "start": 22941,
+     "text": "the brisk needle bends the ivory meadow"
+    },
+    {
+     "start": 25620,
+     "text": "the gentle saddle ignites the hollow island"
+    },
+    {
+     "start": 27972,
+     "text": "the lunar yonder pauses the gentle temple"
+    },
+    {
+     "start": 30497,
+     "text": "the rustic anchor wanders the dusky candle"
+    },
+    {
+     "start": 33195,
+     "text": "the wooden falcon drifts the crimson needle"
+    },
+    {
+     "start": 35566,
+     "text": "the crimson kettle kindles the brisk zephyr"
+    },
+    {
+     "start": 38110,
+     "text": "the hollow paddle ripples the amber harbour"
+    },
+    {
+     "start": 40827,
+     "text": "the mellow umbrella glimmers the wooden saddle"
+    },
+    {
+     "start": 43217,
+     "text": "the solar meadow folds the velvet basket"
+    },
+    {
+     "start": 45780,
+     "text": "the amber candle murmurs the solar magnet"
+    },
+    {
+     "start": 48516,
+     "text": "the dusky harbour turns the rustic yonder"
+    },
+    {
+     "start": 50925,
+     "text": "the ivory magnet awaits the quiet garden"
+    },
+    {
+     "start": 53507,
+     "text": "the quiet ribbon hides the mellow ribbon"
+    },
+    {
+     "start": 56262,
+     "text": "the velvet walnut opens the lunar anchor"
+    },
+    {
+     "start": 58690,
+     "text": "the brisk timber veers the ivory ladder"
+    },
+    {
+     "start": 61291,
+     "text": "the gentle ember carries the hollow walnut"
+    },
+    {
+     "start": 64065,
+     "text": "the lunar jacket journeys the gentle falcon"
+    },
+    {
+     "start": 66512,
+     "text": "the rustic orchard quiets the dusky quiver"
+    },
+    {
+     "start": 69132,
+     "text": "the wooden temple yields the crimson timber"
+    },
+    {
+     "start": 71925,
+     "text": "the crimson zephyr echoes the brisk kettle"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the solar ladder lingers the velvet paddle"
+    },
+    {
+     "start": 10578,
+     "text": "the amber quiver settles the solar saffron"
+    },
+    {
+     "start": 13029,
+     "text": "the dusky valley hums the rustic jacket the ivory saffron gathers the quiet umbrella"
+    },
+    {
+     "start": 18050,
+     "text": "the quiet dagger nestles the mellow dagger"
+    },
+    {
+     "start": 20520,
+     "text": "the velvet island unfolds the lunar orchard"
+    },
+    {
+     "start": 22763,
+     "text": "the brisk needle bends the ivory meadow the gentle saddle ignites the hollow island"
+    },
+    {
+     "start": 28068,
+     "text": "the lunar yonder pauses the gentle temple"
+    },
+    {
+     "start": 30330,
+     "text": "the rustic anchor wanders the dusky candle"
+    },
+    {
+     "start": 33165,
+     "text": "the wooden falcon drifts the crimson needle the crimson kettle kindles the brisk zephyr"
+    },
+    {
+     "start": 37954,
+     "text": "the hollow paddle ripples the amber harbour"
+    },
+    {
+     "start": 40808,
+     "text": "the mellow umbrella glimmers the wooden saddle"
+    },
+    {
+     "start": 43335,
+     "text": "the solar meadow folds the velvet basket the amber candle murmurs the solar magnet"
+    },
+    {
+     "start": 48508,
+     "text": "the dusky harbour turns the rustic yonder"
+    },
+    {
+     "start": 51054,
+     "text": "the ivory magnet awaits the quiet garden"
+    },
+    {
+     "start": 53373,
+     "text": "the quiet ribbon hides the mellow ribbon the velvet walnut opens the lunar anchor"
+    },
+    {
+     "start": 58830,
+     "text": "the brisk timber veers the ivory ladder"
+    },
+    {
+     "start": 61168,
+     "text": "the gentle ember carries the hollow walnut"
+    },
+    {
+     "start": 64079,
+     "text": "the lunar jacket journeys the gentle falcon the rustic orchard quiets the dusky quiver"
+    },
+    {
+     "start": 69020,
+     "text": "the wooden temple yields the crimson timber"
+    },
+    {
+     "start": 71950,
+     "text": "the crimson zephyr echoes the brisk kettle"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Six",
+   "donor": "lrcred",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the solar ladder lingers the velvet paddle"
+    },
+    {
+     "start": 10641,
+     "text": "the amber quiver settles the solar saffron"
+    },
+    {
+     "start": 12955,
+     "text": "the dusky valley hums the rustic jacket"
+    },
+    {
+     "start": 15442,
+     "text": "the ivory saffron gathers the quiet umbrella"
+    },
+    {
+     "start": 18102,
+     "text": "the quiet dagger nestles the mellow dagger"
+    },
+    {
+     "start": 20435,
+     "text": "the velvet island unfolds the lunar orchard"
+    },
+    {
+     "start": 22941,
+     "text": "the brisk needle bends the ivory meadow"
+    },
+    {
+     "start": 25620,
+     "text": "the gentle saddle ignites the hollow island"
+    },
+    {
+     "start": 27972,
+     "text": "the lunar yonder pauses the gentle temple"
+    },
+    {
+     "start": 30497,
+     "text": "the rustic anchor wanders the dusky candle"
+    },
+    {
+     "start": 33195,
+     "text": "the wooden falcon drifts the crimson needle"
+    },
+    {
+     "start": 35566,
+     "text": "the crimson kettle kindles the brisk zephyr"
+    },
+    {
+     "start": 38110,
+     "text": "the hollow paddle ripples the amber harbour"
+    },
+    {
+     "start": 40827,
+     "text": "the mellow umbrella glimmers the wooden saddle"
+    },
+    {
+     "start": 43217,
+     "text": "the solar meadow folds the velvet basket"
+    },
+    {
+     "start": 45780,
+     "text": "the amber candle murmurs the solar magnet"
+    },
+    {
+     "start": 48516,
+     "text": "the dusky harbour turns the rustic yonder"
+    },
+    {
+     "start": 50925,
+     "text": "the ivory magnet awaits the quiet garden"
+    },
+    {
+     "start": 53507,
+     "text": "the quiet ribbon hides the mellow ribbon"
+    },
+    {
+     "start": 56262,
+     "text": "the velvet walnut opens the lunar anchor"
+    },
+    {
+     "start": 58690,
+     "text": "the brisk timber veers the ivory ladder"
+    },
+    {
+     "start": 61291,
+     "text": "the gentle ember carries the hollow walnut"
+    },
+    {
+     "start": 64065,
+     "text": "the lunar jacket journeys the gentle falcon"
+    },
+    {
+     "start": 66512,
+     "text": "the rustic orchard quiets the dusky quiver"
+    },
+    {
+     "start": 69132,
+     "text": "the wooden temple yields the crimson timber"
+    },
+    {
+     "start": 71925,
+     "text": "the crimson zephyr echoes the brisk kettle"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the solar ladder lingers the velvet paddle"
+    },
+    {
+     "start": 10578,
+     "text": "the amber quiver settles the solar saffron"
+    },
+    {
+     "start": 13029,
+     "text": "the dusky valley hums the rustic jacket the ivory saffron gathers the quiet umbrella"
+    },
+    {
+     "start": 18050,
+     "text": "the quiet dagger nestles the mellow dagger"
+    },
+    {
+     "start": 20520,
+     "text": "the velvet island unfolds the lunar orchard"
+    },
+    {
+     "start": 22763,
+     "text": "the brisk needle bends the ivory meadow the gentle saddle ignites the hollow island"
+    },
+    {
+     "start": 28068,
+     "text": "the lunar yonder pauses the gentle temple"
+    },
+    {
+     "start": 30330,
+     "text": "the rustic anchor wanders the dusky candle"
+    },
+    {
+     "start": 33165,
+     "text": "the wooden falcon drifts the crimson needle the crimson kettle kindles the brisk zephyr"
+    },
+    {
+     "start": 37954,
+     "text": "the hollow paddle ripples the amber harbour"
+    },
+    {
+     "start": 40808,
+     "text": "the mellow umbrella glimmers the wooden saddle"
+    },
+    {
+     "start": 43335,
+     "text": "the solar meadow folds the velvet basket the amber candle murmurs the solar magnet"
+    },
+    {
+     "start": 48508,
+     "text": "the dusky harbour turns the rustic yonder"
+    },
+    {
+     "start": 51054,
+     "text": "the ivory magnet awaits the quiet garden"
+    },
+    {
+     "start": 53373,
+     "text": "the quiet ribbon hides the mellow ribbon the velvet walnut opens the lunar anchor"
+    },
+    {
+     "start": 58830,
+     "text": "the brisk timber veers the ivory ladder"
+    },
+    {
+     "start": 61168,
+     "text": "the gentle ember carries the hollow walnut"
+    },
+    {
+     "start": 64079,
+     "text": "the lunar jacket journeys the gentle falcon the rustic orchard quiets the dusky quiver"
+    },
+    {
+     "start": 69020,
+     "text": "the wooden temple yields the crimson timber"
+    },
+    {
+     "start": 71950,
+     "text": "the crimson zephyr echoes the brisk kettle"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Seven",
+   "donor": "liriqo",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the wooden needle nestles the amber ribbon"
+    },
+    {
+     "start": 10703,
+     "text": "the crimson saddle unfolds the wooden anchor"
+    },
+    {
+     "start": 13079,
+     "text": "the hollow yonder bends the velvet ladder"
+    },
+    {
+     "start": 15628,
+     "text": "the mellow anchor ignites the solar walnut"
+    },
+    {
+     "start": 18350,
+     "text": "the solar falcon pauses the rustic falcon"
+    },
+    {
+     "start": 20745,
+     "text": "the amber kettle wanders the quiet quiver"
+    },
+    {
+     "start": 23313,
+     "text": "the dusky paddle drifts the mellow timber"
+    },
+    {
+     "start": 26054,
+     "text": "the ivory umbrella kindles the lunar kettle"
+    },
+    {
+     "start": 28468,
+     "text": "the quiet meadow ripples the ivory valley"
+    },
+    {
+     "start": 31055,
+     "text": "the velvet candle glimmers the hollow ember"
+    },
+    {
+     "start": 33815,
+     "text": "the brisk harbour folds the gentle paddle"
+    },
+    {
+     "start": 36248,
+     "text": "the gentle magnet murmurs the dusky saffron"
+    },
+    {
+     "start": 38854,
+     "text": "the lunar ribbon turns the crimson jacket"
+    },
+    {
+     "start": 41633,
+     "text": "the rustic walnut awaits the brisk umbrella"
+    },
+    {
+     "start": 44085,
+     "text": "the wooden timber hides the amber dagger"
+    },
+    {
+     "start": 46710,
+     "text": "the crimson ember opens the wooden orchard"
+    },
+    {
+     "start": 49508,
+     "text": "the hollow jacket veers the velvet meadow"
+    },
+    {
+     "start": 51979,
+     "text": "the mellow orchard carries the solar island"
+    },
+    {
+     "start": 54623,
+     "text": "the solar temple journeys the rustic temple"
+    },
+    {
+     "start": 56940,
+     "text": "the amber zephyr quiets the quiet candle"
+    },
+    {
+     "start": 59430,
+     "text": "the dusky basket yields the mellow needle"
+    },
+    {
+     "start": 62093,
+     "text": "the ivory garden echoes the lunar zephyr"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the wooden needle nestles the amber ribbon"
+    },
+    {
+     "start": 10640,
+     "text": "the crimson saddle unfolds the wooden anchor"
+    },
+    {
+     "start": 13153,
+     "text": "the hollow yonder bends the velvet ladder the mellow anchor ignites the solar walnut"
+    },
+    {
+     "start": 18298,
+     "text": "the solar falcon pauses the rustic falcon"
+    },
+    {
+     "start": 20830,
+     "text": "the amber kettle wanders the quiet quiver"
+    },
+    {
+     "start": 23135,
+     "text": "the dusky paddle drifts the mellow timber the ivory umbrella kindles the lunar kettle"
+    },
+    {
+     "start": 28564,
+     "text": "the quiet meadow ripples the ivory valley"
+    },
+    {
+     "start": 30888,
+     "text": "the velvet candle glimmers the hollow ember"
+    },
+    {
+     "start": 33785,
+     "text": "the brisk harbour folds the gentle paddle the gentle magnet murmurs the dusky saffron"
+    },
+    {
+     "start": 38698,
+     "text": "the lunar ribbon turns the crimson jacket"
+    },
+    {
+     "start": 41614,
+     "text": "the rustic walnut awaits the brisk umbrella"
+    },
+    {
+     "start": 44203,
+     "text": "the wooden timber hides the amber dagger the crimson ember opens the wooden orchard"
+    },
+    {
+     "start": 49500,
+     "text": "the hollow jacket veers the velvet meadow"
+    },
+    {
+     "start": 52108,
+     "text": "the mellow orchard carries the solar island"
+    },
+    {
+     "start": 54489,
+     "text": "the solar temple journeys the rustic temple the amber zephyr quiets the quiet candle"
+    },
+    {
+     "start": 59570,
+     "text": "the dusky basket yields the mellow needle"
+    },
+    {
+     "start": 61970,
+     "text": "the ivory garden echoes the lunar zephyr"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Eight",
+   "donor": "lrclib",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the brisk paddle pauses the crimson temple"
+    },
+    {
+     "start": 10765,
+     "text": "the gentle umbrella wanders the brisk candle"
+    },
+    {
+     "start": 13203,
+     "text": "the lunar meadow drifts the amber needle"
+    },
+    {
+     "start": 15814,
+     "text": "the rustic candle kindles the wooden zephyr"
+    },
+    {
+     "start": 18598,
+     "text": "the wooden harbour ripples the velvet harbour"
+    },
+    {
+     "start": 21055,
+     "text": "the crimson magnet glimmers the solar saddle"
+    },
+    {
+     "start": 23685,
+     "text": "the hollow ribbon folds the rustic basket"
+    },
+    {
+     "start": 25988,
+     "text": "the mellow walnut murmurs the quiet magnet"
+    },
+    {
+     "start": 28464,
+     "text": "the solar timber turns the mellow yonder"
+    },
+    {
+     "start": 31113,
+     "text": "the amber ember awaits the lunar garden"
+    },
+    {
+     "start": 33435,
+     "text": "the dusky jacket hides the ivory ribbon"
+    },
+    {
+     "start": 35930,
+     "text": "the ivory orchard opens the hollow anchor"
+    },
+    {
+     "start": 38598,
+     "text": "the quiet temple veers the gentle ladder"
+    },
+    {
+     "start": 40939,
+     "text": "the velvet zephyr carries the dusky walnut"
+    },
+    {
+     "start": 43453,
+     "text": "the brisk basket journeys the crimson falcon"
+    },
+    {
+     "start": 46140,
+     "text": "the gentle garden quiets the brisk quiver"
+    },
+    {
+     "start": 48500,
+     "text": "the lunar ladder yields the amber timber"
+    },
+    {
+     "start": 51033,
+     "text": "the rustic quiver echoes the wooden kettle"
+    },
+    {
+     "start": 53739,
+     "text": "the wooden valley lingers the velvet valley"
+    },
+    {
+     "start": 56118,
+     "text": "the crimson saffron settles the solar ember"
+    },
+    {
+     "start": 58670,
+     "text": "the hollow dagger hums the rustic paddle"
+    },
+    {
+     "start": 61395,
+     "text": "the mellow island gathers the quiet saffron"
+    },
+    {
+     "start": 63793,
+     "text": "the solar needle nestles the mellow jacket"
+    },
+    {
+     "start": 66364,
+     "text": "the amber saddle unfolds the lunar umbrella"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the brisk paddle pauses the crimson temple"
+    },
+    {
+     "start": 10702,
+     "text": "the gentle umbrella wanders the brisk candle"
+    },
+    {
+     "start": 13277,
+     "text": "the lunar meadow drifts the amber needle the rustic candle kindles the wooden zephyr"
+    },
+    {
+     "start": 18546,
+     "text": "the wooden harbour ripples the velvet harbour"
+    },
+    {
+     "start": 21140,
+     "text": "the crimson magnet glimmers the solar saddle"
+    },
+    {
+     "start": 23507,
+     "text": "the hollow ribbon folds the rustic basket the mellow walnut murmurs the quiet magnet"
+    },
+    {
+     "start": 28560,
+     "text": "the solar timber turns the mellow yonder"
+    },
+    {
+     "start": 30946,
+     "text": "the amber ember awaits the lunar garden"
+    },
+    {
+     "start": 33405,
+     "text": "the dusky jacket hides the ivory ribbon the ivory orchard opens the hollow anchor"
+    },
+    {
+     "start": 38442,
+     "text": "the quiet temple veers the gentle ladder"
+    },
+    {
+     "start": 40920,
+     "text": "the velvet zephyr carries the dusky walnut"
+    },
+    {
+     "start": 43571,
+     "text": "the brisk basket journeys the crimson falcon the gentle garden quiets the brisk quiver"
+    },
+    {
+     "start": 48492,
+     "text": "the lunar ladder yields the amber timber"
+    },
+    {
+     "start": 51162,
+     "text": "the rustic quiver echoes the wooden kettle"
+    },
+    {
+     "start": 53605,
+     "text": "the wooden valley lingers the velvet valley the crimson saffron settles the solar ember"
+    },
+    {
+     "start": 58810,
+     "text": "the hollow dagger hums the rustic paddle"
+    },
+    {
+     "start": 61272,
+     "text": "the mellow island gathers the quiet saffron"
+    },
+    {
+     "start": 63807,
+     "text": "the solar needle nestles the mellow jacket the amber saddle unfolds the lunar umbrella"
+    },
+    {
+     "start": 66207,
+     "text": "p17word0part0 p17word0part1 p17word0part2 p17word0part3 p17word0part4 p17word0part5"
+    },
+    {
+     "start": 68607,
+     "text": "p17word1part0 p17word1part1 p17word1part2 p17word1part3 p17word1part4 p17word1part5"
+    },
+    {
+     "start": 71007,
+     "text": "p17word2part0 p17word2part1 p17word2part2 p17word2part3 p17word2part4 p17word2part5"
+    },
+    {
+     "start": 73407,
+     "text": "p17word3part0 p17word3part1 p17word3part2 p17word3part3 p17word3part4 p17word3part5"
+    },
+    {
+     "start": 75807,
+     "text": "p17word4part0 p17word4part1 p17word4part2 p17word4part3 p17word4part4 p17word4part5"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 0.848,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": false,
+   "failReason": "stream"
+  },
+  {
+   "title": "Synthetic Ballad Eight",
+   "donor": "liriqo",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the brisk paddle pauses the crimson temple"
+    },
+    {
+     "start": 10765,
+     "text": "the gentle umbrella wanders the brisk candle"
+    },
+    {
+     "start": 13203,
+     "text": "the lunar meadow drifts the amber needle"
+    },
+    {
+     "start": 15814,
+     "text": "the rustic candle kindles the wooden zephyr"
+    },
+    {
+     "start": 18598,
+     "text": "the wooden harbour ripples the velvet harbour"
+    },
+    {
+     "start": 21055,
+     "text": "the crimson magnet glimmers the solar saddle"
+    },
+    {
+     "start": 23685,
+     "text": "the hollow ribbon folds the rustic basket"
+    },
+    {
+     "start": 25988,
+     "text": "the mellow walnut murmurs the quiet magnet"
+    },
+    {
+     "start": 28464,
+     "text": "the solar timber turns the mellow yonder"
+    },
+    {
+     "start": 31113,
+     "text": "the amber ember awaits the lunar garden"
+    },
+    {
+     "start": 33435,
+     "text": "the dusky jacket hides the ivory ribbon"
+    },
+    {
+     "start": 35930,
+     "text": "the ivory orchard opens the hollow anchor"
+    },
+    {
+     "start": 38598,
+     "text": "the quiet temple veers the gentle ladder"
+    },
+    {
+     "start": 40939,
+     "text": "the velvet zephyr carries the dusky walnut"
+    },
+    {
+     "start": 43453,
+     "text": "the brisk basket journeys the crimson falcon"
+    },
+    {
+     "start": 46140,
+     "text": "the gentle garden quiets the brisk quiver"
+    },
+    {
+     "start": 48500,
+     "text": "the lunar ladder yields the amber timber"
+    },
+    {
+     "start": 51033,
+     "text": "the rustic quiver echoes the wooden kettle"
+    },
+    {
+     "start": 53739,
+     "text": "the wooden valley lingers the velvet valley"
+    },
+    {
+     "start": 56118,
+     "text": "the crimson saffron settles the solar ember"
+    },
+    {
+     "start": 58670,
+     "text": "the hollow dagger hums the rustic paddle"
+    },
+    {
+     "start": 61395,
+     "text": "the mellow island gathers the quiet saffron"
+    },
+    {
+     "start": 63793,
+     "text": "the solar needle nestles the mellow jacket"
+    },
+    {
+     "start": 66364,
+     "text": "the amber saddle unfolds the lunar umbrella"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the brisk paddle pauses the crimson temple"
+    },
+    {
+     "start": 10702,
+     "text": "the gentle umbrella wanders the brisk candle"
+    },
+    {
+     "start": 13277,
+     "text": "the lunar meadow drifts the amber needle"
+    },
+    {
+     "start": 15625,
+     "text": "the rustic candle kindles the wooden zephyr"
+    },
+    {
+     "start": 18546,
+     "text": "r18word4part0 r18word4part1 r18word4part2 r18word4part3 r18word4part4 r18word4part5"
+    },
+    {
+     "start": 21140,
+     "text": "the crimson magnet glimmers the solar saddle"
+    },
+    {
+     "start": 23507,
+     "text": "the hollow ribbon folds the rustic basket"
+    },
+    {
+     "start": 25947,
+     "text": "the mellow walnut murmurs the quiet magnet"
+    },
+    {
+     "start": 28560,
+     "text": "the solar timber turns the mellow yonder"
+    },
+    {
+     "start": 30946,
+     "text": "r18word9part0 r18word9part1 r18word9part2 r18word9part3 r18word9part4 r18word9part5"
+    },
+    {
+     "start": 33405,
+     "text": "the dusky jacket hides the ivory ribbon"
+    },
+    {
+     "start": 36037,
+     "text": "the ivory orchard opens the hollow anchor"
+    },
+    {
+     "start": 38442,
+     "text": "the quiet temple veers the gentle ladder"
+    },
+    {
+     "start": 40920,
+     "text": "the velvet zephyr carries the dusky walnut"
+    },
+    {
+     "start": 43571,
+     "text": "r18word14part0 r18word14part1 r18word14part2 r18word14part3 r18word14part4 r18word14part5"
+    },
+    {
+     "start": 45995,
+     "text": "the gentle garden quiets the brisk quiver"
+    },
+    {
+     "start": 48492,
+     "text": "the lunar ladder yields the amber timber"
+    },
+    {
+     "start": 51162,
+     "text": "the rustic quiver echoes the wooden kettle"
+    },
+    {
+     "start": 53605,
+     "text": "the wooden valley lingers the velvet valley"
+    },
+    {
+     "start": 56121,
+     "text": "r18word19part0 r18word19part1 r18word19part2 r18word19part3 r18word19part4 r18word19part5"
+    },
+    {
+     "start": 58810,
+     "text": "the hollow dagger hums the rustic paddle"
+    },
+    {
+     "start": 61272,
+     "text": "the mellow island gathers the quiet saffron"
+    },
+    {
+     "start": 63807,
+     "text": "the solar needle nestles the mellow jacket"
+    },
+    {
+     "start": 66515,
+     "text": "the amber saddle unfolds the lunar umbrella"
+    }
+   ],
+   "metrics": {
+    "recall": 0.833,
+    "precision": 0.854,
+    "residP95": 176,
+    "coverage": 0.8333
+   },
+   "expectC1": false,
+   "failReason": "stream"
+  },
+  {
+   "title": "Synthetic Ballad Eight",
+   "donor": "lrcred",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the brisk paddle pauses the crimson temple"
+    },
+    {
+     "start": 10765,
+     "text": "the gentle umbrella wanders the brisk candle"
+    },
+    {
+     "start": 13203,
+     "text": "the lunar meadow drifts the amber needle"
+    },
+    {
+     "start": 15814,
+     "text": "the rustic candle kindles the wooden zephyr"
+    },
+    {
+     "start": 18598,
+     "text": "the wooden harbour ripples the velvet harbour"
+    },
+    {
+     "start": 21055,
+     "text": "the crimson magnet glimmers the solar saddle"
+    },
+    {
+     "start": 23685,
+     "text": "the hollow ribbon folds the rustic basket"
+    },
+    {
+     "start": 25988,
+     "text": "the mellow walnut murmurs the quiet magnet"
+    },
+    {
+     "start": 28464,
+     "text": "the solar timber turns the mellow yonder"
+    },
+    {
+     "start": 31113,
+     "text": "the amber ember awaits the lunar garden"
+    },
+    {
+     "start": 33435,
+     "text": "the dusky jacket hides the ivory ribbon"
+    },
+    {
+     "start": 35930,
+     "text": "the ivory orchard opens the hollow anchor"
+    },
+    {
+     "start": 38598,
+     "text": "the quiet temple veers the gentle ladder"
+    },
+    {
+     "start": 40939,
+     "text": "the velvet zephyr carries the dusky walnut"
+    },
+    {
+     "start": 43453,
+     "text": "the brisk basket journeys the crimson falcon"
+    },
+    {
+     "start": 46140,
+     "text": "the gentle garden quiets the brisk quiver"
+    },
+    {
+     "start": 48500,
+     "text": "the lunar ladder yields the amber timber"
+    },
+    {
+     "start": 51033,
+     "text": "the rustic quiver echoes the wooden kettle"
+    },
+    {
+     "start": 53739,
+     "text": "the wooden valley lingers the velvet valley"
+    },
+    {
+     "start": 56118,
+     "text": "the crimson saffron settles the solar ember"
+    },
+    {
+     "start": 58670,
+     "text": "the hollow dagger hums the rustic paddle"
+    },
+    {
+     "start": 61395,
+     "text": "the mellow island gathers the quiet saffron"
+    },
+    {
+     "start": 63793,
+     "text": "the solar needle nestles the mellow jacket"
+    },
+    {
+     "start": 66364,
+     "text": "the amber saddle unfolds the lunar umbrella"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the brisk paddle pauses the crimson temple"
+    },
+    {
+     "start": 10702,
+     "text": "the gentle umbrella wanders the brisk candle"
+    },
+    {
+     "start": 13277,
+     "text": "the lunar meadow drifts the amber needle the rustic candle kindles the wooden zephyr"
+    },
+    {
+     "start": 18546,
+     "text": "the wooden harbour ripples the velvet harbour"
+    },
+    {
+     "start": 21140,
+     "text": "the crimson magnet glimmers the solar saddle"
+    },
+    {
+     "start": 23507,
+     "text": "the hollow ribbon folds the rustic basket the mellow walnut murmurs the quiet magnet"
+    },
+    {
+     "start": 28560,
+     "text": "the solar timber turns the mellow yonder"
+    },
+    {
+     "start": 30946,
+     "text": "the amber ember awaits the lunar garden"
+    },
+    {
+     "start": 33405,
+     "text": "the dusky jacket hides the ivory ribbon the ivory orchard opens the hollow anchor"
+    },
+    {
+     "start": 38442,
+     "text": "the quiet temple veers the gentle ladder"
+    },
+    {
+     "start": 40920,
+     "text": "the velvet zephyr carries the dusky walnut"
+    },
+    {
+     "start": 43571,
+     "text": "the brisk basket journeys the crimson falcon the gentle garden quiets the brisk quiver"
+    },
+    {
+     "start": 48492,
+     "text": "the lunar ladder yields the amber timber"
+    },
+    {
+     "start": 51162,
+     "text": "the rustic quiver echoes the wooden kettle"
+    },
+    {
+     "start": 53605,
+     "text": "the wooden valley lingers the velvet valley the crimson saffron settles the solar ember"
+    },
+    {
+     "start": 58810,
+     "text": "the hollow dagger hums the rustic paddle"
+    },
+    {
+     "start": 61272,
+     "text": "the mellow island gathers the quiet saffron"
+    },
+    {
+     "start": 63807,
+     "text": "the solar needle nestles the mellow jacket the amber saddle unfolds the lunar umbrella"
+    },
+    {
+     "start": 66207,
+     "text": "p19word0part0 p19word0part1 p19word0part2 p19word0part3 p19word0part4 p19word0part5"
+    },
+    {
+     "start": 68607,
+     "text": "p19word1part0 p19word1part1 p19word1part2 p19word1part3 p19word1part4 p19word1part5"
+    },
+    {
+     "start": 71007,
+     "text": "p19word2part0 p19word2part1 p19word2part2 p19word2part3 p19word2part4 p19word2part5"
+    },
+    {
+     "start": 73407,
+     "text": "p19word3part0 p19word3part1 p19word3part2 p19word3part3 p19word3part4 p19word3part5"
+    },
+    {
+     "start": 75807,
+     "text": "p19word4part0 p19word4part1 p19word4part2 p19word4part3 p19word4part4 p19word4part5"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 0.848,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": false,
+   "failReason": "stream"
+  },
+  {
+   "title": "Synthetic Ballad Nine",
+   "donor": "lrclib",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the dusky ribbon ripples the gentle valley"
+    },
+    {
+     "start": 10327,
+     "text": "the ivory walnut glimmers the dusky ember"
+    },
+    {
+     "start": 12827,
+     "text": "the quiet timber folds the crimson paddle"
+    },
+    {
+     "start": 15500,
+     "text": "the velvet ember murmurs the brisk saffron"
+    },
+    {
+     "start": 17846,
+     "text": "the brisk jacket turns the amber jacket"
+    },
+    {
+     "start": 20365,
+     "text": "the gentle orchard awaits the wooden umbrella"
+    },
+    {
+     "start": 23057,
+     "text": "the lunar temple hides the velvet dagger"
+    },
+    {
+     "start": 25422,
+     "text": "the rustic zephyr opens the solar orchard"
+    },
+    {
+     "start": 27960,
+     "text": "the wooden basket veers the rustic meadow"
+    },
+    {
+     "start": 30671,
+     "text": "the crimson garden carries the quiet island"
+    },
+    {
+     "start": 33055,
+     "text": "the hollow ladder journeys the mellow temple"
+    },
+    {
+     "start": 35612,
+     "text": "the mellow quiver quiets the lunar candle"
+    },
+    {
+     "start": 38342,
+     "text": "the solar valley yields the ivory needle"
+    },
+    {
+     "start": 40745,
+     "text": "the amber saffron echoes the hollow zephyr"
+    },
+    {
+     "start": 43321,
+     "text": "the dusky dagger lingers the gentle harbour"
+    },
+    {
+     "start": 46070,
+     "text": "the ivory island settles the dusky saddle"
+    },
+    {
+     "start": 48492,
+     "text": "the quiet needle hums the crimson basket"
+    },
+    {
+     "start": 51087,
+     "text": "the velvet saddle gathers the brisk magnet"
+    },
+    {
+     "start": 53855,
+     "text": "the brisk yonder nestles the amber yonder"
+    },
+    {
+     "start": 56296,
+     "text": "the gentle anchor unfolds the wooden garden"
+    },
+    {
+     "start": 58910,
+     "text": "the lunar falcon bends the velvet ribbon"
+    },
+    {
+     "start": 61697,
+     "text": "the rustic kettle ignites the solar anchor"
+    },
+    {
+     "start": 64157,
+     "text": "the wooden paddle pauses the rustic ladder"
+    },
+    {
+     "start": 66790,
+     "text": "the crimson umbrella wanders the quiet walnut"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the dusky ribbon ripples the gentle valley"
+    },
+    {
+     "start": 10264,
+     "text": "the ivory walnut glimmers the dusky ember"
+    },
+    {
+     "start": 12901,
+     "text": "the quiet timber folds the crimson paddle the velvet ember murmurs the brisk saffron"
+    },
+    {
+     "start": 17794,
+     "text": "the brisk jacket turns the amber jacket"
+    },
+    {
+     "start": 20450,
+     "text": "the gentle orchard awaits the wooden umbrella"
+    },
+    {
+     "start": 22879,
+     "text": "the lunar temple hides the velvet dagger the rustic zephyr opens the solar orchard"
+    },
+    {
+     "start": 28056,
+     "text": "the wooden basket veers the rustic meadow"
+    },
+    {
+     "start": 30504,
+     "text": "the crimson garden carries the quiet island"
+    },
+    {
+     "start": 33025,
+     "text": "the hollow ladder journeys the mellow temple the mellow quiver quiets the lunar candle"
+    },
+    {
+     "start": 38186,
+     "text": "the solar valley yields the ivory needle"
+    },
+    {
+     "start": 40726,
+     "text": "the amber saffron echoes the hollow zephyr"
+    },
+    {
+     "start": 43439,
+     "text": "the dusky dagger lingers the gentle harbour the ivory island settles the dusky saddle"
+    },
+    {
+     "start": 48484,
+     "text": "the quiet needle hums the crimson basket"
+    },
+    {
+     "start": 51216,
+     "text": "the velvet saddle gathers the brisk magnet"
+    },
+    {
+     "start": 53721,
+     "text": "the brisk yonder nestles the amber yonder the gentle anchor unfolds the wooden garden"
+    },
+    {
+     "start": 59050,
+     "text": "the lunar falcon bends the velvet ribbon"
+    },
+    {
+     "start": 61574,
+     "text": "the rustic kettle ignites the solar anchor"
+    },
+    {
+     "start": 64171,
+     "text": "the wooden paddle pauses the rustic ladder the crimson umbrella wanders the quiet walnut"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Nine",
+   "donor": "liriqo",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the dusky ribbon ripples the gentle valley"
+    },
+    {
+     "start": 10327,
+     "text": "the ivory walnut glimmers the dusky ember"
+    },
+    {
+     "start": 12827,
+     "text": "the quiet timber folds the crimson paddle"
+    },
+    {
+     "start": 15500,
+     "text": "the velvet ember murmurs the brisk saffron"
+    },
+    {
+     "start": 17846,
+     "text": "the brisk jacket turns the amber jacket"
+    },
+    {
+     "start": 20365,
+     "text": "the gentle orchard awaits the wooden umbrella"
+    },
+    {
+     "start": 23057,
+     "text": "the lunar temple hides the velvet dagger"
+    },
+    {
+     "start": 25422,
+     "text": "the rustic zephyr opens the solar orchard"
+    },
+    {
+     "start": 27960,
+     "text": "the wooden basket veers the rustic meadow"
+    },
+    {
+     "start": 30671,
+     "text": "the crimson garden carries the quiet island"
+    },
+    {
+     "start": 33055,
+     "text": "the hollow ladder journeys the mellow temple"
+    },
+    {
+     "start": 35612,
+     "text": "the mellow quiver quiets the lunar candle"
+    },
+    {
+     "start": 38342,
+     "text": "the solar valley yields the ivory needle"
+    },
+    {
+     "start": 40745,
+     "text": "the amber saffron echoes the hollow zephyr"
+    },
+    {
+     "start": 43321,
+     "text": "the dusky dagger lingers the gentle harbour"
+    },
+    {
+     "start": 46070,
+     "text": "the ivory island settles the dusky saddle"
+    },
+    {
+     "start": 48492,
+     "text": "the quiet needle hums the crimson basket"
+    },
+    {
+     "start": 51087,
+     "text": "the velvet saddle gathers the brisk magnet"
+    },
+    {
+     "start": 53855,
+     "text": "the brisk yonder nestles the amber yonder"
+    },
+    {
+     "start": 56296,
+     "text": "the gentle anchor unfolds the wooden garden"
+    },
+    {
+     "start": 58910,
+     "text": "the lunar falcon bends the velvet ribbon"
+    },
+    {
+     "start": 61697,
+     "text": "the rustic kettle ignites the solar anchor"
+    },
+    {
+     "start": 64157,
+     "text": "the wooden paddle pauses the rustic ladder"
+    },
+    {
+     "start": 66790,
+     "text": "the crimson umbrella wanders the quiet walnut"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the dusky ribbon ripples the gentle valley"
+    },
+    {
+     "start": 10264,
+     "text": "the ivory walnut glimmers the dusky ember"
+    },
+    {
+     "start": 12901,
+     "text": "the quiet timber folds the crimson paddle the velvet ember murmurs the brisk saffron"
+    },
+    {
+     "start": 17794,
+     "text": "the brisk jacket turns the amber jacket"
+    },
+    {
+     "start": 20450,
+     "text": "the gentle orchard awaits the wooden umbrella"
+    },
+    {
+     "start": 22879,
+     "text": "the lunar temple hides the velvet dagger the rustic zephyr opens the solar orchard"
+    },
+    {
+     "start": 28056,
+     "text": "the wooden basket veers the rustic meadow"
+    },
+    {
+     "start": 30504,
+     "text": "the crimson garden carries the quiet island"
+    },
+    {
+     "start": 33025,
+     "text": "the hollow ladder journeys the mellow temple the mellow quiver quiets the lunar candle"
+    },
+    {
+     "start": 38186,
+     "text": "the solar valley yields the ivory needle"
+    },
+    {
+     "start": 40726,
+     "text": "the amber saffron echoes the hollow zephyr"
+    },
+    {
+     "start": 43439,
+     "text": "the dusky dagger lingers the gentle harbour the ivory island settles the dusky saddle"
+    },
+    {
+     "start": 48484,
+     "text": "the quiet needle hums the crimson basket"
+    },
+    {
+     "start": 51216,
+     "text": "the velvet saddle gathers the brisk magnet"
+    },
+    {
+     "start": 53721,
+     "text": "the brisk yonder nestles the amber yonder the gentle anchor unfolds the wooden garden"
+    },
+    {
+     "start": 59050,
+     "text": "the lunar falcon bends the velvet ribbon"
+    },
+    {
+     "start": 61574,
+     "text": "the rustic kettle ignites the solar anchor"
+    },
+    {
+     "start": 64171,
+     "text": "the wooden paddle pauses the rustic ladder the crimson umbrella wanders the quiet walnut"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Nine",
+   "donor": "lrcred",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the dusky ribbon ripples the gentle valley"
+    },
+    {
+     "start": 10327,
+     "text": "the ivory walnut glimmers the dusky ember"
+    },
+    {
+     "start": 12827,
+     "text": "the quiet timber folds the crimson paddle"
+    },
+    {
+     "start": 15500,
+     "text": "the velvet ember murmurs the brisk saffron"
+    },
+    {
+     "start": 17846,
+     "text": "the brisk jacket turns the amber jacket"
+    },
+    {
+     "start": 20365,
+     "text": "the gentle orchard awaits the wooden umbrella"
+    },
+    {
+     "start": 23057,
+     "text": "the lunar temple hides the velvet dagger"
+    },
+    {
+     "start": 25422,
+     "text": "the rustic zephyr opens the solar orchard"
+    },
+    {
+     "start": 27960,
+     "text": "the wooden basket veers the rustic meadow"
+    },
+    {
+     "start": 30671,
+     "text": "the crimson garden carries the quiet island"
+    },
+    {
+     "start": 33055,
+     "text": "the hollow ladder journeys the mellow temple"
+    },
+    {
+     "start": 35612,
+     "text": "the mellow quiver quiets the lunar candle"
+    },
+    {
+     "start": 38342,
+     "text": "the solar valley yields the ivory needle"
+    },
+    {
+     "start": 40745,
+     "text": "the amber saffron echoes the hollow zephyr"
+    },
+    {
+     "start": 43321,
+     "text": "the dusky dagger lingers the gentle harbour"
+    },
+    {
+     "start": 46070,
+     "text": "the ivory island settles the dusky saddle"
+    },
+    {
+     "start": 48492,
+     "text": "the quiet needle hums the crimson basket"
+    },
+    {
+     "start": 51087,
+     "text": "the velvet saddle gathers the brisk magnet"
+    },
+    {
+     "start": 53855,
+     "text": "the brisk yonder nestles the amber yonder"
+    },
+    {
+     "start": 56296,
+     "text": "the gentle anchor unfolds the wooden garden"
+    },
+    {
+     "start": 58910,
+     "text": "the lunar falcon bends the velvet ribbon"
+    },
+    {
+     "start": 61697,
+     "text": "the rustic kettle ignites the solar anchor"
+    },
+    {
+     "start": 64157,
+     "text": "the wooden paddle pauses the rustic ladder"
+    },
+    {
+     "start": 66790,
+     "text": "the crimson umbrella wanders the quiet walnut"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the dusky ribbon ripples the gentle valley"
+    },
+    {
+     "start": 10264,
+     "text": "the ivory walnut glimmers the dusky ember"
+    },
+    {
+     "start": 12901,
+     "text": "the quiet timber folds the crimson paddle the velvet ember murmurs the brisk saffron"
+    },
+    {
+     "start": 17794,
+     "text": "the brisk jacket turns the amber jacket"
+    },
+    {
+     "start": 20450,
+     "text": "the gentle orchard awaits the wooden umbrella"
+    },
+    {
+     "start": 22879,
+     "text": "the lunar temple hides the velvet dagger the rustic zephyr opens the solar orchard"
+    },
+    {
+     "start": 28056,
+     "text": "the wooden basket veers the rustic meadow"
+    },
+    {
+     "start": 30504,
+     "text": "the crimson garden carries the quiet island"
+    },
+    {
+     "start": 33025,
+     "text": "the hollow ladder journeys the mellow temple the mellow quiver quiets the lunar candle"
+    },
+    {
+     "start": 38186,
+     "text": "the solar valley yields the ivory needle"
+    },
+    {
+     "start": 40726,
+     "text": "the amber saffron echoes the hollow zephyr"
+    },
+    {
+     "start": 43439,
+     "text": "the dusky dagger lingers the gentle harbour the ivory island settles the dusky saddle"
+    },
+    {
+     "start": 48484,
+     "text": "the quiet needle hums the crimson basket"
+    },
+    {
+     "start": 51216,
+     "text": "the velvet saddle gathers the brisk magnet"
+    },
+    {
+     "start": 53721,
+     "text": "the brisk yonder nestles the amber yonder the gentle anchor unfolds the wooden garden"
+    },
+    {
+     "start": 59050,
+     "text": "the lunar falcon bends the velvet ribbon"
+    },
+    {
+     "start": 61574,
+     "text": "the rustic kettle ignites the solar anchor"
+    },
+    {
+     "start": 64171,
+     "text": "the wooden paddle pauses the rustic ladder the crimson umbrella wanders the quiet walnut"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Ten",
+   "donor": "lrclib",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the hollow temple turns the ivory yonder"
+    },
+    {
+     "start": 10389,
+     "text": "the mellow zephyr awaits the hollow garden"
+    },
+    {
+     "start": 12951,
+     "text": "the solar basket hides the gentle ribbon"
+    },
+    {
+     "start": 15686,
+     "text": "the amber garden opens the dusky anchor"
+    },
+    {
+     "start": 18094,
+     "text": "the dusky ladder veers the crimson ladder"
+    },
+    {
+     "start": 20675,
+     "text": "the ivory quiver carries the brisk walnut"
+    },
+    {
+     "start": 23429,
+     "text": "the quiet valley journeys the amber falcon"
+    },
+    {
+     "start": 25856,
+     "text": "the velvet saffron quiets the wooden quiver"
+    },
+    {
+     "start": 28456,
+     "text": "the brisk dagger yields the velvet timber"
+    },
+    {
+     "start": 31229,
+     "text": "the gentle island echoes the solar kettle"
+    },
+    {
+     "start": 33675,
+     "text": "the lunar needle lingers the rustic valley"
+    },
+    {
+     "start": 36294,
+     "text": "the rustic saddle settles the quiet ember"
+    },
+    {
+     "start": 39086,
+     "text": "the wooden yonder hums the mellow paddle"
+    },
+    {
+     "start": 41551,
+     "text": "the crimson anchor gathers the lunar saffron"
+    },
+    {
+     "start": 44189,
+     "text": "the hollow falcon nestles the ivory jacket"
+    },
+    {
+     "start": 46500,
+     "text": "the mellow kettle unfolds the hollow umbrella"
+    },
+    {
+     "start": 48984,
+     "text": "the solar paddle bends the gentle dagger"
+    },
+    {
+     "start": 51641,
+     "text": "the amber umbrella ignites the dusky orchard"
+    },
+    {
+     "start": 53971,
+     "text": "the dusky meadow pauses the crimson meadow"
+    },
+    {
+     "start": 56474,
+     "text": "the ivory candle wanders the brisk island"
+    },
+    {
+     "start": 59150,
+     "text": "the quiet harbour drifts the amber temple"
+    },
+    {
+     "start": 61499,
+     "text": "the velvet magnet kindles the wooden candle"
+    },
+    {
+     "start": 64021,
+     "text": "the brisk ribbon ripples the velvet needle"
+    },
+    {
+     "start": 66716,
+     "text": "the gentle walnut glimmers the solar zephyr"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the hollow temple turns the ivory yonder"
+    },
+    {
+     "start": 10326,
+     "text": "the mellow zephyr awaits the hollow garden"
+    },
+    {
+     "start": 13025,
+     "text": "the solar basket hides the gentle ribbon the amber garden opens the dusky anchor"
+    },
+    {
+     "start": 18042,
+     "text": "the dusky ladder veers the crimson ladder"
+    },
+    {
+     "start": 20760,
+     "text": "the ivory quiver carries the brisk walnut"
+    },
+    {
+     "start": 23251,
+     "text": "the quiet valley journeys the amber falcon the velvet saffron quiets the wooden quiver"
+    },
+    {
+     "start": 28552,
+     "text": "the brisk dagger yields the velvet timber"
+    },
+    {
+     "start": 31062,
+     "text": "the gentle island echoes the solar kettle"
+    },
+    {
+     "start": 33645,
+     "text": "the lunar needle lingers the rustic valley the rustic saddle settles the quiet ember"
+    },
+    {
+     "start": 38930,
+     "text": "the wooden yonder hums the mellow paddle"
+    },
+    {
+     "start": 41532,
+     "text": "the crimson anchor gathers the lunar saffron"
+    },
+    {
+     "start": 44307,
+     "text": "the hollow falcon nestles the ivory jacket the mellow kettle unfolds the hollow umbrella"
+    },
+    {
+     "start": 48976,
+     "text": "the solar paddle bends the gentle dagger"
+    },
+    {
+     "start": 51770,
+     "text": "the amber umbrella ignites the dusky orchard"
+    },
+    {
+     "start": 53837,
+     "text": "the dusky meadow pauses the crimson meadow the ivory candle wanders the brisk island"
+    },
+    {
+     "start": 59290,
+     "text": "the quiet harbour drifts the amber temple"
+    },
+    {
+     "start": 61376,
+     "text": "the velvet magnet kindles the wooden candle"
+    },
+    {
+     "start": 64035,
+     "text": "the brisk ribbon ripples the velvet needle the gentle walnut glimmers the solar zephyr"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Ten",
+   "donor": "liriqo",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the hollow temple turns the ivory yonder"
+    },
+    {
+     "start": 10389,
+     "text": "the mellow zephyr awaits the hollow garden"
+    },
+    {
+     "start": 12951,
+     "text": "the solar basket hides the gentle ribbon"
+    },
+    {
+     "start": 15686,
+     "text": "the amber garden opens the dusky anchor"
+    },
+    {
+     "start": 18094,
+     "text": "the dusky ladder veers the crimson ladder"
+    },
+    {
+     "start": 20675,
+     "text": "the ivory quiver carries the brisk walnut"
+    },
+    {
+     "start": 23429,
+     "text": "the quiet valley journeys the amber falcon"
+    },
+    {
+     "start": 25856,
+     "text": "the velvet saffron quiets the wooden quiver"
+    },
+    {
+     "start": 28456,
+     "text": "the brisk dagger yields the velvet timber"
+    },
+    {
+     "start": 31229,
+     "text": "the gentle island echoes the solar kettle"
+    },
+    {
+     "start": 33675,
+     "text": "the lunar needle lingers the rustic valley"
+    },
+    {
+     "start": 36294,
+     "text": "the rustic saddle settles the quiet ember"
+    },
+    {
+     "start": 39086,
+     "text": "the wooden yonder hums the mellow paddle"
+    },
+    {
+     "start": 41551,
+     "text": "the crimson anchor gathers the lunar saffron"
+    },
+    {
+     "start": 44189,
+     "text": "the hollow falcon nestles the ivory jacket"
+    },
+    {
+     "start": 46500,
+     "text": "the mellow kettle unfolds the hollow umbrella"
+    },
+    {
+     "start": 48984,
+     "text": "the solar paddle bends the gentle dagger"
+    },
+    {
+     "start": 51641,
+     "text": "the amber umbrella ignites the dusky orchard"
+    },
+    {
+     "start": 53971,
+     "text": "the dusky meadow pauses the crimson meadow"
+    },
+    {
+     "start": 56474,
+     "text": "the ivory candle wanders the brisk island"
+    },
+    {
+     "start": 59150,
+     "text": "the quiet harbour drifts the amber temple"
+    },
+    {
+     "start": 61499,
+     "text": "the velvet magnet kindles the wooden candle"
+    },
+    {
+     "start": 64021,
+     "text": "the brisk ribbon ripples the velvet needle"
+    },
+    {
+     "start": 66716,
+     "text": "the gentle walnut glimmers the solar zephyr"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the hollow temple turns the ivory yonder"
+    },
+    {
+     "start": 10326,
+     "text": "the mellow zephyr awaits the hollow garden"
+    },
+    {
+     "start": 13025,
+     "text": "the solar basket hides the gentle ribbon the amber garden opens the dusky anchor"
+    },
+    {
+     "start": 18042,
+     "text": "the dusky ladder veers the crimson ladder"
+    },
+    {
+     "start": 20760,
+     "text": "the ivory quiver carries the brisk walnut"
+    },
+    {
+     "start": 23251,
+     "text": "the quiet valley journeys the amber falcon the velvet saffron quiets the wooden quiver"
+    },
+    {
+     "start": 28552,
+     "text": "the brisk dagger yields the velvet timber"
+    },
+    {
+     "start": 31062,
+     "text": "the gentle island echoes the solar kettle"
+    },
+    {
+     "start": 33645,
+     "text": "the lunar needle lingers the rustic valley the rustic saddle settles the quiet ember"
+    },
+    {
+     "start": 38930,
+     "text": "the wooden yonder hums the mellow paddle"
+    },
+    {
+     "start": 41532,
+     "text": "the crimson anchor gathers the lunar saffron"
+    },
+    {
+     "start": 44307,
+     "text": "the hollow falcon nestles the ivory jacket the mellow kettle unfolds the hollow umbrella"
+    },
+    {
+     "start": 48976,
+     "text": "the solar paddle bends the gentle dagger"
+    },
+    {
+     "start": 51770,
+     "text": "the amber umbrella ignites the dusky orchard"
+    },
+    {
+     "start": 53837,
+     "text": "the dusky meadow pauses the crimson meadow the ivory candle wanders the brisk island"
+    },
+    {
+     "start": 59290,
+     "text": "the quiet harbour drifts the amber temple"
+    },
+    {
+     "start": 61376,
+     "text": "the velvet magnet kindles the wooden candle"
+    },
+    {
+     "start": 64035,
+     "text": "the brisk ribbon ripples the velvet needle the gentle walnut glimmers the solar zephyr"
+    },
+    {
+     "start": 66435,
+     "text": "p24word0part0 p24word0part1 p24word0part2 p24word0part3 p24word0part4 p24word0part5"
+    },
+    {
+     "start": 68835,
+     "text": "p24word1part0 p24word1part1 p24word1part2 p24word1part3 p24word1part4 p24word1part5"
+    },
+    {
+     "start": 71235,
+     "text": "p24word2part0 p24word2part1 p24word2part2 p24word2part3 p24word2part4 p24word2part5"
+    },
+    {
+     "start": 73635,
+     "text": "p24word3part0 p24word3part1 p24word3part2 p24word3part3 p24word3part4 p24word3part5"
+    },
+    {
+     "start": 76035,
+     "text": "p24word4part0 p24word4part1 p24word4part2 p24word4part3 p24word4part4 p24word4part5"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 0.848,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": false,
+   "failReason": "stream"
+  },
+  {
+   "title": "Synthetic Ballad Ten",
+   "donor": "lrcred",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the hollow temple turns the ivory yonder"
+    },
+    {
+     "start": 10389,
+     "text": "the mellow zephyr awaits the hollow garden"
+    },
+    {
+     "start": 12951,
+     "text": "the solar basket hides the gentle ribbon"
+    },
+    {
+     "start": 15686,
+     "text": "the amber garden opens the dusky anchor"
+    },
+    {
+     "start": 18094,
+     "text": "the dusky ladder veers the crimson ladder"
+    },
+    {
+     "start": 20675,
+     "text": "the ivory quiver carries the brisk walnut"
+    },
+    {
+     "start": 23429,
+     "text": "the quiet valley journeys the amber falcon"
+    },
+    {
+     "start": 25856,
+     "text": "the velvet saffron quiets the wooden quiver"
+    },
+    {
+     "start": 28456,
+     "text": "the brisk dagger yields the velvet timber"
+    },
+    {
+     "start": 31229,
+     "text": "the gentle island echoes the solar kettle"
+    },
+    {
+     "start": 33675,
+     "text": "the lunar needle lingers the rustic valley"
+    },
+    {
+     "start": 36294,
+     "text": "the rustic saddle settles the quiet ember"
+    },
+    {
+     "start": 39086,
+     "text": "the wooden yonder hums the mellow paddle"
+    },
+    {
+     "start": 41551,
+     "text": "the crimson anchor gathers the lunar saffron"
+    },
+    {
+     "start": 44189,
+     "text": "the hollow falcon nestles the ivory jacket"
+    },
+    {
+     "start": 46500,
+     "text": "the mellow kettle unfolds the hollow umbrella"
+    },
+    {
+     "start": 48984,
+     "text": "the solar paddle bends the gentle dagger"
+    },
+    {
+     "start": 51641,
+     "text": "the amber umbrella ignites the dusky orchard"
+    },
+    {
+     "start": 53971,
+     "text": "the dusky meadow pauses the crimson meadow"
+    },
+    {
+     "start": 56474,
+     "text": "the ivory candle wanders the brisk island"
+    },
+    {
+     "start": 59150,
+     "text": "the quiet harbour drifts the amber temple"
+    },
+    {
+     "start": 61499,
+     "text": "the velvet magnet kindles the wooden candle"
+    },
+    {
+     "start": 64021,
+     "text": "the brisk ribbon ripples the velvet needle"
+    },
+    {
+     "start": 66716,
+     "text": "the gentle walnut glimmers the solar zephyr"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the hollow temple turns the ivory yonder"
+    },
+    {
+     "start": 10326,
+     "text": "the mellow zephyr awaits the hollow garden"
+    },
+    {
+     "start": 13025,
+     "text": "the solar basket hides the gentle ribbon the amber garden opens the dusky anchor"
+    },
+    {
+     "start": 18042,
+     "text": "the dusky ladder veers the crimson ladder"
+    },
+    {
+     "start": 20760,
+     "text": "the ivory quiver carries the brisk walnut"
+    },
+    {
+     "start": 23251,
+     "text": "the quiet valley journeys the amber falcon the velvet saffron quiets the wooden quiver"
+    },
+    {
+     "start": 28552,
+     "text": "the brisk dagger yields the velvet timber"
+    },
+    {
+     "start": 31062,
+     "text": "the gentle island echoes the solar kettle"
+    },
+    {
+     "start": 33645,
+     "text": "the lunar needle lingers the rustic valley the rustic saddle settles the quiet ember"
+    },
+    {
+     "start": 38930,
+     "text": "the wooden yonder hums the mellow paddle"
+    },
+    {
+     "start": 41532,
+     "text": "the crimson anchor gathers the lunar saffron"
+    },
+    {
+     "start": 44307,
+     "text": "the hollow falcon nestles the ivory jacket the mellow kettle unfolds the hollow umbrella"
+    },
+    {
+     "start": 48976,
+     "text": "the solar paddle bends the gentle dagger"
+    },
+    {
+     "start": 51770,
+     "text": "the amber umbrella ignites the dusky orchard"
+    },
+    {
+     "start": 53837,
+     "text": "the dusky meadow pauses the crimson meadow the ivory candle wanders the brisk island"
+    },
+    {
+     "start": 59290,
+     "text": "the quiet harbour drifts the amber temple"
+    },
+    {
+     "start": 61376,
+     "text": "the velvet magnet kindles the wooden candle"
+    },
+    {
+     "start": 64035,
+     "text": "the brisk ribbon ripples the velvet needle the gentle walnut glimmers the solar zephyr"
+    },
+    {
+     "start": 66435,
+     "text": "p25word0part0 p25word0part1 p25word0part2 p25word0part3 p25word0part4 p25word0part5"
+    },
+    {
+     "start": 68835,
+     "text": "p25word1part0 p25word1part1 p25word1part2 p25word1part3 p25word1part4 p25word1part5"
+    },
+    {
+     "start": 71235,
+     "text": "p25word2part0 p25word2part1 p25word2part2 p25word2part3 p25word2part4 p25word2part5"
+    },
+    {
+     "start": 73635,
+     "text": "p25word3part0 p25word3part1 p25word3part2 p25word3part3 p25word3part4 p25word3part5"
+    },
+    {
+     "start": 76035,
+     "text": "p25word4part0 p25word4part1 p25word4part2 p25word4part3 p25word4part4 p25word4part5"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 0.848,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": false,
+   "failReason": "stream"
+  },
+  {
+   "title": "Synthetic Ballad Eleven",
+   "donor": "lrclib",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the lunar valley veers the mellow meadow"
+    },
+    {
+     "start": 10451,
+     "text": "the rustic saffron carries the lunar island"
+    },
+    {
+     "start": 13075,
+     "text": "the wooden dagger journeys the ivory temple"
+    },
+    {
+     "start": 15872,
+     "text": "the crimson island quiets the hollow candle"
+    },
+    {
+     "start": 18342,
+     "text": "the hollow needle yields the gentle needle"
+    },
+    {
+     "start": 20985,
+     "text": "the mellow saddle echoes the dusky zephyr"
+    },
+    {
+     "start": 23301,
+     "text": "the solar yonder lingers the crimson harbour"
+    },
+    {
+     "start": 25790,
+     "text": "the amber anchor settles the brisk saddle"
+    },
+    {
+     "start": 28452,
+     "text": "the dusky falcon hums the amber basket"
+    },
+    {
+     "start": 30787,
+     "text": "the ivory kettle gathers the wooden magnet"
+    },
+    {
+     "start": 33295,
+     "text": "the quiet paddle nestles the velvet yonder"
+    },
+    {
+     "start": 35976,
+     "text": "the velvet umbrella unfolds the solar garden"
+    },
+    {
+     "start": 38330,
+     "text": "the brisk meadow bends the rustic ribbon"
+    },
+    {
+     "start": 40857,
+     "text": "the gentle candle ignites the quiet anchor"
+    },
+    {
+     "start": 43557,
+     "text": "the lunar harbour pauses the mellow ladder"
+    },
+    {
+     "start": 45930,
+     "text": "the rustic magnet wanders the lunar walnut"
+    },
+    {
+     "start": 48476,
+     "text": "the wooden ribbon drifts the ivory falcon"
+    },
+    {
+     "start": 51195,
+     "text": "the crimson walnut kindles the hollow quiver"
+    },
+    {
+     "start": 53587,
+     "text": "the hollow timber ripples the gentle timber"
+    },
+    {
+     "start": 56152,
+     "text": "the mellow ember glimmers the dusky kettle"
+    },
+    {
+     "start": 58890,
+     "text": "the solar jacket folds the crimson valley"
+    },
+    {
+     "start": 61301,
+     "text": "the amber orchard murmurs the brisk ember"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the lunar valley veers the mellow meadow"
+    },
+    {
+     "start": 10388,
+     "text": "the rustic saffron carries the lunar island"
+    },
+    {
+     "start": 13149,
+     "text": "the wooden dagger journeys the ivory temple"
+    },
+    {
+     "start": 15683,
+     "text": "the crimson island quiets the hollow candle"
+    },
+    {
+     "start": 18290,
+     "text": "the hollow needle yields the gentle needle"
+    },
+    {
+     "start": 21070,
+     "text": "the mellow saddle echoes the dusky zephyr"
+    },
+    {
+     "start": 23123,
+     "text": "the solar yonder lingers the crimson harbour"
+    },
+    {
+     "start": 25749,
+     "text": "the amber anchor settles the brisk saddle"
+    },
+    {
+     "start": 28548,
+     "text": "the dusky falcon hums the amber basket"
+    },
+    {
+     "start": 30620,
+     "text": "the ivory kettle gathers the wooden magnet"
+    },
+    {
+     "start": 33265,
+     "text": "the quiet paddle nestles the velvet yonder"
+    },
+    {
+     "start": 36083,
+     "text": "the velvet umbrella unfolds the solar garden"
+    },
+    {
+     "start": 83174,
+     "text": "the brisk meadow bends the rustic ribbon"
+    },
+    {
+     "start": 85838,
+     "text": "the gentle candle ignites the quiet anchor"
+    },
+    {
+     "start": 88675,
+     "text": "the lunar harbour pauses the mellow ladder"
+    },
+    {
+     "start": 90785,
+     "text": "the rustic magnet wanders the lunar walnut"
+    },
+    {
+     "start": 93468,
+     "text": "the wooden ribbon drifts the ivory falcon"
+    },
+    {
+     "start": 96324,
+     "text": "the crimson walnut kindles the hollow quiver"
+    },
+    {
+     "start": 98453,
+     "text": "the hollow timber ripples the gentle timber"
+    },
+    {
+     "start": 101155,
+     "text": "the mellow ember glimmers the dusky kettle"
+    },
+    {
+     "start": 104030,
+     "text": "the solar jacket folds the crimson valley"
+    },
+    {
+     "start": 106178,
+     "text": "the amber orchard murmurs the brisk ember"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 45028,
+    "coverage": 1.0
+   },
+   "expectC1": false,
+   "failReason": "residual"
+  },
+  {
+   "title": "Synthetic Ballad Eleven",
+   "donor": "liriqo",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the lunar valley veers the mellow meadow"
+    },
+    {
+     "start": 10451,
+     "text": "the rustic saffron carries the lunar island"
+    },
+    {
+     "start": 13075,
+     "text": "the wooden dagger journeys the ivory temple"
+    },
+    {
+     "start": 15872,
+     "text": "the crimson island quiets the hollow candle"
+    },
+    {
+     "start": 18342,
+     "text": "the hollow needle yields the gentle needle"
+    },
+    {
+     "start": 20985,
+     "text": "the mellow saddle echoes the dusky zephyr"
+    },
+    {
+     "start": 23301,
+     "text": "the solar yonder lingers the crimson harbour"
+    },
+    {
+     "start": 25790,
+     "text": "the amber anchor settles the brisk saddle"
+    },
+    {
+     "start": 28452,
+     "text": "the dusky falcon hums the amber basket"
+    },
+    {
+     "start": 30787,
+     "text": "the ivory kettle gathers the wooden magnet"
+    },
+    {
+     "start": 33295,
+     "text": "the quiet paddle nestles the velvet yonder"
+    },
+    {
+     "start": 35976,
+     "text": "the velvet umbrella unfolds the solar garden"
+    },
+    {
+     "start": 38330,
+     "text": "the brisk meadow bends the rustic ribbon"
+    },
+    {
+     "start": 40857,
+     "text": "the gentle candle ignites the quiet anchor"
+    },
+    {
+     "start": 43557,
+     "text": "the lunar harbour pauses the mellow ladder"
+    },
+    {
+     "start": 45930,
+     "text": "the rustic magnet wanders the lunar walnut"
+    },
+    {
+     "start": 48476,
+     "text": "the wooden ribbon drifts the ivory falcon"
+    },
+    {
+     "start": 51195,
+     "text": "the crimson walnut kindles the hollow quiver"
+    },
+    {
+     "start": 53587,
+     "text": "the hollow timber ripples the gentle timber"
+    },
+    {
+     "start": 56152,
+     "text": "the mellow ember glimmers the dusky kettle"
+    },
+    {
+     "start": 58890,
+     "text": "the solar jacket folds the crimson valley"
+    },
+    {
+     "start": 61301,
+     "text": "the amber orchard murmurs the brisk ember"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the lunar valley veers the mellow meadow"
+    },
+    {
+     "start": 10388,
+     "text": "the rustic saffron carries the lunar island"
+    },
+    {
+     "start": 13149,
+     "text": "the wooden dagger journeys the ivory temple"
+    },
+    {
+     "start": 15683,
+     "text": "the crimson island quiets the hollow candle"
+    },
+    {
+     "start": 18290,
+     "text": "the hollow needle yields the gentle needle"
+    },
+    {
+     "start": 21070,
+     "text": "the mellow saddle echoes the dusky zephyr"
+    },
+    {
+     "start": 23123,
+     "text": "the solar yonder lingers the crimson harbour"
+    },
+    {
+     "start": 25749,
+     "text": "the amber anchor settles the brisk saddle"
+    },
+    {
+     "start": 28548,
+     "text": "the dusky falcon hums the amber basket"
+    },
+    {
+     "start": 30620,
+     "text": "the ivory kettle gathers the wooden magnet"
+    },
+    {
+     "start": 33265,
+     "text": "the quiet paddle nestles the velvet yonder"
+    },
+    {
+     "start": 36083,
+     "text": "the velvet umbrella unfolds the solar garden"
+    },
+    {
+     "start": 83174,
+     "text": "the brisk meadow bends the rustic ribbon"
+    },
+    {
+     "start": 85838,
+     "text": "the gentle candle ignites the quiet anchor"
+    },
+    {
+     "start": 88675,
+     "text": "the lunar harbour pauses the mellow ladder"
+    },
+    {
+     "start": 90785,
+     "text": "the rustic magnet wanders the lunar walnut"
+    },
+    {
+     "start": 93468,
+     "text": "the wooden ribbon drifts the ivory falcon"
+    },
+    {
+     "start": 96324,
+     "text": "the crimson walnut kindles the hollow quiver"
+    },
+    {
+     "start": 98453,
+     "text": "the hollow timber ripples the gentle timber"
+    },
+    {
+     "start": 101155,
+     "text": "the mellow ember glimmers the dusky kettle"
+    },
+    {
+     "start": 104030,
+     "text": "the solar jacket folds the crimson valley"
+    },
+    {
+     "start": 106178,
+     "text": "the amber orchard murmurs the brisk ember"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 45028,
+    "coverage": 1.0
+   },
+   "expectC1": false,
+   "failReason": "residual"
+  },
+  {
+   "title": "Synthetic Ballad Eleven",
+   "donor": "lrcred",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the lunar valley veers the mellow meadow"
+    },
+    {
+     "start": 10451,
+     "text": "the rustic saffron carries the lunar island"
+    },
+    {
+     "start": 13075,
+     "text": "the wooden dagger journeys the ivory temple"
+    },
+    {
+     "start": 15872,
+     "text": "the crimson island quiets the hollow candle"
+    },
+    {
+     "start": 18342,
+     "text": "the hollow needle yields the gentle needle"
+    },
+    {
+     "start": 20985,
+     "text": "the mellow saddle echoes the dusky zephyr"
+    },
+    {
+     "start": 23301,
+     "text": "the solar yonder lingers the crimson harbour"
+    },
+    {
+     "start": 25790,
+     "text": "the amber anchor settles the brisk saddle"
+    },
+    {
+     "start": 28452,
+     "text": "the dusky falcon hums the amber basket"
+    },
+    {
+     "start": 30787,
+     "text": "the ivory kettle gathers the wooden magnet"
+    },
+    {
+     "start": 33295,
+     "text": "the quiet paddle nestles the velvet yonder"
+    },
+    {
+     "start": 35976,
+     "text": "the velvet umbrella unfolds the solar garden"
+    },
+    {
+     "start": 38330,
+     "text": "the brisk meadow bends the rustic ribbon"
+    },
+    {
+     "start": 40857,
+     "text": "the gentle candle ignites the quiet anchor"
+    },
+    {
+     "start": 43557,
+     "text": "the lunar harbour pauses the mellow ladder"
+    },
+    {
+     "start": 45930,
+     "text": "the rustic magnet wanders the lunar walnut"
+    },
+    {
+     "start": 48476,
+     "text": "the wooden ribbon drifts the ivory falcon"
+    },
+    {
+     "start": 51195,
+     "text": "the crimson walnut kindles the hollow quiver"
+    },
+    {
+     "start": 53587,
+     "text": "the hollow timber ripples the gentle timber"
+    },
+    {
+     "start": 56152,
+     "text": "the mellow ember glimmers the dusky kettle"
+    },
+    {
+     "start": 58890,
+     "text": "the solar jacket folds the crimson valley"
+    },
+    {
+     "start": 61301,
+     "text": "the amber orchard murmurs the brisk ember"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the lunar valley veers the mellow meadow"
+    },
+    {
+     "start": 10388,
+     "text": "the rustic saffron carries the lunar island"
+    },
+    {
+     "start": 13149,
+     "text": "the wooden dagger journeys the ivory temple the crimson island quiets the hollow candle"
+    },
+    {
+     "start": 18290,
+     "text": "the hollow needle yields the gentle needle"
+    },
+    {
+     "start": 21070,
+     "text": "the mellow saddle echoes the dusky zephyr"
+    },
+    {
+     "start": 23123,
+     "text": "the solar yonder lingers the crimson harbour the amber anchor settles the brisk saddle"
+    },
+    {
+     "start": 28548,
+     "text": "the dusky falcon hums the amber basket"
+    },
+    {
+     "start": 30620,
+     "text": "the ivory kettle gathers the wooden magnet"
+    },
+    {
+     "start": 33265,
+     "text": "the quiet paddle nestles the velvet yonder the velvet umbrella unfolds the solar garden"
+    },
+    {
+     "start": 38174,
+     "text": "the brisk meadow bends the rustic ribbon"
+    },
+    {
+     "start": 40838,
+     "text": "the gentle candle ignites the quiet anchor"
+    },
+    {
+     "start": 43675,
+     "text": "the lunar harbour pauses the mellow ladder the rustic magnet wanders the lunar walnut"
+    },
+    {
+     "start": 48468,
+     "text": "the wooden ribbon drifts the ivory falcon"
+    },
+    {
+     "start": 51324,
+     "text": "the crimson walnut kindles the hollow quiver"
+    },
+    {
+     "start": 53453,
+     "text": "the hollow timber ripples the gentle timber the mellow ember glimmers the dusky kettle"
+    },
+    {
+     "start": 59030,
+     "text": "the solar jacket folds the crimson valley"
+    },
+    {
+     "start": 61178,
+     "text": "the amber orchard murmurs the brisk ember"
+    }
+   ],
+   "metrics": {
+    "recall": 1.0,
+    "precision": 1.0,
+    "residP95": 176,
+    "coverage": 1.0
+   },
+   "expectC1": true,
+   "failReason": "pass"
+  },
+  {
+   "title": "Synthetic Ballad Twelve",
+   "donor": "lrclib",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the quiet yonder yields the rustic timber"
+    },
+    {
+     "start": 10513,
+     "text": "the velvet anchor echoes the quiet kettle"
+    },
+    {
+     "start": 13199,
+     "text": "the brisk falcon lingers the mellow valley"
+    },
+    {
+     "start": 15558,
+     "text": "the gentle kettle settles the lunar ember"
+    },
+    {
+     "start": 18090,
+     "text": "the lunar paddle hums the ivory paddle"
+    },
+    {
+     "start": 20795,
+     "text": "the rustic umbrella gathers the hollow saffron"
+    },
+    {
+     "start": 23173,
+     "text": "the wooden meadow nestles the gentle jacket"
+    },
+    {
+     "start": 25724,
+     "text": "the crimson candle unfolds the dusky umbrella"
+    },
+    {
+     "start": 28448,
+     "text": "the hollow harbour bends the crimson dagger"
+    },
+    {
+     "start": 30845,
+     "text": "the mellow magnet ignites the brisk orchard"
+    },
+    {
+     "start": 33415,
+     "text": "the solar ribbon pauses the amber meadow"
+    },
+    {
+     "start": 36158,
+     "text": "the amber walnut wanders the wooden island"
+    },
+    {
+     "start": 38574,
+     "text": "the dusky timber drifts the velvet temple"
+    },
+    {
+     "start": 41163,
+     "text": "the ivory ember kindles the solar candle"
+    },
+    {
+     "start": 43925,
+     "text": "the quiet jacket ripples the rustic needle"
+    },
+    {
+     "start": 46360,
+     "text": "the velvet orchard glimmers the quiet zephyr"
+    },
+    {
+     "start": 48968,
+     "text": "the brisk temple folds the mellow harbour"
+    },
+    {
+     "start": 51749,
+     "text": "the gentle zephyr murmurs the lunar saddle"
+    },
+    {
+     "start": 54203,
+     "text": "the lunar basket turns the ivory basket"
+    },
+    {
+     "start": 56830,
+     "text": "the rustic garden awaits the hollow magnet"
+    },
+    {
+     "start": 59130,
+     "text": "the wooden ladder hides the gentle yonder"
+    },
+    {
+     "start": 61603,
+     "text": "the crimson quiver opens the dusky garden"
+    },
+    {
+     "start": 64249,
+     "text": "the hollow valley veers the crimson ribbon"
+    },
+    {
+     "start": 66568,
+     "text": "the mellow saffron carries the brisk anchor"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the quiet yonder yields the rustic timber"
+    },
+    {
+     "start": 10450,
+     "text": "the velvet anchor echoes the quiet kettle"
+    },
+    {
+     "start": 13273,
+     "text": "the brisk falcon lingers the mellow valley"
+    },
+    {
+     "start": 15369,
+     "text": "the gentle kettle settles the lunar ember"
+    },
+    {
+     "start": 18038,
+     "text": "r29word4part0 r29word4part1 r29word4part2 r29word4part3 r29word4part4 r29word4part5"
+    },
+    {
+     "start": 20880,
+     "text": "the rustic umbrella gathers the hollow saffron"
+    },
+    {
+     "start": 22995,
+     "text": "the wooden meadow nestles the gentle jacket"
+    },
+    {
+     "start": 25683,
+     "text": "the crimson candle unfolds the dusky umbrella"
+    },
+    {
+     "start": 28544,
+     "text": "the hollow harbour bends the crimson dagger"
+    },
+    {
+     "start": 30678,
+     "text": "r29word9part0 r29word9part1 r29word9part2 r29word9part3 r29word9part4 r29word9part5"
+    },
+    {
+     "start": 33385,
+     "text": "the solar ribbon pauses the amber meadow"
+    },
+    {
+     "start": 36265,
+     "text": "the amber walnut wanders the wooden island"
+    },
+    {
+     "start": 38418,
+     "text": "the dusky timber drifts the velvet temple"
+    },
+    {
+     "start": 41144,
+     "text": "the ivory ember kindles the solar candle"
+    },
+    {
+     "start": 44043,
+     "text": "r29word14part0 r29word14part1 r29word14part2 r29word14part3 r29word14part4 r29word14part5"
+    },
+    {
+     "start": 46215,
+     "text": "the velvet orchard glimmers the quiet zephyr"
+    },
+    {
+     "start": 48960,
+     "text": "the brisk temple folds the mellow harbour"
+    },
+    {
+     "start": 51878,
+     "text": "the gentle zephyr murmurs the lunar saddle"
+    },
+    {
+     "start": 54069,
+     "text": "the lunar basket turns the ivory basket"
+    },
+    {
+     "start": 56833,
+     "text": "r29word19part0 r29word19part1 r29word19part2 r29word19part3 r29word19part4 r29word19part5"
+    },
+    {
+     "start": 59270,
+     "text": "the wooden ladder hides the gentle yonder"
+    },
+    {
+     "start": 61480,
+     "text": "the crimson quiver opens the dusky garden"
+    },
+    {
+     "start": 64263,
+     "text": "the hollow valley veers the crimson ribbon"
+    },
+    {
+     "start": 66719,
+     "text": "the mellow saffron carries the brisk anchor"
+    }
+   ],
+   "metrics": {
+    "recall": 0.833,
+    "precision": 0.854,
+    "residP95": 176,
+    "coverage": 0.8333
+   },
+   "expectC1": false,
+   "failReason": "stream"
+  },
+  {
+   "title": "Synthetic Ballad Twelve",
+   "donor": "liriqo",
+   "syncType": 1,
+   "baseLines": [
+    {
+     "start": 8000,
+     "text": "the quiet yonder yields the rustic timber"
+    },
+    {
+     "start": 10513,
+     "text": "the velvet anchor echoes the quiet kettle"
+    },
+    {
+     "start": 13199,
+     "text": "the brisk falcon lingers the mellow valley"
+    },
+    {
+     "start": 15558,
+     "text": "the gentle kettle settles the lunar ember"
+    },
+    {
+     "start": 18090,
+     "text": "the lunar paddle hums the ivory paddle"
+    },
+    {
+     "start": 20795,
+     "text": "the rustic umbrella gathers the hollow saffron"
+    },
+    {
+     "start": 23173,
+     "text": "the wooden meadow nestles the gentle jacket"
+    },
+    {
+     "start": 25724,
+     "text": "the crimson candle unfolds the dusky umbrella"
+    },
+    {
+     "start": 28448,
+     "text": "the hollow harbour bends the crimson dagger"
+    },
+    {
+     "start": 30845,
+     "text": "the mellow magnet ignites the brisk orchard"
+    },
+    {
+     "start": 33415,
+     "text": "the solar ribbon pauses the amber meadow"
+    },
+    {
+     "start": 36158,
+     "text": "the amber walnut wanders the wooden island"
+    },
+    {
+     "start": 38574,
+     "text": "the dusky timber drifts the velvet temple"
+    },
+    {
+     "start": 41163,
+     "text": "the ivory ember kindles the solar candle"
+    },
+    {
+     "start": 43925,
+     "text": "the quiet jacket ripples the rustic needle"
+    },
+    {
+     "start": 46360,
+     "text": "the velvet orchard glimmers the quiet zephyr"
+    },
+    {
+     "start": 48968,
+     "text": "the brisk temple folds the mellow harbour"
+    },
+    {
+     "start": 51749,
+     "text": "the gentle zephyr murmurs the lunar saddle"
+    },
+    {
+     "start": 54203,
+     "text": "the lunar basket turns the ivory basket"
+    },
+    {
+     "start": 56830,
+     "text": "the rustic garden awaits the hollow magnet"
+    },
+    {
+     "start": 59130,
+     "text": "the wooden ladder hides the gentle yonder"
+    },
+    {
+     "start": 61603,
+     "text": "the crimson quiver opens the dusky garden"
+    },
+    {
+     "start": 64249,
+     "text": "the hollow valley veers the crimson ribbon"
+    },
+    {
+     "start": 66568,
+     "text": "the mellow saffron carries the brisk anchor"
+    }
+   ],
+   "donorLines": [
+    {
+     "start": 7800,
+     "text": "the quiet yonder yields the rustic timber"
+    },
+    {
+     "start": 10450,
+     "text": "the velvet anchor echoes the quiet kettle"
+    },
+    {
+     "start": 13273,
+     "text": "the brisk falcon lingers the mellow valley"
+    },
+    {
+     "start": 15369,
+     "text": "the gentle kettle settles the lunar ember"
+    },
+    {
+     "start": 18038,
+     "text": "r30word4part0 r30word4part1 r30word4part2 r30word4part3 r30word4part4 r30word4part5"
+    },
+    {
+     "start": 20880,
+     "text": "the rustic umbrella gathers the hollow saffron"
+    },
+    {
+     "start": 22995,
+     "text": "the wooden meadow nestles the gentle jacket"
+    },
+    {
+     "start": 25683,
+     "text": "the crimson candle unfolds the dusky umbrella"
+    },
+    {
+     "start": 28544,
+     "text": "the hollow harbour bends the crimson dagger"
+    },
+    {
+     "start": 30678,
+     "text": "r30word9part0 r30word9part1 r30word9part2 r30word9part3 r30word9part4 r30word9part5"
+    },
+    {
+     "start": 33385,
+     "text": "the solar ribbon pauses the amber meadow"
+    },
+    {
+     "start": 36265,
+     "text": "the amber walnut wanders the wooden island"
+    },
+    {
+     "start": 38418,
+     "text": "the dusky timber drifts the velvet temple"
+    },
+    {
+     "start": 41144,
+     "text": "the ivory ember kindles the solar candle"
+    },
+    {
+     "start": 44043,
+     "text": "r30word14part0 r30word14part1 r30word14part2 r30word14part3 r30word14part4 r30word14part5"
+    },
+    {
+     "start": 46215,
+     "text": "the velvet orchard glimmers the quiet zephyr"
+    },
+    {
+     "start": 48960,
+     "text": "the brisk temple folds the mellow harbour"
+    },
+    {
+     "start": 51878,
+     "text": "the gentle zephyr murmurs the lunar saddle"
+    },
+    {
+     "start": 54069,
+     "text": "the lunar basket turns the ivory basket"
+    },
+    {
+     "start": 56833,
+     "text": "r30word19part0 r30word19part1 r30word19part2 r30word19part3 r30word19part4 r30word19part5"
+    },
+    {
+     "start": 59270,
+     "text": "the wooden ladder hides the gentle yonder"
+    },
+    {
+     "start": 61480,
+     "text": "the crimson quiver opens the dusky garden"
+    },
+    {
+     "start": 64263,
+     "text": "the hollow valley veers the crimson ribbon"
+    },
+    {
+     "start": 66719,
+     "text": "the mellow saffron carries the brisk anchor"
+    }
+   ],
+   "metrics": {
+    "recall": 0.833,
+    "precision": 0.854,
+    "residP95": 176,
+    "coverage": 0.8333
+   },
+   "expectC1": false,
+   "failReason": "stream"
+  }
+ ]
+}
