@@ -512,6 +512,110 @@ do {
     check(fetcher.callCount(.lrclib) == 2, "latch: the failed re-harvest is not repeated")
 }
 
+// MARK: - Promotion merge adopts lineSync under the revised gate (device log 2026-12-08-2146)
+
+section("promotion merge adopts lineSync on an abridged base (2146)")
+do {
+    // The Our Memories shape, synthetic: the rank-1 text record is
+    // the ABRIDGED edition (the two sung refrains are missing), the
+    // donor carries the full edition. The word-stream metrics land
+    // in the measured region — recall 1.000, precision 0.800,
+    // coverage 1.000 — where the pre-revision gate refused the
+    // donor's line sync on precision alone. The 2026-12-08-2146
+    // device log showed the delivery merge AND the post-promotion
+    // re-merge both printing that refusal; S21 pins the merger
+    // alone, this section pins the same pair through the job core's
+    // promotion path (start as prefetch, promote, re-harvest,
+    // re-merge over the full candidate set — the sequence whose
+    // decisions the log recorded twice).
+    let donorLines: [(Int, String)] = [
+        (1_000, "alpha bravo charlie delta echo"),
+        (6_000, "foxtrot golf hotel india juliet"),
+        (11_000, "kilo lima mike november oscar"),
+        (16_000, "papa quebec romeo sierra tango"),
+        (21_000, "uniform victor whiskey xray yankee"),
+        (26_000, "zulu apple banana cherry dragon"),
+        (31_000, "eagle falcon gorilla hamster iguana"),
+        (36_000, "jaguar koala lemur monkey narwhal"),
+        (41_000, "kilo lima mike november oscar"),
+        (46_000, "papa quebec romeo sierra tango")
+    ]
+    let baseTexts = donorLines.prefix(8).map { $0.1 }
+    let textDto = LyricsDto(
+        lines: baseTexts.map { LyricsLineDto(content: $0, offsetMs: nil) },
+        timeSynced: false,
+        romanization: .original,
+        providerCredit: "lrc.red"
+    )
+    let syncedDto = LyricsDto(
+        lines: donorLines.map { LyricsLineDto(content: $0.1, offsetMs: $0.0) },
+        timeSynced: true,
+        romanization: .original,
+        providerCredit: "LRCLIB"
+    )
+    // The fixture really is the abridged-base shape: full recall and
+    // coverage, precision below the wordSync threshold.
+    let assessment = CascadeMerger.assessIdentity(
+        base: baseTexts.map { CascadeLine(content: $0, offsetMs: nil) },
+        donorLines: syncedDto.lines.map {
+            CascadeMerger.DonorLine(text: $0.content, startMs: $0.offsetMs, words: nil)
+        }
+    )
+    check(assessment.recall >= 0.95 && assessment.coverage >= 0.90 && assessment.precision < 0.95,
+          "2146: fixture metrics are the abridged-base region (recall \(assessment.recall), precision \(assessment.precision), coverage \(assessment.coverage))")
+    check(CascadeMerger.identityRejection(assessment, requireResidual: true)?.contains("precision") == true,
+          "2146: the wordSync flavour of the gate still refuses this pair on precision — unchanged by design")
+
+    let fetcher = ScriptedFetcher()
+    fetcher.scripts[.lrcRed] = [
+        .success(candidate(source: .lrcRed, dto: textDto, karaoke: nil)),
+        .success(candidate(source: .lrcRed, dto: textDto, karaoke: nil))
+    ]
+    fetcher.scripts[.lrclib] = [
+        .success(candidate(source: .lrclib, dto: syncedDto, karaoke: nil)),
+        .success(candidate(source: .lrclib, dto: syncedDto, karaoke: nil))
+    ]
+    let core = CascadeJobCore(configuration: testConfig(), fetch: fetcher.fetch)
+    core.startJob(trackId: "om1", query: query, sources: [.lrcRed, .lrclib], fingerprint: "om", kind: .prefetch)
+    waitSettled(core, "om1")
+
+    func orderedCandidates() -> [CascadeCandidate] {
+        let all = core.candidates(trackId: "om1", timelyOnly: false)
+        return [.lrcRed, .lrclib].compactMap { source in all.first { $0.source == LyricsSourceID(source) } }
+    }
+    func checkMerge(_ report: CascadeMergeReport, _ label: String) {
+        check(report.lyrics.provenance[.text]?.source == .lrcRed,
+              "\(label): the abridged text record is the base")
+        check(report.lyrics.hasLineSync && report.lyrics.provenance[.lineSync]?.source == .lrclib,
+              "\(label): lineSync is adopted from the full-edition donor under the revised gate")
+        check(report.lyrics.lines.map { $0.offsetMs } == donorLines.prefix(8).map { Optional($0.0) },
+              "\(label): every base line takes the matching donor line's start")
+        let lineSyncRejection = report.decisions.first {
+            $0.component == .lineSync && $0.source == .lrclib && $0.outcome != .adopted
+        }
+        check(lineSyncRejection == nil,
+              "\(label): no lineSync rejection is recorded for the donor (got \(String(describing: lineSyncRejection)))")
+        check(!report.decisions.contains {
+            if case .rejected(let reason) = $0.outcome {
+                return reason.contains("precision") && $0.component == .lineSync
+                    || reason == "base has no line sync to re-anchor to"
+            }
+            return false
+        }, "\(label): neither the precision refusal nor the old chain rejection appears in the decisions")
+    }
+
+    let delivered = CascadeMerger.mergeWithReport(base: CascadeLyrics(trackId: "om1"),
+                                                  candidates: orderedCandidates())
+    checkMerge(delivered, "2146 delivery merge")
+
+    check(core.refetchMissingKaraoke(trackId: "om1", query: query, fingerprint: "om"),
+          "2146: promotion re-harvests (no source carries karaoke)")
+    waitSettled(core, "om1")
+    let republished = CascadeMerger.mergeWithReport(base: CascadeLyrics(trackId: "om1"),
+                                                    candidates: orderedCandidates())
+    checkMerge(republished, "2146 post-promotion merge")
+}
+
 // MARK: - Late word sync from a lower source still lands (user rule R3, 2026-12-08)
 
 section("late word sync from a lower source (R3)")
