@@ -555,7 +555,7 @@ func applyLyricsColors(_ lyrics: inout Lyrics, originalLyrics: Lyrics?) {
                 line: $0.colors.lineColor,
                 activeLine: $0.colors.activeLineColor)
         },
-        playerBackground: backgroundViewModel?.color().map { Color($0).uInt32 },
+        playerBackground: (backgroundViewModel?.color()).map { Color($0).uInt32 },
         accent: lyricsAccentColor()
     )
     lyrics.colors = LyricsColors.with {
