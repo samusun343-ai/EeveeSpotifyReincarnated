@@ -213,6 +213,8 @@ class PlayerDurationHook: ClassHook<UIViewController> {
 enum PlayerLyricsCard {
     static let meter = PerfMeter("Glass][LyricsCard")
     private static var paneKey: UInt8 = 0
+    private static var capturedKey: UInt8 = 0
+    private static var strippedKey: UInt8 = 0
     private static var tint: UIColor?
     private static weak var pane: UIVisualEffectView?
     private static let cellClass: AnyClass? = NSClassFromString("_TtC12Element_List18CollectionViewCell")
@@ -223,29 +225,7 @@ enum PlayerLyricsCard {
         while let view = ancestor, !view.isKind(of: cellClass) { ancestor = view.superview }
         guard let cell = ancestor, cell.bounds.height >= 40 else { return }
 
-        if objc_getAssociatedObject(cell, &paneKey) == nil {
-            var queue = [cell]
-            while !queue.isEmpty {
-                let view = queue.removeFirst()
-                queue += view.subviews
-                if let color = view.layer.backgroundColor, color.alpha > 0.5 {
-                    // The intercepted color is the card's own background —
-                    // the payload colors' background, custom settings
-                    // included. At 0.2 the pane showed almost only the
-                    // (dark) player backdrop, so a custom background never
-                    // visibly applied in the NPV and dark-derived text
-                    // colors were stranded on it; at 0.5 the card's color
-                    // leads, which is what the payload's text colors were
-                    // resolved against.
-                    _ = EeveeInterceptBackground(view) { color in
-                        tint = color.withAlphaComponent(0.5)
-                        if let pane { GlassKit.tint(pane, tint) }
-                    }
-                    tint = UIColor(cgColor: color).withAlphaComponent(0.5)
-                }
-            }
-            cell.eeveeStripBackgrounds()
-        }
+        captureBackground(in: cell)
 
         let glass = GlassKit.pane(in: cell, key: UnsafeRawPointer(&paneKey))
         pane = glass
@@ -255,6 +235,64 @@ enum PlayerLyricsCard {
             glass.cornerConfiguration = .uniformCorners(radius: .fixed(16))
         }
         GlassKit.tint(glass, tint)
+    }
+
+    /// The intercepted color is the card's own background — the
+    /// payload colors' background, custom settings included. At 0.2
+    /// the pane showed almost only the (dark) player backdrop, so a
+    /// custom background never visibly applied in the NPV and
+    /// dark-derived text colors were stranded on it; at 0.5 the card's
+    /// color leads, which is what the payload's text colors were
+    /// resolved against.
+    ///
+    /// Capturing that color used to be a one-shot scan at the cell's
+    /// first layout, and the card's background lives or dies by it —
+    /// every stock background in the cell is stripped, so the pane
+    /// tint is the only place the color can land. The scan missed
+    /// whenever Spotify had not colored the fill yet (the first layout
+    /// can precede the lyrics binding), and it took the LAST opaque
+    /// view in walk order as the tint, so a small dark fill inside the
+    /// card (the header buttons) could pin the tint near-black with
+    /// the payload background never repainting to correct it. The scan
+    /// now runs on every layout until a capture lands, and only a view
+    /// that covers the card counts as its fill.
+    private static func captureBackground(in cell: UIView) {
+        if let captured = objc_getAssociatedObject(cell, &capturedKey) as? UIView,
+           captured.isDescendant(of: cell) {
+            return
+        }
+        var queue = [cell]
+        while !queue.isEmpty {
+            let view = queue.removeFirst()
+            queue += view.subviews
+            guard !(view is UIVisualEffectView),
+                  let color = view.layer.backgroundColor, color.alpha > 0.5,
+                  covers(view, in: cell) else { continue }
+            let intercepted = EeveeInterceptBackground(view) { color in
+                tint = color.withAlphaComponent(0.5)
+                if let pane { GlassKit.tint(pane, tint) }
+            }
+            guard intercepted else { continue }
+            tint = UIColor(cgColor: color).withAlphaComponent(0.5)
+            objc_setAssociatedObject(cell, &capturedKey, view, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            eeveeLog("[EeveeSpotify][Glass] Lyrics card background captured: %@ %@",
+                     NSStringFromClass(type(of: view)), NSCoder.string(for: view.frame))
+            break
+        }
+        if objc_getAssociatedObject(cell, &strippedKey) == nil {
+            objc_setAssociatedObject(cell, &strippedKey, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            cell.eeveeStripBackgrounds()
+        }
+    }
+
+    /// The fill spans the card; small opaque views inside it (the
+    /// header buttons) are not the card's background.
+    private static func covers(_ view: UIView, in cell: UIView) -> Bool {
+        let frame = view.convert(view.bounds, to: cell)
+        let cellArea = cell.bounds.width * cell.bounds.height
+        return cellArea > 0
+            && frame.width >= cell.bounds.width * 0.8
+            && frame.width * frame.height >= cellArea * 0.6
     }
 }
 
