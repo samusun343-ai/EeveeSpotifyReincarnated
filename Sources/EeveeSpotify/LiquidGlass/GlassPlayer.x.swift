@@ -213,11 +213,16 @@ class PlayerDurationHook: ClassHook<UIViewController> {
 enum PlayerLyricsCard {
     static let meter = PerfMeter("Glass][LyricsCard")
     private static var paneKey: UInt8 = 0
-    private static var capturedKey: UInt8 = 0
-    private static var strippedKey: UInt8 = 0
-    private static var tint: UIColor?
-    private static weak var pane: UIVisualEffectView?
+    private static var strippedCardKey: UInt8 = 0
+    private static var tintKey: UInt8 = 0
     private static let cellClass: AnyClass? = NSClassFromString("_TtC12Element_List18CollectionViewCell")
+
+    /// Weak box so the strip gate can key on the card view's identity
+    /// without retaining it.
+    private final class WeakView {
+        weak var view: UIView?
+        init(_ view: UIView) { self.view = view }
+    }
 
     static func style(_ card: UIView) {
         guard let cellClass else { return }
@@ -225,74 +230,108 @@ enum PlayerLyricsCard {
         while let view = ancestor, !view.isKind(of: cellClass) { ancestor = view.superview }
         guard let cell = ancestor, cell.bounds.height >= 40 else { return }
 
-        captureBackground(in: cell)
+        stripOncePerCard(in: cell, card: card)
 
         let glass = GlassKit.pane(in: cell, key: UnsafeRawPointer(&paneKey))
-        pane = glass
         if glass.frame != cell.bounds {
             glass.frame = cell.bounds
             glass.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             glass.cornerConfiguration = .uniformCorners(radius: .fixed(16))
         }
-        GlassKit.tint(glass, tint)
+        if let gradient = gradientTint(of: card) {
+            if (objc_getAssociatedObject(cell, &tintKey) as? UIColor) != gradient.color {
+                objc_setAssociatedObject(cell, &tintKey, gradient.color, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+                eeveeLog("[EeveeSpotify][Glass] Lyrics card tint from gradient: top %@ bottom %@ -> %@ on %@ %@",
+                         hex(gradient.top), hex(gradient.bottom), hex(gradient.color),
+                         NSStringFromClass(type(of: card)), NSCoder.string(for: card.frame))
+            }
+            GlassKit.tint(glass, gradient.color)
+        }
     }
 
-    /// The intercepted color is the card's own background — the
-    /// payload colors' background, custom settings included. At 0.2
-    /// the pane showed almost only the (dark) player backdrop, so a
-    /// custom background never visibly applied in the NPV and
+    /// The card's background color never travels through any view's
+    /// `backgroundColor`. In the 9.2.6 binary the card's view model
+    /// (Lyrics_CardElementImpl.CardViewModel) carries a
+    /// BackgroundColorModel — backgroundColorTop, backgroundColorBottom,
+    /// usesSolidBackground — and CardView renders it with its own
+    /// CAGradientLayer (`gradientLayer` stored property; CardView has
+    /// no +layerClass, so the gradient is a sublayer of the card's
+    /// layer). An earlier version of this code scanned the cell for an
+    /// opaque `layer.backgroundColor` and intercepted it: the only
+    /// match that scan could ever land was the Element_List cell
+    /// itself, whose background color is list dressing, not the
+    /// palette — and once that cell was intercepted its layer read
+    /// transparent forever, so the tint froze at that first non-palette
+    /// color while the palette went to the gradient, invisible to the
+    /// scan. The fullscreen page is built the same way (its own
+    /// BackgroundModel + gradientLayer); its color survives because
+    /// GlassLyricsPage never strips the page's gradient.
+    ///
+    /// So the tint is now read from the gradient itself, on every
+    /// layout: the bottom-most gradient sublayer that covers the card
+    /// holds the current palette, and reading is stateless — a rebind
+    /// to a new track updates the gradient colors, and the next layout
+    /// picks them up, whether the card view was rebound or recreated.
+    /// The tint is the gradient's end colors blended, at 0.5 alpha:
+    /// at 0.2 the pane showed almost only the (dark) player backdrop,
+    /// so a custom background never visibly applied in the NPV and
     /// dark-derived text colors were stranded on it; at 0.5 the card's
     /// color leads, which is what the payload's text colors were
     /// resolved against.
-    ///
-    /// Capturing that color used to be a one-shot scan at the cell's
-    /// first layout, and the card's background lives or dies by it —
-    /// every stock background in the cell is stripped, so the pane
-    /// tint is the only place the color can land. The scan missed
-    /// whenever Spotify had not colored the fill yet (the first layout
-    /// can precede the lyrics binding), and it took the LAST opaque
-    /// view in walk order as the tint, so a small dark fill inside the
-    /// card (the header buttons) could pin the tint near-black with
-    /// the payload background never repainting to correct it. The scan
-    /// now runs on every layout until a capture lands, and only a view
-    /// that covers the card counts as its fill.
-    private static func captureBackground(in cell: UIView) {
-        if let captured = objc_getAssociatedObject(cell, &capturedKey) as? UIView,
-           captured.isDescendant(of: cell) {
-            return
-        }
-        var queue = [cell]
-        while !queue.isEmpty {
-            let view = queue.removeFirst()
-            queue += view.subviews
-            guard !(view is UIVisualEffectView),
-                  let color = view.layer.backgroundColor, color.alpha > 0.5,
-                  covers(view, in: cell) else { continue }
-            let intercepted = EeveeInterceptBackground(view) { color in
-                tint = color.withAlphaComponent(0.5)
-                if let pane { GlassKit.tint(pane, tint) }
+    private static func gradientTint(of card: UIView) -> (color: UIColor, top: UIColor, bottom: UIColor)? {
+        if let sublayers = card.layer.sublayers {
+            for layer in sublayers {
+                guard let gradient = layer as? CAGradientLayer,
+                      let colors = gradient.colors as? [CGColor],
+                      let first = colors.first, let last = colors.last,
+                      covers(gradient, in: card) else { continue }
+                let top = UIColor(cgColor: first)
+                let bottom = UIColor(cgColor: last)
+                return (blended(top, bottom).withAlphaComponent(0.5), top, bottom)
             }
-            guard intercepted else { continue }
-            tint = UIColor(cgColor: color).withAlphaComponent(0.5)
-            objc_setAssociatedObject(cell, &capturedKey, view, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-            eeveeLog("[EeveeSpotify][Glass] Lyrics card background captured: %@ %@",
-                     NSStringFromClass(type(of: view)), NSCoder.string(for: view.frame))
-            break
         }
-        if objc_getAssociatedObject(cell, &strippedKey) == nil {
-            objc_setAssociatedObject(cell, &strippedKey, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-            cell.eeveeStripBackgrounds()
+        // Solid fallback: if a future bind paints the card view itself
+        // instead of the gradient, that color is the background.
+        if let background = card.backgroundColor ?? card.layer.backgroundColor.map({ UIColor(cgColor: $0) }) {
+            return (background.withAlphaComponent(0.5), background, background)
         }
+        return nil
     }
 
-    /// The fill spans the card; small opaque views inside it (the
-    /// header buttons) are not the card's background.
-    private static func covers(_ view: UIView, in cell: UIView) -> Bool {
-        let frame = view.convert(view.bounds, to: cell)
-        let cellArea = cell.bounds.width * cell.bounds.height
-        return cellArea > 0
-            && frame.width >= cell.bounds.width * 0.8
-            && frame.width * frame.height >= cellArea * 0.6
+    /// The background gradient spans the card; small gradient layers
+    /// inside it (a button's, say) are not the card's background.
+    private static func covers(_ layer: CALayer, in card: UIView) -> Bool {
+        let bounds = card.bounds
+        let cardArea = bounds.width * bounds.height
+        return cardArea > 0
+            && layer.frame.width >= bounds.width * 0.8
+            && layer.frame.width * layer.frame.height >= cardArea * 0.6
+    }
+
+    private static func blended(_ first: UIColor, _ last: UIColor) -> UIColor {
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+        guard first.getRed(&r1, green: &g1, blue: &b1, alpha: &a1),
+              last.getRed(&r2, green: &g2, blue: &b2, alpha: &a2) else { return first }
+        return UIColor(red: (r1 + r2) / 2, green: (g1 + g2) / 2, blue: (b1 + b2) / 2, alpha: (a1 + a2) / 2)
+    }
+
+    private static func hex(_ color: UIColor) -> String {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard color.getRed(&r, green: &g, blue: &b, alpha: &a) else { return "n/a" }
+        return String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
+    }
+
+    /// Stripping is what makes the pane tint the card's only
+    /// background, and it hides the stock gradient — whose colors stay
+    /// readable on the hidden layer, which is what gradientTint reads.
+    /// It runs once per card view: a rebound card is already stripped,
+    /// while a recreated card (new CardView in a reused cell) brings a
+    /// fresh, unstripped subtree that must not render over the pane.
+    private static func stripOncePerCard(in cell: UIView, card: UIView) {
+        if let box = objc_getAssociatedObject(cell, &strippedCardKey) as? WeakView, box.view === card { return }
+        objc_setAssociatedObject(cell, &strippedCardKey, WeakView(card), .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        cell.eeveeStripBackgrounds()
     }
 }
 
