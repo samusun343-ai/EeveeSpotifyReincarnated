@@ -544,6 +544,36 @@ do {
           "R3: channel B receives the real word sync, not the line-timing fill")
 }
 
+// MARK: - Harvest arrival merges karaoke only (audit A-6)
+
+section("harvest arrival keeps the first fetch's dto (A-6)")
+do {
+    let fetcher = ScriptedFetcher()
+    // The harvest refetch answers with a DIFFERENT dto — a provider
+    // may select another record when re-asked — but it carries the
+    // karaoke the harvest exists for. Only the karaoke may land;
+    // the first fetch's dto, which already delivered, must stand.
+    let worseDto = LyricsDto(
+        lines: ["wrong one", "wrong two", "wrong three"].map { LyricsLineDto(content: $0, offsetMs: 0) },
+        timeSynced: true, romanization: .original, providerCredit: "lrc.red")
+    fetcher.scripts[.lrcRed] = [
+        .success(candidate(source: .lrcRed, dto: syncedDto(source: .lrcRed), karaoke: nil)),
+        .success(candidate(source: .lrcRed, dto: worseDto, karaoke: alignedKaraoke()))
+    ]
+    let core = CascadeJobCore(configuration: testConfig(), fetch: fetcher.fetch)
+    core.startJob(trackId: "a6", query: query, sources: [.lrcRed], fingerprint: "a6", kind: .prefetch)
+    waitSettled(core, "a6")
+    check(core.refetchMissingKaraoke(trackId: "a6", query: query, fingerprint: "a6"),
+          "A-6: harvest starts for the karaoke-less source")
+    waitSettled(core, "a6")
+    let kept = core.candidates(trackId: "a6", timelyOnly: false).first { $0.source == .lrcRed }
+    check(kept?.karaoke != nil, "A-6: the harvested karaoke lands")
+    check(kept?.dto?.lines.map(\.content) == lineTexts,
+          "A-6: the first fetch's dto stands — the refetch's different dto does not replace it")
+    check(kept?.dto?.lines.map(\.offsetMs) == lineOffsets.map { Optional($0) },
+          "A-6: the first fetch's line timing stands too")
+}
+
 if failures > 0 {
     FileHandle.standardError.write(Data("\(failures) CascadeJob check(s) failed\n".utf8))
     exit(1)

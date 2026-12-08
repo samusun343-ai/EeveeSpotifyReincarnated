@@ -459,7 +459,7 @@ do {
           "the gated job records the cooldown as its failure")
 }
 
-section("core extendJob retries only prefetch rate limits")
+section("core extendJob retries prefetch rate limits, and a transient failure once (audit A-4)")
 do {
     let fetcher = FakeFetcher()
     fetcher.sequences[.genius] = [.failure(TestError.rateLimited), .success(candidate(source: .genius))]
@@ -477,9 +477,32 @@ do {
           "promotion retries the source a prefetch 429 blocked")
     check(waitSettled(core, "P"), "promoted job settles")
     check(fetcher.callCount(.genius) == 2, "the rate-limited source was retried once")
-    check(fetcher.callCount(.lrclib) == 1, "an ordinary failure is not retried on promotion")
+    // INTENTIONAL BEHAVIOUR CHANGE (audit A-4, 2026-12-08): this
+    // section used to pin "an ordinary failure is not retried on
+    // promotion". A prefetch-era transient failure otherwise sticks
+    // for the job's whole life and the source never serves the
+    // playing track, so promotion now retries it — exactly once.
+    check(fetcher.callCount(.lrclib) == 2, "A-4: an ordinary failure is retried once on promotion")
     check(core.candidates(trackId: "P", timelyOnly: false).count == 1,
           "the retried source's result lands in the memo")
+    check(!core.extendJob(trackId: "P", query: query, sources: [.genius, .lrclib],
+                          fingerprint: "f", kind: .playback),
+          "A-4: a second promotion starts nothing — the transient retry is once-only")
+    check(fetcher.callCount(.lrclib) == 2, "A-4: the transient failure is not retried twice")
+}
+
+section("core extendJob does not retry failures while still prefetching (audit A-4)")
+do {
+    let fetcher = FakeFetcher()
+    fetcher.behaviors[.lrclib] = .failure(TestError.failed)
+    let core = CascadeJobCore(configuration: coreConfig(), fetch: fetcher.fetch)
+    core.startJob(trackId: "P", query: query, sources: [.lrclib],
+                  fingerprint: "f", kind: .prefetch)
+    check(waitSettled(core, "P"), "prefetch job settles with a failure")
+    check(!core.extendJob(trackId: "P", query: query, sources: [.lrclib],
+                          fingerprint: "f", kind: .prefetch),
+          "A-4: a prefetch-kind extension does not retry the failure")
+    check(fetcher.callCount(.lrclib) == 1, "A-4: no retry before promotion to playback")
 }
 
 section("core memo capacity follows prefetch")
