@@ -3,8 +3,10 @@ import UIKit
 // Blurred cover behind a page: the cover shrunk until no shape survives, blurred, under a scrim that ends near black.
 final class CoverBackdrop: UIView {
     private let imageView = UIImageView()
+    private let accentWash = UIView()
     private let tracker = CoverTracker()
     private weak var source: UIImage?
+    private var accent: UIColor?
 
     func track(_ cover: UIImageView?) {
         tracker.track(cover) { [weak self] in self?.show($0) }
@@ -24,11 +26,37 @@ final class CoverBackdrop: UIView {
         blur.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         addSubview(blur)
 
+        // The appearance accent as a wash over the blurred cover,
+        // under the scrim: the backdrop takes the accent's hue while
+        // the scrim still ends near black, so foreground content
+        // keeps the contrast it has today. Hidden unless a caller
+        // sets an accent (only the NPV backdrop does); with no wash
+        // the backdrop is exactly the pre-accent one.
+        accentWash.isUserInteractionEnabled = false
+        accentWash.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        accentWash.isHidden = true
+        addSubview(accentWash)
+
         let scrim = GradientView()
         scrim.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         scrim.gradient.colors = [0.35, 0.6, bottomAlpha].map { UIColor(white: 0, alpha: $0).cgColor }
         scrim.gradient.locations = [0, 0.5, 1]
         addSubview(scrim)
+    }
+
+    /// The accent wash's strength over the blurred cover, before the
+    /// scrim darkens it further toward the bottom.
+    private static let accentWashAlpha: CGFloat = 0.6
+
+    /// Set (or clear, with nil) the accent wash. Called by the NPV
+    /// backdrop on layout passes with the live stored accent, so an
+    /// accent change reaches the backdrop without a relaunch —
+    /// unlike the color swaps, which work from the launch snapshot.
+    func setAccentColor(_ color: UIColor?) {
+        guard color != accent else { return }
+        accent = color
+        accentWash.backgroundColor = color?.withAlphaComponent(Self.accentWashAlpha)
+        accentWash.isHidden = color == nil
     }
 
     required init?(coder: NSCoder) { nil }
