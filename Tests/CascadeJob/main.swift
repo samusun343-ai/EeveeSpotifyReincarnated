@@ -468,6 +468,38 @@ do {
           "B-1: a failed re-harvest is not recorded as a fetch failure")
 }
 
+// MARK: - Late word sync from a lower source still lands (user rule R3, 2026-12-08)
+
+section("late word sync from a lower source (R3)")
+do {
+    let fetcher = FakeFetcher()
+    // Rank 1 answers at once with line sync only; rank 2's word sync
+    // lands after the channel-A determination — the delivery for the
+    // stock view is already decided by then, but the job keeps the
+    // late candidate and the channel-B supply merge (the glue's
+    // `supplyChannelB`, which merges the full, non-timely candidate
+    // set over the remembered base) adopts it.
+    fetcher.behaviors[.lrclib] = .init(result: .success(candidate(source: .lrclib, dto: syncedDto(source: .lrclib), karaoke: nil)))
+    fetcher.behaviors[.lrcRed] = .init(delay: 0.8, result: .success(candidate(source: .lrcRed, dto: nil, karaoke: alignedKaraoke())))
+    let core = CascadeJobCore(configuration: testConfig(), fetch: fetcher.fetch)
+    let base = officialBase(trackId: "r3", synced: false)
+    check(base.hasText && !base.hasLineSync, "fixture: official base has text only")
+    core.startJob(trackId: "r3", query: query, sources: [.lrclib, .lrcRed], fingerprint: "r3")
+    let timely = core.waitForChannelA(trackId: "r3", base: base, holdUntil: Date().addingTimeInterval(2))
+    let delivered = CascadeMerger.merge(base: base, candidates: timely)
+    check(delivered.hasLineSync && delivered.provenance[.lineSync]?.source == .lrclib,
+          "R3: the timely delivery carries rank 1's line sync")
+    check(!delivered.hasWordSync, "R3: the timely delivery has no word sync yet (rank 2 still in flight)")
+    waitSettled(core, "r3")
+    check(core.isSettled(trackId: "r3"), "R3: the job settled after the late arrival")
+    check(core.wordSyncWindowIsOpen(trackId: "r3"), "R3: the word-sync window is still open for the late supply")
+    let supplied = CascadeMerger.merge(base: base, candidates: core.candidates(trackId: "r3", timelyOnly: false))
+    check(supplied.hasWordSync && supplied.provenance[.wordSync]?.source == .lrcRed,
+          "R3: the late word sync is adopted from the lower source for channel B")
+    check(supplied.karaokeForChannelB().map { !CascadeLyrics.isPseudoWordSync($0) } == true,
+          "R3: channel B receives the real word sync, not the line-timing fill")
+}
+
 if failures > 0 {
     FileHandle.standardError.write(Data("\(failures) CascadeJob check(s) failed\n".utf8))
     exit(1)
