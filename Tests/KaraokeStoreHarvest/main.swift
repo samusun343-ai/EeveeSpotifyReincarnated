@@ -115,4 +115,46 @@ if failures > 0 {
     FileHandle.standardError.write(Data("\(failures) KaraokeStoreHarvest check(s) failed\n".utf8))
     exit(1)
 }
+// MARK: - Audit2 A-1: parse records are not display publications
+
+do {
+    let track = "a1-record-track"
+    let mark = store.mark()
+    let raw = payload(providerName: "SpicyLyrics", marker: "rawRejected")
+    store.recordParsed(trackId: track, lyrics: raw)
+    check(store.lyrics(forTrackId: track) == nil,
+          "A-1: a recorded payload must not appear in the display slot the overlay reads")
+    check(store.wasSet(trackId: track, since: mark),
+          "A-1: a record still counts as this fetch having produced karaoke (settle keeps its meaning)")
+    check(store.lyrics(forTrackId: track, providerKey: "spicylyrics", since: mark)?.lines.first?.plainText == "rawRejected",
+          "A-1: the record is harvestable per provider, exactly like a publish")
+    store.set(trackId: track, lyrics: raw)
+    check(store.lyrics(forTrackId: track)?.lines.first?.plainText == "rawRejected",
+          "A-1: publishing the same payload is what puts it on display")
+}
+
+do {
+    let track = "a1-displace-track"
+    let adopted = payload(providerName: "PetitLyrics", marker: "adoptedWords")
+    store.set(trackId: track, lyrics: adopted)
+    // A later fetch's provider parses word sync the merge goes on to
+    // reject: it is recorded for the harvest, and the display keeps
+    // showing the adopted payload — the raw payload can no longer
+    // sit on screen ahead of the gate (audit2 A-1).
+    store.recordParsed(trackId: track, lyrics: payload(providerName: "SpicyLyrics", marker: "rejectedWords"))
+    check(store.lyrics(forTrackId: track)?.lines.first?.plainText == "adoptedWords",
+          "A-1: the display slot keeps the published payload after a later parse record")
+}
+
+do {
+    let track = "a1-adopt-track"
+    // The parallel-fetch shape: two providers record raw payloads,
+    // the merge adopts and publishes its result.
+    store.recordParsed(trackId: track, lyrics: payload(providerName: "SpicyLyrics", marker: "rawFromX"))
+    store.recordParsed(trackId: track, lyrics: payload(providerName: "PetitLyrics", marker: "rawFromY"))
+    store.set(trackId: track, lyrics: payload(providerName: "PetitLyrics", marker: "adoptedMerged"))
+    check(store.lyrics(forTrackId: track)?.lines.first?.plainText == "adoptedMerged",
+          "A-1: after the publish, the display slot returns the adopted payload, not a raw record")
+}
+
 print("KaraokeStoreHarvest: all checks passed")
