@@ -159,6 +159,18 @@ for main_swift in Tests/*/main.swift; do
                 "Sources/EeveeSpotify/Lyrics/Models/Petit/PetitLyricsWord.swift"
                 "Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto.swift")
             ;;
+        SourceImprovements)
+            # The source-capability audit §9 wiring: ISRC on the
+            # query, lrc.red's pure hit selection, and the fields the
+            # audit found undecided (Petit isrc/duration, LiriQo
+            # candidate duration/isrc + metadata, Genius
+            # translation_songs), decoded from real captured responses.
+            lyrics=Sources/EeveeSpotify/Lyrics
+            extra_sources+=("$lyrics"/Models/LyricsSearchQuery.swift "$lyrics"/Models/KaraokeLyricsDto.swift
+                "$lyrics"/Models/LrcRed/*.swift "$lyrics"/Models/LiriQo/*.swift
+                "$lyrics"/Models/Petit/*.swift "$lyrics"/Models/Genius/*.swift)
+            while IFS= read -r file; do extra_sources+=("$file"); done < <(find Sources/EeveeSpotify/Dependencies/XMLCoder -name '*.swift')
+            ;;
         CascadeMerge)
             # The F2 component model + merge engine. LyricsDto and the
             # protobuf message types are host substitutes defined in
