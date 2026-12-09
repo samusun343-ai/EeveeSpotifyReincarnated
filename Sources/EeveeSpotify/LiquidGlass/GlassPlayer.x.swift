@@ -482,3 +482,255 @@ class GlassLyricsPageHook: ClassHook<UIView> {
         GlassLyricsPage.meter.measure { GlassLyricsPage.style(target) }
     }
 }
+
+// MARK: Fullscreen controls visibility
+
+/// The fullscreen lyrics page's bottom control row (vocal removal,
+/// volume, share, context menu) renders almost exactly on the Sing
+/// presentation's background: on device the glyphs measured ≈ #141424
+/// over a ≈ #09091D background (contrast ≈ 1.06:1), while the page's
+/// own chrome — the header, the progress bar, the play button — is
+/// white and perfectly visible (device report 2026-12-09). The
+/// palette is not the cause: the Sing background and the lyrics text
+/// render Spotify's genuine vocal-removal colors (for the reported
+/// track, background #000000 / text #507A95 — the slate the text
+/// shows), so the row's color comes from a client-side source the
+/// delivered payload cannot correct; the normal palette's text color
+/// in particular has to stay dark, because in the non-Sing view it
+/// sits on the track color. The guarantee is therefore applied where
+/// the row is drawn: while the page lives, a control glyph whose
+/// color has no contrast against the page's own gradient background
+/// is raised to white, the color the page already uses for its
+/// header and footer. Readable controls are left exactly as they
+/// are — the active mic already carries the Sing text color — a
+/// glyph sitting on a light chip fill keeps its dark color, and an
+/// override is handed back when the page's background stops being
+/// dark, so the non-Sing view keeps Spotify's own colors. Like the
+/// card's GradientWatch, a watch re-checks between layouts: the
+/// row's colors are (re)applied by binders whose updates do not lay
+/// the page out.
+@available(iOS 26.0, *)
+enum FullscreenControls {
+    static let meter = PerfMeter("Glass][FullscreenControls")
+    private static var watchKey: UInt8 = 0
+    private static var overridesKey: UInt8 = 0
+    private static var loggedKey: UInt8 = 0
+
+    private final class Watch {
+        weak var page: UIView?
+        private var timer: Timer?
+
+        init(page: UIView) { self.page = page }
+
+        func start() {
+            guard timer == nil else { return }
+            let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+                guard let self, let page = self.page else { self?.stop(); return }
+                guard page.window != nil else { return }
+                FullscreenControls.ensureVisible(in: page)
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+        }
+
+        func stop() {
+            timer?.invalidate()
+            timer = nil
+        }
+
+        deinit { timer?.invalidate() }
+    }
+
+    private final class Override {
+        weak var view: UIView?
+        let color: UIColor
+        let isLabelText: Bool
+
+        init(view: UIView, color: UIColor, isLabelText: Bool) {
+            self.view = view
+            self.color = color
+            self.isLabelText = isLabelText
+        }
+    }
+
+    private final class OverrideBox {
+        var entries: [ObjectIdentifier: Override] = [:]
+    }
+
+    static func style(_ page: UIView) {
+        ensureVisible(in: page)
+        let watch: Watch
+        if let existing = objc_getAssociatedObject(page, &watchKey) as? Watch {
+            watch = existing
+        } else {
+            watch = Watch(page: page)
+            objc_setAssociatedObject(page, &watchKey, watch, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        }
+        watch.start()
+    }
+
+    static func ensureVisible(in page: UIView) {
+        let box = overrideBox(in: page)
+        guard let background = pageBackground(in: page), luminance(of: background) <= 0.10,
+              let controls = findControls(in: page), !controls.isHidden else {
+            restore(box)
+            return
+        }
+        var queue = [controls]
+        while !queue.isEmpty {
+            let view = queue.removeFirst()
+            queue += view.subviews
+            guard view is UIButton || view is UIImageView || view is UILabel, !view.isHidden else { continue }
+            let id = ObjectIdentifier(view)
+            if box.entries[id] != nil {
+                if color(of: view) == .white { continue }
+                // The client recolored the view after our override;
+                // its color is authoritative again, so drop the
+                // record without restoring over it and judge the new
+                // color on its own below.
+                box.entries[id] = nil
+            }
+            guard !sitsOnLightFill(view, within: controls) else { continue }
+            guard let color = color(of: view), contrast(color, background) < 2.0 else { continue }
+            box.entries[id] = Override(view: view, color: color, isLabelText: view is UILabel)
+            setColor(.white, on: view)
+            if objc_getAssociatedObject(page, &loggedKey) == nil {
+                objc_setAssociatedObject(page, &loggedKey, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+                eeveeLog("[EeveeSpotify][Glass] Fullscreen controls raised to white: %@ color %@ on background %@",
+                         NSStringFromClass(type(of: view)), hex(color), hex(background))
+            }
+        }
+    }
+
+    private static func overrideBox(in page: UIView) -> OverrideBox {
+        if let box = objc_getAssociatedObject(page, &overridesKey) as? OverrideBox { return box }
+        let box = OverrideBox()
+        objc_setAssociatedObject(page, &overridesKey, box, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        return box
+    }
+
+    private static func restore(_ box: OverrideBox) {
+        for (id, entry) in Array(box.entries) {
+            if let view = entry.view, color(of: view) == .white {
+                setColor(entry.color, on: view)
+            }
+            box.entries[id] = nil
+        }
+    }
+
+    private static func color(of view: UIView) -> UIColor? {
+        if let label = view as? UILabel { return label.textColor }
+        return view.tintColor
+    }
+
+    private static func setColor(_ color: UIColor, on view: UIView) {
+        if let label = view as? UILabel {
+            label.textColor = color
+        } else {
+            view.tintColor = color
+        }
+    }
+
+    /// The page's own background: the bottom-most gradient sublayer
+    /// covering the page, read the way PlayerLyricsCard.gradientTint
+    /// reads the card's — the fullscreen page is built the same way
+    /// (its own BackgroundModel + gradientLayer), and GlassLyricsPage
+    /// never strips the page's gradient.
+    private static func pageBackground(in page: UIView) -> UIColor? {
+        if let sublayers = page.layer.sublayers {
+            for layer in sublayers {
+                guard let gradient = layer as? CAGradientLayer,
+                      let colors = gradient.colors as? [CGColor],
+                      let first = colors.first, let last = colors.last,
+                      covers(gradient, in: page) else { continue }
+                return blended(UIColor(cgColor: first), UIColor(cgColor: last))
+            }
+        }
+        if let background = page.backgroundColor ?? page.layer.backgroundColor.map({ UIColor(cgColor: $0) }) {
+            return background
+        }
+        return nil
+    }
+
+    private static func covers(_ layer: CALayer, in page: UIView) -> Bool {
+        let bounds = page.bounds
+        let pageArea = bounds.width * bounds.height
+        return pageArea > 0
+            && layer.frame.width >= bounds.width * 0.8
+            && layer.frame.width * layer.frame.height >= pageArea * 0.6
+    }
+
+    private static func findControls(in page: UIView) -> UIView? {
+        var queue = [page]
+        while !queue.isEmpty {
+            let view = queue.removeFirst()
+            queue += view.subviews
+            let name = NSStringFromClass(type(of: view))
+            if name.contains("Lyrics_FullscreenElementPageImpl") && name.hasSuffix("ControlsView") {
+                return view
+            }
+        }
+        return nil
+    }
+
+    /// A glyph drawn on a light chip fill is readable whatever the
+    /// page behind it does; leave it (and its fill) alone.
+    private static func sitsOnLightFill(_ view: UIView, within controls: UIView) -> Bool {
+        var current: UIView? = view
+        while let candidate = current {
+            for color in [candidate.backgroundColor, candidate.layer.backgroundColor.map({ UIColor(cgColor: $0) })] {
+                if let color, alpha(of: color) >= 0.5, luminance(of: color) > 0.3 { return true }
+            }
+            if candidate === controls { break }
+            current = candidate.superview
+        }
+        return false
+    }
+
+    private static func blended(_ first: UIColor, _ last: UIColor) -> UIColor {
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+        guard first.getRed(&r1, green: &g1, blue: &b1, alpha: &a1),
+              last.getRed(&r2, green: &g2, blue: &b2, alpha: &a2) else { return first }
+        return UIColor(red: (r1 + r2) / 2, green: (g1 + g2) / 2, blue: (b1 + b2) / 2, alpha: 1)
+    }
+
+    private static func alpha(of color: UIColor) -> CGFloat {
+        var white: CGFloat = 0, alpha: CGFloat = 0
+        if color.getWhite(&white, alpha: &alpha) { return alpha }
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
+        guard color.getRed(&r, green: &g, blue: &b, alpha: &alpha) else { return 0 }
+        return alpha
+    }
+
+    private static func luminance(of color: UIColor) -> CGFloat {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard color.getRed(&r, green: &g, blue: &b, alpha: &a) else { return 1 }
+        func linear(_ channel: CGFloat) -> CGFloat {
+            channel <= 0.03928 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    }
+
+    private static func contrast(_ first: UIColor, _ second: UIColor) -> CGFloat {
+        let l1 = luminance(of: first), l2 = luminance(of: second)
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+    }
+
+    private static func hex(_ color: UIColor) -> String {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard color.getRed(&r, green: &g, blue: &b, alpha: &a) else { return "n/a" }
+        return String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
+    }
+}
+
+class FullscreenControlsHook: ClassHook<UIView> {
+    typealias Group = PlayerLyricsCardGroup
+    static let targetName = "_TtC32Lyrics_FullscreenElementPageImpl14FullscreenView"
+
+    func layoutSubviews() {
+        orig.layoutSubviews()
+        guard #available(iOS 26.0, *) else { return }
+        FullscreenControls.meter.measure { FullscreenControls.style(target) }
+    }
+}

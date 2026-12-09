@@ -125,7 +125,7 @@ func activateLiquidGlass() {
         add("now playing bar", nowPlaying)
     }
     if player.glassLyricsCard {
-        add("lyrics card", activate(PlayerLyricsCardGroup(), PlayerLyricsCardHook.targetName, GlassLyricsPageHook.targetName))
+        add("lyrics card", activate(PlayerLyricsCardGroup(), PlayerLyricsCardHook.targetName, GlassLyricsPageHook.targetName, FullscreenControlsHook.targetName))
     }
     if options.search != false {
         add("search", activate(GlassSearchGroup(), GlassSearchFieldHook.targetName, GlassSearchCardHook.targetName, GlassFindFieldHook.targetName))
