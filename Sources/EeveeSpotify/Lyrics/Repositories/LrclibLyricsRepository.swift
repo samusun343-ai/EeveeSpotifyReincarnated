@@ -260,6 +260,15 @@ class LrclibLyricsRepository: LyricsRepository {
             throw LyricsRequestLimitError()
         }
 
+        // A 404's body is not a song record either: it is LRCLIB's
+        // "not found" error payload, and decoding it as one produced
+        // a misleading "Decode error" on every ordinary miss. It is
+        // a definitive miss, surfaced as its own error so the
+        // callers treat it as one without decoding anything.
+        if statusCode == 404 {
+            throw LrclibNotFoundError.notFound
+        }
+
         guard let data else {
             writeDebugLog("[LRCLIB] No data returned for \(stringUrl)")
             throw LyricsError.decodingError
@@ -340,6 +349,13 @@ class LrclibLyricsRepository: LyricsRepository {
     /// the query at all. A record that fails verification is a miss,
     /// exactly like a 404.
     func getRecord(_ query: LyricsSearchQuery) throws -> LrclibSong {
+        // LRCLIB is searched by title+artist only; with neither,
+        // there is nothing to search for (see
+        // LyricsSearchQuery.hasSearchableMetadata).
+        guard query.hasSearchableMetadata else {
+            throw LyricsError.noSuchSong
+        }
+
         let attempts = [query.title, query.title.strippedTrackTitle]
 
         for (index, attemptTitle) in attempts.enumerated() {
@@ -367,7 +383,9 @@ class LrclibLyricsRepository: LyricsRepository {
                 // "no such song" in playback.
                 if error is LyricsRequestLimitError { throw error }
                 // A failed download request is not a missing song.
-                if LyricsDownloadHTTP.isDownloading, !(error is DecodingError) { throw error }
+                // A 404 is one, exactly like the decoding failure it
+                // replaces, so it never aborts a download either.
+                if LyricsDownloadHTTP.isDownloading, !(error is DecodingError), !(error is LrclibNotFoundError) { throw error }
                 continue
             }
         }
@@ -403,6 +421,8 @@ class LrclibLyricsRepository: LyricsRepository {
             ])
         } catch {
             if error is LyricsRequestLimitError { throw error }
+            // A 404 from /search is a plain miss, not a failure.
+            if error is LrclibNotFoundError { return nil }
             if LyricsDownloadHTTP.isDownloading, !(error is DecodingError) { throw error }
             writeDebugLog("[LRCLIB] Search fallback failed for \(query.title)/\(query.primaryArtist): \(error)")
             return nil
@@ -566,4 +586,14 @@ class LrclibLyricsRepository: LyricsRepository {
             romanization: lines.canBeRomanized ? .canBeRomanized : .original
         )
     }
+}
+
+/// LRCLIB answered 404: the lookup definitively found nothing, and
+/// the body is its error payload rather than a song record. Kept
+/// distinct from `LyricsError.noSuchSong` so the callers can tell a
+/// definitive miss apart from a failed request the same way they
+/// already tell a decoding failure apart — both are "this attempt
+/// found nothing", never a reason to abort a download walk.
+private enum LrclibNotFoundError: Error {
+    case notFound
 }
