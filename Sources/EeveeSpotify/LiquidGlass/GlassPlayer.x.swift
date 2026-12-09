@@ -215,6 +215,7 @@ enum PlayerLyricsCard {
     private static var paneKey: UInt8 = 0
     private static var strippedCardKey: UInt8 = 0
     private static var tintKey: UInt8 = 0
+    private static var watchKey: UInt8 = 0
     private static let cellClass: AnyClass? = NSClassFromString("_TtC12Element_List18CollectionViewCell")
 
     /// Weak box so the strip gate can key on the card view's identity
@@ -224,11 +225,49 @@ enum PlayerLyricsCard {
         init(_ view: UIView) { self.view = view }
     }
 
+    /// Re-reads the card's gradient between layouts, for as long as
+    /// the card view lives. Layout is the only other re-read trigger,
+    /// and nothing in the color's own path produces one: the palette
+    /// reaches the gradient when the element's state is (re)sent —
+    /// for the playing track that is when the lyrics response lands,
+    /// which can be seconds after the card's first layout — and a
+    /// sublayer addition or a `colors` write on the layer does not
+    /// lay the view out. On a static NPV no further layout follows,
+    /// so a layout-only read kept the tint at whatever the gradient
+    /// held (or did not yet hold) at first layout, and the fix only
+    /// showed from the next track, whose card is configured — and
+    /// laid out — after its prefetched colors are already in place.
+    /// The watch closes that gap: while the card is on screen it
+    /// re-reads twice a second, which also picks up a gradient layer
+    /// materialized after the strip ran. The cost per tick is one
+    /// sublayer scan of one card, and ticks do no work off screen.
+    private final class GradientWatch {
+        weak var card: UIView?
+        private var timer: Timer?
+
+        init(card: UIView) { self.card = card }
+
+        func start() {
+            guard timer == nil else { return }
+            let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+                guard let self, let card = self.card else { self?.stop(); return }
+                guard card.window != nil else { return }
+                PlayerLyricsCard.refresh(card)
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+        }
+
+        func stop() {
+            timer?.invalidate()
+            timer = nil
+        }
+
+        deinit { timer?.invalidate() }
+    }
+
     static func style(_ card: UIView) {
-        guard let cellClass else { return }
-        var ancestor = card.superview
-        while let view = ancestor, !view.isKind(of: cellClass) { ancestor = view.superview }
-        guard let cell = ancestor, cell.bounds.height >= 40 else { return }
+        guard let cell = cell(of: card), cell.bounds.height >= 40 else { return }
 
         stripOncePerCard(in: cell, card: card)
 
@@ -238,14 +277,60 @@ enum PlayerLyricsCard {
             glass.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             glass.cornerConfiguration = .uniformCorners(radius: .fixed(16))
         }
-        if let gradient = gradientTint(of: card) {
-            if (objc_getAssociatedObject(cell, &tintKey) as? UIColor) != gradient.color {
-                objc_setAssociatedObject(cell, &tintKey, gradient.color, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-                eeveeLog("[EeveeSpotify][Glass] Lyrics card tint from gradient: top %@ bottom %@ -> %@ on %@ %@",
-                         hex(gradient.top), hex(gradient.bottom), hex(gradient.color),
-                         NSStringFromClass(type(of: card)), NSCoder.string(for: card.frame))
-            }
-            GlassKit.tint(glass, gradient.color)
+        applyTint(card: card, cell: cell)
+        watch(card)
+    }
+
+    /// The watch's re-read: the same tint the next layout would
+    /// apply, plus the strip's layer hiding for a gradient that
+    /// appeared after the strip ran (see GradientWatch).
+    static func refresh(_ card: UIView) {
+        guard let cell = cell(of: card), cell.bounds.height >= 40 else { return }
+        hideUnhiddenCardGradients(of: card)
+        applyTint(card: card, cell: cell)
+    }
+
+    private static func cell(of card: UIView) -> UIView? {
+        guard let cellClass else { return nil }
+        var ancestor = card.superview
+        while let view = ancestor, !view.isKind(of: cellClass) { ancestor = view.superview }
+        return ancestor
+    }
+
+    private static func applyTint(card: UIView, cell: UIView) {
+        guard let gradient = gradientTint(of: card) else { return }
+        if (objc_getAssociatedObject(cell, &tintKey) as? UIColor) != gradient.color {
+            objc_setAssociatedObject(cell, &tintKey, gradient.color, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            eeveeLog("[EeveeSpotify][Glass] Lyrics card tint from gradient: top %@ bottom %@ -> %@ on %@ %@",
+                     hex(gradient.top), hex(gradient.bottom), hex(gradient.color),
+                     NSStringFromClass(type(of: card)), NSCoder.string(for: card.frame))
+        }
+        GlassKit.tint(GlassKit.pane(in: cell, key: UnsafeRawPointer(&paneKey)), gradient.color)
+    }
+
+    private static func watch(_ card: UIView) {
+        let watch: GradientWatch
+        if let existing = objc_getAssociatedObject(card, &watchKey) as? GradientWatch {
+            watch = existing
+        } else {
+            watch = GradientWatch(card: card)
+            objc_setAssociatedObject(card, &watchKey, watch, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        }
+        watch.start()
+    }
+
+    /// The strip hides the card's gradient sublayers at its first
+    /// layout. The gradient layer is lazy — the binder materializes
+    /// it when the first background model is applied, which can be
+    /// after that layout — and a layer added later was never hidden,
+    /// so it would render over the pane. Hide it the way the strip
+    /// hides gradient sublayers, leaving Eevee's own GradientView
+    /// layers alone.
+    private static func hideUnhiddenCardGradients(of card: UIView) {
+        guard let sublayers = card.layer.sublayers else { return }
+        for layer in sublayers where layer is CAGradientLayer && !layer.isHidden {
+            if layer.delegate is GradientView { continue }
+            layer.isHidden = true
         }
     }
 
@@ -267,11 +352,15 @@ enum PlayerLyricsCard {
     /// BackgroundModel + gradientLayer); its color survives because
     /// GlassLyricsPage never strips the page's gradient.
     ///
-    /// So the tint is now read from the gradient itself, on every
-    /// layout: the bottom-most gradient sublayer that covers the card
-    /// holds the current palette, and reading is stateless — a rebind
-    /// to a new track updates the gradient colors, and the next layout
-    /// picks them up, whether the card view was rebound or recreated.
+    /// So the tint is now read from the gradient itself: the
+    /// bottom-most gradient sublayer that covers the card holds the
+    /// current palette, and reading is stateless — a rebind to a new
+    /// track updates the gradient colors, and the next read picks
+    /// them up, whether the card view was rebound or recreated. The
+    /// reads happen on every layout and, between layouts, from the
+    /// GradientWatch above: the colors can land long after the last
+    /// layout (see there), and nothing in that path lays the card
+    /// out again.
     /// The tint is the gradient's end colors blended, at 0.5 alpha:
     /// at 0.2 the pane showed almost only the (dark) player backdrop,
     /// so a custom background never visibly applied in the NPV and
