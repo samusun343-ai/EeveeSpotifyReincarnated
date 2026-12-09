@@ -1,8 +1,12 @@
 import Foundation
 
 struct GeniusSong: Decodable {
-    var lyrics: GeniusLyrics
-    var language: String
+    /// Optional: a song response that omits its lyrics (or their
+    /// language) must fail as "no lyrics to serve" at the use site,
+    /// not as a decode error that discards the whole response
+    /// (full-sweep, 2026-12-09).
+    var lyrics: GeniusLyrics?
+    var language: String?
     /// The song's own title and artist credit, decoded so the fetched
     /// record can be verified against the query before its lyrics are
     /// served (see GeniusLyricsRepository.getLyrics). Optional: a

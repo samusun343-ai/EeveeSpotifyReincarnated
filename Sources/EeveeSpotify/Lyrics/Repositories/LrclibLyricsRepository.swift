@@ -371,7 +371,7 @@ class LrclibLyricsRepository: LyricsRepository {
                 )
 
                 guard recordMatchesQuery(song, query: query) else {
-                    writeDebugLog("[LRCLIB] Record for \(attemptTitle)/\(query.primaryArtist) failed verification (record: \(song.name)/\(song.artistName ?? "?")), treating as a miss")
+                    writeDebugLog("[LRCLIB] Record for \(attemptTitle)/\(query.primaryArtist) failed verification (record: \(song.name ?? "?")/\(song.artistName ?? "?")), treating as a miss")
                     continue
                 }
 
@@ -461,7 +461,7 @@ class LrclibLyricsRepository: LyricsRepository {
             return false
         }
 
-        guard LyricsMatchVerification.titlesMatch(queryTitle: query.title, candidateTitle: song.name) else {
+        guard LyricsMatchVerification.titlesMatch(queryTitle: query.title, candidateTitle: song.name ?? "") else {
             return false
         }
 
@@ -474,7 +474,7 @@ class LrclibLyricsRepository: LyricsRepository {
     func getLyrics(_ query: LyricsSearchQuery, options: LyricsOptions) throws -> LyricsDto {
         let song = try getRecord(query)
 
-        if song.instrumental {
+        if song.instrumental == true {
             return LyricsDto(
                 lines: [],
                 timeSynced: false,

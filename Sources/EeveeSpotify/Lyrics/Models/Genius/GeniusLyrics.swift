@@ -1,5 +1,5 @@
 import Foundation
 
 struct GeniusLyrics: Decodable {
-    var plain: String
+    var plain: String?
 }

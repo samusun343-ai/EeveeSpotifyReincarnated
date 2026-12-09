@@ -126,7 +126,7 @@ class GeniusLyricsRepository: LyricsRepository {
         romanized: Bool,
         hasFoundRomanizedLyrics: inout Bool
     ) -> GeniusHitResult? {
-        let results = hits.map { $0.result }
+        let results = hits.compactMap { $0.result }
 
         if romanized, let romanizedSong = results.first(where: {
             $0.artistNames == "Genius Romanizations"
@@ -230,14 +230,17 @@ class GeniusLyricsRepository: LyricsRepository {
            !LyricsMatchVerification.artistsMatch(queryArtist: query.primaryArtist, candidateArtist: songArtist) {
             throw LyricsError.noSuchSong
         }
-        let plainLines = lyricsInfo.lyrics.plain.components(separatedBy: "\n")
+        guard let plainLyrics = lyricsInfo.lyrics?.plain else {
+            throw LyricsError.noSuchSong
+        }
+        let plainLines = plainLyrics.components(separatedBy: "\n")
 
         var romanization = LyricsRomanizationStatus.original
 
         if hasFoundRomanizedLyrics {
             romanization = .romanized
         }
-        else if lyricsInfo.language.isCanBeRomanizedLanguage {
+        else if (lyricsInfo.language ?? "").isCanBeRomanizedLanguage {
             romanization = .canBeRomanized
         }
     
