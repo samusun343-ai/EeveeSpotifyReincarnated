@@ -164,9 +164,22 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
     let metadataStep = resolved.metadataStep
     let reportedTrackId = resolved.reportedTrackId
 
-    let needsMetadata = source == .genius || source == .lrclib || source == .petit
+    // A source may only be asked without metadata when it keys on
+    // something other than title/artist: SpicyLyrics on the Spotify
+    // track ID, and lrc.red / LiriQo / PetitLyrics on an ISRC the
+    // resolution supplied (each verifies what that key returns).
+    // Every other source has nothing to search with when the
+    // metadata chain found nothing — and an empty search is not a
+    // harmless miss: lrc.red answers it with arbitrary hits, which
+    // were adopted unverified and delivered (and saved) as an
+    // instrumental track's lyrics. The repositories refuse an empty
+    // search too; this guard keeps the request from being made at
+    // all and keeps the log line that names the cause.
+    let hasIsrc = !(searchQuery.isrc ?? "").isEmpty
+    let keyedWithoutMetadata = source == .spicylyrics
+        || (hasIsrc && (source == .lrcRed || source == .liriQo || source == .petit))
 
-    if needsMetadata && !resolved.hasMetadata {
+    if !resolved.hasMetadata && !keyedWithoutMetadata {
         writeDebugLog("[Lyrics] \(trackId): no title/artist for \(source.description), cannot search (reportedId=\(reportedTrackId ?? "nil"))")
         throw LyricsError.noSuchSong
     }

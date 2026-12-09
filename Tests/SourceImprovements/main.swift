@@ -39,8 +39,28 @@ precondition(LrcRedHitSelection.bestIndex(classes: editionClasses, durations: ed
 precondition(LrcRedHitSelection.bestIndex(classes: [2, 1], durations: [100, 355], durationSeconds: 355) == 0)
 // A title-only class is used when nothing fuller matches.
 precondition(LrcRedHitSelection.bestIndex(classes: [0, 1, 0], durations: [nil, nil, nil], durationSeconds: nil) == 1)
-// No match at all: nil, leaving the caller's first-hit fallback.
+// No match at all: nil, and the caller treats that as a miss —
+// there is no first-hit fallback. The five-hit all-zero shape is
+// the measured empty-search answer (an instrumental track whose
+// metadata resolution found nothing was served the first of these
+// as its lyrics).
 precondition(LrcRedHitSelection.bestIndex(classes: [0, 0], durations: [nil, nil], durationSeconds: 200) == nil)
+precondition(LrcRedHitSelection.bestIndex(classes: [0, 0, 0, 0, 0], durations: [197, 181, 205, 190, 176], durationSeconds: 209) == nil)
+
+// MARK: - Empty-query guard (card-missing investigation §5/§7-1)
+
+// A query the metadata chain left empty-handed carries nothing a
+// title/artist search may be issued with; whitespace is not
+// metadata either (the issued search text was exactly one space).
+let emptyQuery = LyricsSearchQuery(title: "", primaryArtist: "", spotifyTrackId: "0000000000000000000002")
+precondition(!emptyQuery.hasSearchableMetadata)
+let blankQuery = LyricsSearchQuery(title: " ", primaryArtist: "  ", spotifyTrackId: "0000000000000000000002")
+precondition(!blankQuery.hasSearchableMetadata)
+// One side is enough to search with; the both-blank case is the
+// one that must never be issued.
+precondition(LyricsSearchQuery(title: "Song", primaryArtist: "", spotifyTrackId: "0000000000000000000002").hasSearchableMetadata)
+precondition(LyricsSearchQuery(title: "", primaryArtist: "Artist", spotifyTrackId: "0000000000000000000002").hasSearchableMetadata)
+precondition(plainQuery.hasSearchableMetadata)
 // Class members without a duration keep order among themselves.
 precondition(LrcRedHitSelection.bestIndex(classes: [2, 2], durations: [nil, nil], durationSeconds: 200) == 0)
 

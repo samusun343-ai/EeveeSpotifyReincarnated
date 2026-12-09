@@ -45,7 +45,9 @@ struct LrcRedTrackResponse: Decodable {
 /// live, remaster) whose normalized titles tie, and picking the
 /// first of them grabbed another edition's ISRC (audit LR-1,
 /// measured on Bohemian Rhapsody). Returns nil when no hit matches
-/// at all, leaving the caller's unverified-first-hit fallback.
+/// at all; the caller treats that as a miss — there is no
+/// unverified fallback (an earlier one adopted the first hit of
+/// whatever an empty search returned).
 enum LrcRedHitSelection {
     static func bestIndex(classes: [Int], durations: [Double?], durationSeconds: Int?) -> Int? {
         guard let bestClass = classes.max(), bestClass > 0 else {

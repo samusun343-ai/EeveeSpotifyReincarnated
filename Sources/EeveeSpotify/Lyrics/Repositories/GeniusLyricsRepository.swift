@@ -164,6 +164,13 @@ class GeniusLyricsRepository: LyricsRepository {
     }
     
     func getLyrics(_ query: LyricsSearchQuery, options: LyricsOptions) throws -> LyricsDto {
+        // Genius is searched by title+artist only; with neither,
+        // there is nothing to search for (see
+        // LyricsSearchQuery.hasSearchableMetadata).
+        guard query.hasSearchableMetadata else {
+            throw LyricsError.noSuchSong
+        }
+
         let strippedTitle = query.title.strippedTrackTitle
         let hits = try searchSong("\(strippedTitle) \(query.primaryArtist)")
 

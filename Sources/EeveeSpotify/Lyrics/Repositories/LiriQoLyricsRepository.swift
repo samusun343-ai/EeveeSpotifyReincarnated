@@ -333,6 +333,15 @@ class LiriQoLyricsRepository: LyricsRepository {
             writeDebugLog("[LiriQo] ISRC lookup for \(isrc) yielded nothing usable, falling back to title search")
         }
 
+        // The title search needs something to search with: a query
+        // whose metadata resolution found nothing would otherwise be
+        // sent with blank title and artist, and whatever the
+        // aggregator resolves that to is not this track.
+        guard query.hasSearchableMetadata else {
+            writeDebugLog("[LiriQo] No title/artist to search for, treating as a miss")
+            throw LyricsError.noSuchSong
+        }
+
         guard let response = try performLiriQoLyrics(
             liriQoParameters(query: query, isrc: nil),
             context: "Lyrics for \(query.title)/\(query.primaryArtist)",

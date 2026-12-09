@@ -423,8 +423,17 @@ final class CascadeJobCenter {
     private static func fetchCandidate(source: LyricsSource, query: LyricsSearchQuery) throws -> CascadeCandidate {
         // The metadata-requiring sources fail the same way the
         // single-source path fails them: without title/artist there
-        // is nothing to search with.
-        if source == .genius || source == .lrclib || source == .petit {
+        // is nothing to search with. A source may only proceed
+        // without it when it keys on something else — SpicyLyrics on
+        // the track ID, lrc.red / LiriQo / PetitLyrics on a supplied
+        // ISRC (each verifies what that key returns). The
+        // repositories refuse an empty search too; this guard keeps
+        // the cascade from issuing one in the first place.
+        let hasIsrc = !(query.isrc ?? "").isEmpty
+        let keyedWithoutMetadata = source == .spicylyrics
+            || (hasIsrc && (source == .lrcRed || source == .liriQo || source == .petit))
+
+        if !keyedWithoutMetadata {
             guard !query.title.isEmpty, !query.primaryArtist.isEmpty else {
                 throw LyricsError.noSuchSong
             }

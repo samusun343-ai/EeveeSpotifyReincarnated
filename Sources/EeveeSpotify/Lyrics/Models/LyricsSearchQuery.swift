@@ -28,3 +28,21 @@ struct LyricsSearchQuery: Hashable {
     var isrc: String? = nil
 }
 
+extension LyricsSearchQuery {
+    /// Whether the query carries anything a title/artist search may
+    /// be issued with. When the metadata resolution chain finds
+    /// nothing (`metadata=none`), title and artist are both blank,
+    /// and a search built from them is a lone space — which at least
+    /// one catalogue answers with arbitrary hits. Adopting one of
+    /// those delivered an unrelated song's lyrics under an
+    /// instrumental track's ID, and the delivery was then saved
+    /// under that ID like any other result. So no provider may issue
+    /// a title/artist search for a query that fails this check;
+    /// lookups keyed on something else (an ISRC, the Spotify track
+    /// ID) do not need it and are unaffected.
+    var hasSearchableMetadata: Bool {
+        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !primaryArtist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+

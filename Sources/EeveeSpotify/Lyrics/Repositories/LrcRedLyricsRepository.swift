@@ -80,6 +80,16 @@ class LrcRedLyricsRepository: LyricsRepository {
     }
 
     private func searchLrcRed(query: LyricsSearchQuery) throws -> String {
+        // Never issue a search with nothing to search for: with the
+        // metadata chain empty-handed, the search text is a lone
+        // space, and lrc.red answers that with arbitrary catalogue
+        // hits (measured live). The ISRC shortcut above is the only
+        // metadata-free way in, and it verifies its record.
+        guard query.hasSearchableMetadata else {
+            writeDebugLog("[lrc.red] No title/artist to search for, treating as a miss")
+            throw LyricsError.noSuchSong
+        }
+
         var page = try fetchLrcRedSearchPage(title: query.title, artist: query.primaryArtist)
         var hits = page.hits
         // The title the current page chain belongs to: an `after`
@@ -120,7 +130,16 @@ class LrcRedLyricsRepository: LyricsRepository {
             throw LyricsError.noSuchSong
         }
 
-        let hit = bestLrcRedHit(hits, query: query) ?? hits[0]
+        // A hit is adopted only when it verifies against the query
+        // (bestLrcRedHit returns nil when no hit's title matches).
+        // This used to fall back to the first hit unverified, which
+        // is what turned the hits an empty search returns into
+        // another track's lyrics under this track's ID; an
+        // unverifiable hit set is a miss, like an empty one.
+        guard let hit = bestLrcRedHit(hits, query: query) else {
+            writeDebugLog("[lrc.red] \(hits.count) hits for \(query.title)/\(query.primaryArtist), none verified — treating as a miss")
+            throw LyricsError.noSuchSong
+        }
 
         guard let isrc = hit.isrc, !isrc.isEmpty else {
             throw LyricsError.noSuchSong

@@ -151,6 +151,13 @@ class PetitLyricsRepository: LyricsRepository {
     }
 
     private func searchSong(_ query: LyricsSearchQuery) throws -> PetitSong {
+        // The title search needs something to search with; the ISRC
+        // lookup above is the only metadata-free way in, and it
+        // verifies its record (see LyricsSearchQuery.hasSearchableMetadata).
+        guard query.hasSearchableMetadata else {
+            throw LyricsError.noSuchSong
+        }
+
         let response = try perform(
             ["key_title": query.title, "key_artist": query.primaryArtist, "max_count": 1]
         )
