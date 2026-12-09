@@ -9,8 +9,31 @@ import SwiftUI
 /// before enumeration/hooking can happen).
 final class KaraokeOverlayPresenter {
     private(set) static var isPresented = false
+    private static weak var hostingController: UIHostingController<KaraokeLyricsView>?
+
+    /// The flag alone cannot be trusted: the hosting controller can
+    /// disappear without the view's onDismiss ever running — the
+    /// Eevee settings sheet's close dismisses everything from the
+    /// root, Spotify can tear down the modal stack that contains
+    /// the presenter, and a scene rebuild discards the hierarchy
+    /// outright (cant-go-back analysis, 2026-12-09). Each of those
+    /// left the flag set, so karaoke could never open again until
+    /// the app restarted. Reconcile the flag with the real
+    /// hierarchy on entry: a hosting controller that is gone
+    /// (deallocated with its hierarchy) or no longer presented
+    /// (UIKit clears presentingViewController on ANY dismissal
+    /// route) means nothing is presented, whatever the flag says.
+    private static func reconcilePresentationState() {
+        guard isPresented else { return }
+        if let hosting = hostingController, hosting.presentingViewController != nil {
+            return
+        }
+        isPresented = false
+        hostingController = nil
+    }
 
     static func present() {
+        reconcilePresentationState()
         guard !isPresented else { return }
         guard UserDefaults.karaokeOptions.enabled, UserDefaults.customLyricsViewSourceAllowed else {
             writeDebugLog("[Karaoke] present() skipped: custom lyrics view disabled in settings or unsupported by the lyrics source")
@@ -33,7 +56,8 @@ final class KaraokeOverlayPresenter {
         let view = KaraokeLyricsView(trackId: trackId, lyrics: lyrics, onDismiss: {
             guard isPresented else { return }
             isPresented = false
-            topVC()?.dismiss(animated: true)
+            hostingController?.dismiss(animated: true)
+            hostingController = nil
         })
         let hosting = UIHostingController(rootView: view)
         hosting.overrideUserInterfaceStyle = .dark
@@ -42,6 +66,7 @@ final class KaraokeOverlayPresenter {
         hosting.modalPresentationStyle = glass ? .overFullScreen : .fullScreen
         hosting.view.backgroundColor = glass ? .clear : .black
 
+        hostingController = hosting
         isPresented = true
         host.present(hosting, animated: true)
     }
