@@ -9,7 +9,14 @@ import SwiftUI
 /// before enumeration/hooking can happen).
 final class KaraokeOverlayPresenter {
     private(set) static var isPresented = false
-    private static weak var hostingController: UIHostingController<KaraokeLyricsView>?
+    // Type-erased on purpose: KaraokeLyricsView is iOS 15+, and a stored
+    // property's type is a declaration-level use that the runtime
+    // #available guard inside present() cannot cover — naming the
+    // concrete UIHostingController<KaraokeLyricsView> here fails the
+    // availability check in the normal (pre-iOS 15 deployment target)
+    // build. Only UIViewController API is used through this reference
+    // (presentingViewController, dismiss), so nothing is lost.
+    private static weak var hostingController: UIViewController?
 
     /// The flag alone cannot be trusted: the hosting controller can
     /// disappear without the view's onDismiss ever running — the
