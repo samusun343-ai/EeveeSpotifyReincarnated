@@ -348,6 +348,7 @@ enum GlassDockCollapse {
         }
 
         isCollapsed = desired
+        GlassTabBar.noteLayoutEvent(desired ? "dockCollapse" : "dockExpand")
         lastToggleTime = CACurrentMediaTime()
 
         guard let overlay = ensureOverlay(for: tabBar) else {
