@@ -166,6 +166,62 @@ enum LyricsColorResolver {
         return pack(r: r + (tr - r) * amount, g: g + (tg - g) * amount, b: b + (tb - b) * amount)
     }
 
+    /// Remapping rendered text colors after a settings change.
+    /// Spotify caches the delivered payload per track, so the line
+    /// labels of the playing / cached / returned-to track still
+    /// carry the delivered line/active colors; the view layer
+    /// rewrites them to what the current settings resolve to.
+    /// A label color is remapped when it matches a source palette's
+    /// line or active color (RGB only — Spotify renders inactive
+    /// lines at reduced alpha, and that alpha is preserved), and
+    /// the nearest source wins when both are close. Colors that
+    /// match neither source (headers, buttons, provider credits)
+    /// are left alone, as are colors already at the target.
+    struct TextRecolor: Equatable {
+        /// Palettes the labels may currently carry: the delivered
+        /// one, plus the last view-applied one when a previous
+        /// settings change already recolored them once.
+        var sources: [Palette]
+        /// What the current settings resolve to.
+        var target: Palette
+
+        var isIdentity: Bool {
+            sources.allSatisfy { $0.line == target.line && $0.activeLine == target.activeLine }
+        }
+
+        /// The remapped color for a rendered label color, or nil
+        /// when it is not a lyrics line color of any source.
+        /// Alpha is carried over from the rendered color.
+        func remapped(_ argb: UInt32) -> UInt32? {
+            var best: (distance: Double, replacement: UInt32)?
+            for source in sources {
+                for (from, to) in [(source.line, target.line),
+                                   (source.activeLine, target.activeLine)] {
+                    let distance = Self.rgbDistance(argb, from)
+                    if distance <= Self.matchTolerance,
+                       best == nil || distance < best!.distance {
+                        best = (distance, to)
+                    }
+                }
+            }
+            guard let best else { return nil }
+            let alpha = argb & 0xFF00_0000
+            let mapped = alpha | (best.replacement & 0x00FF_FFFF)
+            return mapped == argb ? nil : mapped
+        }
+
+        /// Per-channel match window. Rendered colors can be a
+        /// blend step or two off the payload value (color-space
+        /// conversion through UIColor), but a wider window would
+        /// start catching unrelated label colors.
+        static let matchTolerance = 0.06
+
+        static func rgbDistance(_ first: UInt32, _ second: UInt32) -> Double {
+            let a = components(first), b = components(second)
+            return max(abs(a.r - b.r), abs(a.g - b.g), abs(a.b - b.b))
+        }
+    }
+
     static func components(_ argb: UInt32) -> (r: Double, g: Double, b: Double) {
         (Double((argb >> 16) & 0xFF) / 255, Double((argb >> 8) & 0xFF) / 255, Double(argb & 0xFF) / 255)
     }

@@ -168,7 +168,7 @@ private func savedSelectedProviderLyrics(trackId: String, originalLyrics: Lyrics
     guard let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: false),
           var lyrics = savedDisplayLyrics(entry) else { return nil }
     let buttonLyrics = entry.karaoke.flatMap { try? JSONDecoder().decode(KaraokeLyricsDto.self, from: $0) }
-    applyLyricsColors(&lyrics, originalLyrics: originalLyrics)
+    applyLyricsColors(&lyrics, originalLyrics: originalLyrics, trackId: trackId)
     guard let data = try? lyrics.serializedData() else { return nil }
     // What the provider's fetch does: this request marks the playing song, and the button
     // shows only lyrics this answer brings.
@@ -610,6 +610,8 @@ func savedLyrics(forFailed url: URL, error: Error?) -> Data? {
 /// Both of Spotify's delegates, and the response and completion callbacks, ask
 /// for the same task: one provider answer per task is shared between them.
 func eeveeLyricsData(_ path: String, originalLyrics: Lyrics? = nil, task: URLSessionTask) throws -> Data {
+    LyricsDeliveredColors.noteRequestURL(
+        trackId: extractTrackId(from: path), url: task.currentRequest?.url)
     guard path.contains("/download/track/") else {
         guard let trackId = extractTrackId(from: path) else {
             return try getLyricsDataForCurrentTrack(path, originalLyrics: originalLyrics)
@@ -627,7 +629,7 @@ func eeveeLyricsData(_ path: String, originalLyrics: Lyrics? = nil, task: URLSes
             guard originalLyrics == nil, (error as? URLError)?.code != .cancelled,
                   let entry = savedOfflineLyricsEntry(trackId: trackId, allowOtherProvider: true),
                   var lyrics = savedDisplayLyrics(entry) else { throw error }
-            applyLyricsColors(&lyrics, originalLyrics: nil)
+            applyLyricsColors(&lyrics, originalLyrics: nil, trackId: trackId)
             // Upstream's header names the selected provider's error; after a Genius fallback
             // `error` is Genius's, so take the one upstream's fetch recorded for this song.
             applySavedLyricsState(entry, failure: SelectedProviderFailure.shared.take(trackId: trackId) ?? error)
@@ -684,7 +686,7 @@ private func pluginDownloadLyrics(trackId: String, originalLyrics: Lyrics?) thro
            options: UserDefaults.lyricsOptions,
            fingerprint: UserDefaults.lyricsModeFingerprint),
        var saved = savedDisplayLyrics(entry) {
-        applyLyricsColors(&saved, originalLyrics: originalLyrics)
+        applyLyricsColors(&saved, originalLyrics: originalLyrics, trackId: trackId)
         return saved
     }
     if let saved = cachedOfflineLyrics(trackId: trackId) { return saved }
@@ -708,7 +710,7 @@ private func pluginDownloadLyrics(trackId: String, originalLyrics: Lyrics?) thro
         lyrics = cached
     }
     if UserDefaults.lyricsCascade.enabled {
-        applyLyricsColors(&lyrics, originalLyrics: originalLyrics)
+        applyLyricsColors(&lyrics, originalLyrics: originalLyrics, trackId: trackId)
     } else {
         lyrics.colors = offlineLyricsColors()
     }

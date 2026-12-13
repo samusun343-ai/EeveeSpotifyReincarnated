@@ -406,15 +406,25 @@ func invalidateLyricsForSourceChange() {
 /// time, so Eevee's own caches mostly need no clearing — the
 /// prefetched payload is stored uncolored and re-resolved when
 /// delivered, and the cascade memo holds components, not colors.
-/// What does hold old colors is the surfaces already on screen
-/// (the Glass card/page tint) and the payload Spotify itself
-/// cached per track, which Eevee cannot recall. So the visible
-/// surfaces are notified to re-tint now. Returning to a track
-/// then shows the current card/page backgrounds; its payload
-/// text colors update at Spotify's next lyrics request for it.
+/// What does hold old colors is everything Spotify already has:
+/// the payload it cached per track (device-confirmed 2026-12-14:
+/// the playing / cached / just-played track kept the old text
+/// colors until its next lyrics request, which returning to it
+/// does not trigger). That payload cannot be recalled, so the
+/// change is re-applied around it instead:
+///
+/// - the visible Glass card/page re-tint their backgrounds and
+///   remap their rendered line labels from the delivered text
+///   colors to the newly resolved ones (LyricsDeliveredColors),
+///   on this notification and again on every layout/watch tick,
+///   which is what covers returning to a cached track later;
+/// - the recorded lyrics requests are dropped from the shared
+///   URL cache, so any HTTP revalidation re-patches instead of
+///   serving the old payload untouched.
 func invalidateLyricsForColorChange() {
+    let purged = LyricsDeliveredColors.purgeRequestCache()
     NotificationCenter.default.post(name: .eeveeLyricsColorsChanged, object: nil)
-    writeDebugLog("[Lyrics] color settings changed — visible lyrics surfaces re-tinted")
+    writeDebugLog("[Lyrics] color settings changed — visible surfaces re-tinted, \(purged) cached lyrics requests purged")
 }
 
 /// Kicks off a background lyrics fetch for `trackId` so the result is ready
@@ -510,7 +520,7 @@ func getLyricsDataForCurrentTrack(_ originalPath: String, originalLyrics: Lyrics
         prefetchedResult = nil
         writeDebugLog("[Lyrics] using prefetched result for \(trackIdentifier)")
         if var lyrics = try? Lyrics(serializedBytes: prefetched.data) {
-            applyLyricsColors(&lyrics, originalLyrics: originalLyrics)
+            applyLyricsColors(&lyrics, originalLyrics: originalLyrics, trackId: trackIdentifier)
             if let data = try? lyrics.serializedData() { return data }
         }
         return prefetched.data
@@ -563,7 +573,7 @@ func getLyricsDataForCurrentTrack(_ originalPath: String, originalLyrics: Lyrics
         throw LyricsError.noSuchSong
     }
 
-    applyLyricsColors(&lyrics, originalLyrics: originalLyrics)
+    applyLyricsColors(&lyrics, originalLyrics: originalLyrics, trackId: trackIdentifier)
     return try lyrics.serializedData()
 }
 
@@ -572,19 +582,26 @@ func getLyricsDataForCurrentTrack(_ originalPath: String, originalLyrics: Lyrics
 /// All deciding happens in LyricsColorResolver — including the readability guarantee
 /// for the text colors, which used to be a fixed black/white pair regardless of the
 /// background.
-func applyLyricsColors(_ lyrics: inout Lyrics, originalLyrics: Lyrics?) {
+func applyLyricsColors(_ lyrics: inout Lyrics, originalLyrics: Lyrics?, trackId: String? = nil) {
+    let original = originalLyrics.map {
+        LyricsColorResolver.Palette(
+            background: $0.colors.backgroundColor,
+            line: $0.colors.lineColor,
+            activeLine: $0.colors.activeLineColor)
+    }
     let palette = LyricsColorResolver.resolve(
         settings: UserDefaults.lyricsColors,
-        original: originalLyrics.map {
-            LyricsColorResolver.Palette(
-                background: $0.colors.backgroundColor,
-                line: $0.colors.lineColor,
-                activeLine: $0.colors.activeLineColor)
-        }
+        original: original
     )
     lyrics.colors = LyricsColors.with {
         $0.backgroundColor = palette.background
         $0.lineColor = palette.line
         $0.activeLineColor = palette.activeLine
     }
+    // Spotify caches this payload per track; remembering what was
+    // delivered (and the original it resolved from) is what lets
+    // a later settings change recolor the cached track at the
+    // view layer instead of waiting for a re-request that
+    // returning to the track does not trigger.
+    LyricsDeliveredColors.record(trackId: trackId, original: original, delivered: palette)
 }

@@ -62,7 +62,8 @@ for main_swift in Tests/*/main.swift; do
             # for text colors, custom colors, original-colors
             # compatibility, settings backward compatibility.
             extra_sources+=("Sources/EeveeSpotify/Lyrics/Models/LyricsColorResolver.swift"
-                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsColorOptions.swift")
+                "Sources/EeveeSpotify/Lyrics/Models/Settings/LyricsColorOptions.swift"
+                "Sources/EeveeSpotify/Lyrics/LyricsDeliveredColors.swift")
             ;;
         LyricsTaskState)
             extra_sources+=("Sources/EeveeSpotify/Lyrics/LyricsTaskState.swift")

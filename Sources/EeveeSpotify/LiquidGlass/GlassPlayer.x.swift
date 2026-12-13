@@ -264,6 +264,7 @@ enum PlayerLyricsCard {
             glass.cornerConfiguration = .uniformCorners(radius: .fixed(16))
         }
         applyTint(card: card, cell: cell)
+        LyricsTextRecolorView.apply(in: card)
         watch(card)
     }
 
@@ -274,6 +275,7 @@ enum PlayerLyricsCard {
         guard let cell = cell(of: card), cell.bounds.height >= 40 else { return }
         hideUnhiddenCardGradients(of: card)
         applyTint(card: card, cell: cell)
+        LyricsTextRecolorView.apply(in: card)
     }
 
     /// A lyrics color settings change: re-tint the card on screen
@@ -441,6 +443,90 @@ class PlayerLyricsCardHook: ClassHook<UIView> {
     }
 }
 
+/// Re-applying a lyrics color settings change to the text Spotify
+/// already rendered. Spotify caches the delivered payload per
+/// track, so the playing / cached / returned-to track's line
+/// labels keep the delivered text colors until a re-request that
+/// returning to the track does not trigger (device-confirmed
+/// 2026-12-14). The delivered palette is remembered
+/// (LyricsDeliveredColors); labels still carrying its line/active
+/// colors are remapped to what the current settings resolve to.
+/// Runs on the card's layout/watch refresh and the page's
+/// layout/watch refresh, so it also catches Spotify re-coloring
+/// labels from its cached model as the active line advances, and
+/// a cached track's surfaces being rebuilt on return.
+@available(iOS 26.0, *)
+enum LyricsTextRecolorView {
+    private static var loggedKey: String?
+
+    static func apply(in root: UIView) {
+        let trackId = KaraokePlaybackTracker.shared.currentTrackId()
+            ?? KaraokePlaybackTracker.shared.playerReportedTrackId()
+        let settings = UserDefaults.lyricsColors
+        guard let recolor = LyricsDeliveredColors.textRecolor(
+            trackId: trackId, settings: settings) else { return }
+        var changed = 0
+        var queue = [root]
+        var index = 0
+        while index < queue.count {
+            let view = queue[index]
+            index += 1
+            queue += view.subviews
+            guard let label = view as? UILabel else { continue }
+            if let attributed = label.attributedText, attributed.length > 0 {
+                if let remapped = remapped(attributed, with: recolor, trait: label.traitCollection) {
+                    label.attributedText = remapped
+                    changed += 1
+                }
+            } else if let color = label.textColor,
+                      let mapped = mappedColor(color, with: recolor, trait: label.traitCollection) {
+                label.textColor = mapped
+                changed += 1
+            }
+        }
+        guard changed > 0 else { return }
+        LyricsDeliveredColors.noteViewApplied(trackId: trackId, settings: settings)
+        let key = "\(trackId ?? "?"):\(recolor.target.line):\(recolor.target.activeLine)"
+        if loggedKey != key {
+            loggedKey = key
+            eeveeLog("[EeveeSpotify][Glass] Lyrics text recolored on cached payload: %d labels", changed)
+        }
+    }
+
+    private static func remapped(_ attributed: NSAttributedString,
+                                 with recolor: LyricsColorResolver.TextRecolor,
+                                 trait: UITraitCollection) -> NSAttributedString? {
+        var result: NSMutableAttributedString?
+        attributed.enumerateAttribute(
+            .foregroundColor, in: NSRange(location: 0, length: attributed.length)
+        ) { value, range, _ in
+            guard let color = value as? UIColor,
+                  let mapped = mappedColor(color, with: recolor, trait: trait) else { return }
+            if result == nil { result = NSMutableAttributedString(attributedString: attributed) }
+            result?.addAttribute(.foregroundColor, value: mapped, range: range)
+        }
+        return result
+    }
+
+    private static func mappedColor(_ color: UIColor,
+                                    with recolor: LyricsColorResolver.TextRecolor,
+                                    trait: UITraitCollection) -> UIColor? {
+        let resolved = color.resolvedColor(with: trait)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard resolved.getRed(&r, green: &g, blue: &b, alpha: &a) else { return nil }
+        let argb = UInt32(min(max(a, 0), 1) * 255) << 24
+            | UInt32(min(max(r, 0), 1) * 255) << 16
+            | UInt32(min(max(g, 0), 1) * 255) << 8
+            | UInt32(min(max(b, 0), 1) * 255)
+        guard let mapped = recolor.remapped(argb) else { return nil }
+        return UIColor(
+            red: CGFloat((mapped >> 16) & 0xFF) / 255,
+            green: CGFloat((mapped >> 8) & 0xFF) / 255,
+            blue: CGFloat(mapped & 0xFF) / 255,
+            alpha: CGFloat((mapped >> 24) & 0xFF) / 255)
+    }
+}
+
 // MARK: Lyrics page
 
 @available(iOS 26.0, *)
@@ -480,6 +566,48 @@ enum GlassLyricsPage {
             glass.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         }
         applyTint(page)
+        LyricsTextRecolorView.apply(in: page)
+        watch(page)
+    }
+
+    /// Between layouts, Spotify re-colors line labels from its
+    /// cached payload as the active line advances; without a
+    /// periodic re-apply, a settings change would hold only until
+    /// the next line change painted the delivered colors back.
+    /// Same cadence and cost shape as the card's GradientWatch.
+    private final class PageWatch {
+        weak var page: UIView?
+        private var timer: Timer?
+        init(page: UIView) { self.page = page }
+        func start() {
+            guard timer == nil else { return }
+            let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+                guard let self, let page = self.page else { self?.stop(); return }
+                guard page.window != nil else { return }
+                GlassLyricsPage.applyTint(page)
+                LyricsTextRecolorView.apply(in: page)
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+        }
+        func stop() {
+            timer?.invalidate()
+            timer = nil
+        }
+        deinit { timer?.invalidate() }
+    }
+
+    private static var watchKey: UInt8 = 0
+
+    private static func watch(_ page: UIView) {
+        let watch: PageWatch
+        if let existing = objc_getAssociatedObject(page, &watchKey) as? PageWatch {
+            watch = existing
+        } else {
+            watch = PageWatch(page: page)
+            objc_setAssociatedObject(page, &watchKey, watch, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        }
+        watch.start()
     }
 
     /// A lyrics color settings change: re-tint the page on screen
@@ -487,7 +615,10 @@ enum GlassLyricsPage {
     /// applyTint, so changing or clearing it applies immediately
     /// instead of at the next presentation.
     static func refreshCurrent() {
-        if let currentPage { applyTint(currentPage) }
+        if let currentPage {
+            applyTint(currentPage)
+            LyricsTextRecolorView.apply(in: currentPage)
+        }
     }
 
     private static func applyTint(_ page: UIView) {

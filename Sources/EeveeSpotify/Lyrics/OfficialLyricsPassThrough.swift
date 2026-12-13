@@ -48,17 +48,26 @@ func officialLyricsAreComplete(_ lyrics: Lyrics) -> Bool {
 /// `timeSynchronized` — from 2 to 1, degrading word sync to line sync
 /// (device report 2026-12-08). The splice leaves every other byte,
 /// known or unknown, exactly as Spotify sent it.
-func officialPassThroughData(buffer: Data, originalLyrics: Lyrics) -> Data {
+func officialPassThroughData(buffer: Data, originalLyrics: Lyrics, trackId: String? = nil) -> Data {
     // Untouched only when nothing would change: the original
     // background is shown and no text color is user-picked. With a
     // text pick the colors submessage is spliced as below, so the
     // pick reaches tracks whose official payload this is.
     let colors = UserDefaults.lyricsColors
     if colors.displayOriginalColors, !colors.hasTextColorOverrides {
+        // Delivered untouched — still record it: Spotify caches
+        // this payload per track, and a later text-color pick
+        // must be able to recolor the cached track at the view
+        // layer (LyricsDeliveredColors).
+        let palette = LyricsColorResolver.Palette(
+            background: originalLyrics.colors.backgroundColor,
+            line: originalLyrics.colors.lineColor,
+            activeLine: originalLyrics.colors.activeLineColor)
+        LyricsDeliveredColors.record(trackId: trackId, original: palette, delivered: palette)
         return buffer
     }
     var lyrics = originalLyrics
-    applyLyricsColors(&lyrics, originalLyrics: originalLyrics)
+    applyLyricsColors(&lyrics, originalLyrics: originalLyrics, trackId: trackId)
     if let colorsData = try? lyrics.colors.serializedData() {
         return OfficialPayloadWire.splicingColors(buffer, colorsData: colorsData)
     }
@@ -104,6 +113,8 @@ func lyricsErrorResponseData(path: String, task: URLSessionTask) -> Data? {
 /// applied, which is what makes Eevee's colors work there too (U4).
 /// Not called for /download/track/ requests (see the file header).
 func lyricsResponseData(path: String, buffer: Data, originalLyrics: Lyrics?, task: URLSessionTask) -> Data {
+    LyricsDeliveredColors.noteRequestURL(
+        trackId: extractTrackId(from: path), url: task.currentRequest?.url)
     // F3 (design §4.6/§4.7): with the cascade on, the job that started
     // at track change completes what the official response lacks. With
     // it off, this function is exactly F1's routing.
@@ -121,14 +132,14 @@ func lyricsResponseData(path: String, buffer: Data, originalLyrics: Lyrics?, tas
             CascadePrefetchCenter.shared.noteLyricsRequestSignal(trackId)
             if let originalLyrics, officialLyricsAreComplete(originalLyrics) {
                 CascadeJobCenter.shared.rememberOfficialBase(trackId: trackId, lyrics: originalLyrics)
-                return officialPassThroughData(buffer: buffer, originalLyrics: originalLyrics)
+                return officialPassThroughData(buffer: buffer, originalLyrics: originalLyrics, trackId: extractTrackId(from: path))
             }
             if let originalLyrics, officialPayloadHasSyllables(buffer) {
                 // Word sync Eevee's schema cannot see: the payload
                 // passes through undegraded even here — a ready
                 // merge must not rebuild it into a line-synced one.
                 CascadeJobCenter.shared.rememberOfficialBase(trackId: trackId, lyrics: originalLyrics)
-                return officialPassThroughData(buffer: buffer, originalLyrics: originalLyrics)
+                return officialPassThroughData(buffer: buffer, originalLyrics: originalLyrics, trackId: extractTrackId(from: path))
             }
             if let data = CascadeJobCenter.shared.readyCascadeDeliveryData(
                 path: path, originalLyrics: originalLyrics
@@ -136,7 +147,7 @@ func lyricsResponseData(path: String, buffer: Data, originalLyrics: Lyrics?, tas
                 return data
             }
             if let originalLyrics {
-                return officialPassThroughData(buffer: buffer, originalLyrics: originalLyrics)
+                return officialPassThroughData(buffer: buffer, originalLyrics: originalLyrics, trackId: extractTrackId(from: path))
             }
             return buffer
         }
@@ -151,7 +162,7 @@ func lyricsResponseData(path: String, buffer: Data, originalLyrics: Lyrics?, tas
                 trackId: trackId,
                 merged: CascadeLyrics.official(trackId: trackId, lyrics: originalLyrics, fetchedAt: Date()))
             KaraokePlaybackTracker.shared.updateTrackIdFromLyricsFetch(trackId)
-            return officialPassThroughData(buffer: buffer, originalLyrics: originalLyrics)
+            return officialPassThroughData(buffer: buffer, originalLyrics: originalLyrics, trackId: extractTrackId(from: path))
         }
         if let originalLyrics, officialPayloadHasSyllables(buffer) {
             // The official payload carries word sync, so it is never
@@ -165,7 +176,7 @@ func lyricsResponseData(path: String, buffer: Data, originalLyrics: Lyrics?, tas
                 trackId: trackId,
                 merged: CascadeLyrics.official(trackId: trackId, lyrics: originalLyrics, fetchedAt: Date()))
             KaraokePlaybackTracker.shared.updateTrackIdFromLyricsFetch(trackId)
-            return officialPassThroughData(buffer: buffer, originalLyrics: originalLyrics)
+            return officialPassThroughData(buffer: buffer, originalLyrics: originalLyrics, trackId: extractTrackId(from: path))
         }
         if let data = CascadeJobCenter.shared.cascadeDeliveryData(path: path, originalLyrics: originalLyrics) {
             return data
@@ -189,7 +200,7 @@ func lyricsResponseData(path: String, buffer: Data, originalLyrics: Lyrics?, tas
             KaraokePlaybackTracker.shared.updateTrackIdFromLyricsFetch(trackId)
         }
         writeDebugLog("[Lyrics] official pass-through for \(path) (complete=\(complete), source=\(UserDefaults.lyricsSource))")
-        return officialPassThroughData(buffer: buffer, originalLyrics: originalLyrics)
+        return officialPassThroughData(buffer: buffer, originalLyrics: originalLyrics, trackId: extractTrackId(from: path))
     }
 
     return (try? eeveeLyricsData(path, originalLyrics: originalLyrics, task: task)) ?? buffer

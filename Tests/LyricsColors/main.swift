@@ -194,6 +194,49 @@ check(surfacesRoundTripped == surfaces
         && surfacesRoundTripped.fullscreenBackgroundOverride == "445566",
       "per-surface background picks do not round-trip")
 
+// 12. Re-applying a settings change to a cached payload: Spotify
+// caches the delivered colors per track, so the rendered labels
+// are remapped from the delivered text colors to the newly
+// resolved ones. Exact and alpha-reduced matches remap (alpha
+// preserved); unrelated colors and already-target colors do not.
+let deliveredPalette = Palette(background: 0xFF10_1820, line: 0xFF8A_9BA8, activeLine: 0xFFFF_FFFF)
+var recolorSettings = autoSettings()
+recolorSettings.displayOriginalColors = true
+recolorSettings.useCustomLineColor = true
+recolorSettings.customLineColor = "FFE080"
+LyricsDeliveredColors.record(trackId: "track-a", original: deliveredPalette, delivered: deliveredPalette)
+let recolor = LyricsDeliveredColors.textRecolor(trackId: "track-a", settings: recolorSettings)
+check(recolor != nil, "cached track should produce a text recolor after a settings change")
+if let recolor {
+    check(recolor.remapped(deliveredPalette.line) == 0xFFFF_E080,
+          "delivered line color should remap to the pick")
+    check(recolor.remapped(0x998A_9BA8) == 0x99FF_E080,
+          "alpha-reduced line color should remap with alpha preserved")
+    check(recolor.remapped(deliveredPalette.activeLine) == nil,
+          "unpicked active line already at target should not remap")
+    check(recolor.remapped(0xFF1E_D760) == nil,
+          "unrelated label color should not remap")
+}
+// No settings change since delivery: nothing to remap.
+var unchangedSettings = autoSettings()
+unchangedSettings.displayOriginalColors = true
+check(LyricsDeliveredColors.textRecolor(trackId: "track-a", settings: unchangedSettings) == nil,
+      "unchanged settings should not produce a recolor")
+// A second change remaps from the view-applied colors too.
+LyricsDeliveredColors.noteViewApplied(trackId: "track-a", settings: recolorSettings)
+var secondSettings = recolorSettings
+secondSettings.customLineColor = "80E0FF"
+if let second = LyricsDeliveredColors.textRecolor(trackId: "track-a", settings: secondSettings) {
+    check(second.remapped(0xFFFF_E080) == 0xFF80_E0FF,
+          "second change should remap from the view-applied color")
+    check(second.remapped(deliveredPalette.line) == 0xFF80_E0FF,
+          "second change should still remap from the delivered color")
+} else {
+    check(false, "second settings change should produce a recolor")
+}
+check(LyricsDeliveredColors.textRecolor(trackId: "never-delivered", settings: recolorSettings) == nil,
+      "undelivered track should not produce a recolor")
+
 if failures > 0 {
     print("LyricsColors: \(failures) check(s) failed")
     exit(1)

@@ -230,7 +230,7 @@ final class CascadeJobCenter {
             $0.data = report.lyrics.toLyricsDto()
                 .toSpotifyLyricsData(source: report.lyrics.credits.first ?? "")
         }
-        applyLyricsColors(&lyrics, originalLyrics: originalLyrics)
+        applyLyricsColors(&lyrics, originalLyrics: originalLyrics, trackId: trackId)
         return try? lyrics.serializedData()
     }
 
@@ -285,7 +285,7 @@ final class CascadeJobCenter {
             $0.data = report.lyrics.toLyricsDto()
                 .toSpotifyLyricsData(source: report.lyrics.credits.first ?? "")
         }
-        applyLyricsColors(&lyrics, originalLyrics: originalLyrics)
+        applyLyricsColors(&lyrics, originalLyrics: originalLyrics, trackId: trackId)
         lyricsState = LyricsLoadingState()
         lyricsState.isEmpty = false
         lyricsState.loadedSuccessfully = true
