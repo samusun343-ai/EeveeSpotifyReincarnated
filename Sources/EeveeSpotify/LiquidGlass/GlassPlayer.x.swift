@@ -234,8 +234,8 @@ enum ChapterRiseProbe {
                      Double(rise), Double(frame.minY),
                      Double(label.font.pointSize),
                      label.font.fontName.contains("Mono") ? " mono" : "",
-                     NSStringFromCGRect(frame),
-                     NSStringFromCGRect(host.convert(host.bounds, to: nil)))
+                     NSCoder.string(for: frame),
+                     NSCoder.string(for: host.convert(host.bounds, to: nil)))
         }
     }
 }
