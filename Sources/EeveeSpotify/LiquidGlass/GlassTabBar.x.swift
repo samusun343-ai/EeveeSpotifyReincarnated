@@ -412,6 +412,7 @@ enum GlassTabBar {
         forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
     ) { _ in
         guard let stock else { return }
+        noteLayoutEvent("didBecomeActive")
         waitRetries = 0
         waitScheduled = false
         if revealedWhileInactive,
@@ -429,6 +430,15 @@ enum GlassTabBar {
             }
         }
         sync(stock)
+        // Launch layout settles over the first seconds; re-check
+        // the displaced-content watchdog as it does.
+        for delay in [0.5, 1.5, 3.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak stock] in
+                guard let stock, let window = stock.window else { return }
+                lastDisplacementCheck = 0
+                checkContentDisplacement(in: window)
+            }
+        }
     }
 
     struct CachedTabEntry: Equatable {
@@ -895,6 +905,7 @@ enum GlassTabBar {
                 lastSyncedClearWindowState = clear
                 syncAllScrollViewBottomEdges(in: window)
             }
+            checkContentDisplacement(in: window)
             let prev = cachedExpandedPlatterWinRect
             let current = currentPlatterRect(in: window)
             GlassDockCollapse.updateOverlayLayout(in: window)
@@ -1272,6 +1283,7 @@ enum GlassTabBar {
                 }
                 eeveeLog("[EeveeSpotify][Glass] Tab bar revealed after %d retries", retries)
             }
+            noteLayoutEvent("tabBarReveal")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
                 applyGlassStyle(bar)
                 applyBottomBackstopVisibility(for: stock)
@@ -1567,6 +1579,194 @@ enum GlassTabBar {
         }
     }
 
+    // MARK: Displaced main content (launch)
+    //
+    // Device report 2026-12-14: occasionally, just launching the
+    // app leaves the whole home content shifted down — top third
+    // black, chips/tiles below it, tab bar and mini player in
+    // their normal places. No NPV open/close or tab switch is
+    // involved, so this is the launch layout settling wrong, not
+    // a transition residue. Nothing in Eevee moves the main
+    // content vertically (the banner extension only grows its
+    // bottom edge by the banner height, the dock collapse only
+    // transforms the tab bar / mini player), and the screenshot's
+    // gradient wash — which lives inside the home list — moved
+    // with the content, which fits two shapes:
+    //
+    // - the list's contentOffset stuck far above its resting
+    //   point (offset set against a transient top inset during
+    //   launch — state restoration / banner / safe-area churn —
+    //   then the inset normalized and the offset never did), or
+    // - a content container whose frame/transform settled
+    //   translated down.
+    //
+    // Either way the state is unambiguous once layout has
+    // settled: no presentation in flight, tab bar on screen, and
+    // the content displaced by far more than any header. This
+    // watchdog runs throttled from sync during the first minute
+    // after the first sync (and on becoming active), requires the
+    // displacement to persist across two checks ~0.7 s apart so a
+    // mid-transition frame is never touched, logs the full
+    // geometry plus the recent layout events, and repairs the
+    // shape it found: a stuck scroll offset back to its resting
+    // point, a pure vertical transform back to identity, or a
+    // forced relayout of the displaced container. If the repair
+    // does not take, the log line carries enough to identify the
+    // container and what preceded it on the next occurrence.
+    private static var firstSyncTime: CFTimeInterval = 0
+    private static var lastDisplacementCheck: CFTimeInterval = 0
+    private static var displacementFirstSeen: (id: ObjectIdentifier, kind: String, time: CFTimeInterval)?
+    private static var displacementAttempts: [String: Int] = [:]
+    private static var layoutEvents: [(time: CFTimeInterval, name: String)] = []
+
+    static func noteLayoutEvent(_ name: String) {
+        layoutEvents.append((CACurrentMediaTime(), name))
+        if layoutEvents.count > 24 { layoutEvents.removeFirst(layoutEvents.count - 24) }
+    }
+
+    static func checkContentDisplacement(in window: UIWindow) {
+        let now = CACurrentMediaTime()
+        if firstSyncTime == 0 { firstSyncTime = now }
+        guard now - firstSyncTime < 60, now - lastDisplacementCheck >= 0.5 else { return }
+        lastDisplacementCheck = now
+        guard window.rootViewController?.presentedViewController == nil,
+              isTabBarVisibleOnScreen(in: window) else {
+            displacementFirstSeen = nil
+            return
+        }
+        let winW = window.bounds.width
+        let winH = window.bounds.height
+        guard winW > 200, winH > 200 else { return }
+
+        // Shape 1: a large scroll view resting far above its top.
+        var stuckScroll: (view: UIScrollView, relY: CGFloat)?
+        var queue: [UIView] = [window]
+        var idx = 0
+        while idx < queue.count, stuckScroll == nil {
+            let v = queue[idx]
+            idx += 1
+            if v is UICollectionViewCell || v is UITableViewCell || v is UIVisualEffectView ||
+               v is GlassSystemTabBar || v is GlassCollapsedDockOverlayView || v is UITextView {
+                continue
+            }
+            if let sv = v as? UIScrollView,
+               sv.bounds.width >= winW * 0.9, sv.bounds.height >= winH * 0.45,
+               !sv.isDragging, !sv.isTracking, !sv.isDecelerating,
+               sv.contentSize.height > sv.bounds.height * 0.5 {
+                let relY = sv.contentOffset.y + sv.adjustedContentInset.top
+                if relY < -80 { stuckScroll = (sv, relY) }
+            }
+            if !v.subviews.isEmpty { queue += v.subviews }
+        }
+
+        // Shape 2: a full-size content container displaced down.
+        var displaced: (view: UIView, frame: CGRect)?
+        if stuckScroll == nil, let stock {
+            let npHost = GlassNowPlayingBar.activeHost
+            var ancestor = stock.superview
+            while let parent = ancestor, !(parent is UIWindow), displaced == nil {
+                for sibling in parent.subviews {
+                    if sibling === stock || sibling is GlassSystemTabBar ||
+                       sibling is GlassCollapsedDockOverlayView { continue }
+                    if stock.isDescendant(of: sibling) { continue }
+                    if let npHost, sibling === npHost || npHost.isDescendant(of: sibling) { continue }
+                    if let banner = activeStatusBannerView,
+                       sibling === banner || banner.isDescendant(of: sibling) { continue }
+                    guard !sibling.isHidden, sibling.alpha > 0.05 else { continue }
+                    let frame = sibling.convert(sibling.bounds, to: window)
+                    if frame.width >= winW * 0.9, frame.height >= winH * 0.55,
+                       frame.minY > 120 {
+                        displaced = (sibling, frame)
+                        break
+                    }
+                }
+                ancestor = parent.superview
+            }
+        }
+
+        guard stuckScroll != nil || displaced != nil else {
+            displacementFirstSeen = nil
+            return
+        }
+        let kind = stuckScroll != nil ? "scroll" : "frame"
+        let view: UIView = stuckScroll?.view ?? displaced!.view
+        let id = ObjectIdentifier(view)
+        guard let first = displacementFirstSeen, first.id == id, first.kind == kind else {
+            displacementFirstSeen = (id, kind, now)
+            scheduleDisplacementRecheck()
+            return
+        }
+        guard now - first.time >= 0.6 else {
+            scheduleDisplacementRecheck()
+            return
+        }
+        displacementFirstSeen = nil
+
+        let key = "\(kind):\(NSStringFromClass(type(of: view)))"
+        let attempts = (displacementAttempts[key] ?? 0) + 1
+        displacementAttempts[key] = attempts
+        guard attempts <= 3 else { return }
+
+        let events = layoutEvents.suffix(8).map {
+            String(format: "%@-%.1fs", $0.name, now - $0.time)
+        }.joined(separator: ",")
+        let context = String(
+            format: "attempt %d, %.1fs after first sync, dockCollapsed=%@, bannerActive=%@, bannerExtended=%d, extraHeight=%.0f, events=[%@]",
+            attempts, now - firstSyncTime,
+            GlassDockCollapse.isCollapsed ? "yes" : "no",
+            activeStatusBannerView != nil ? "yes" : "no",
+            extendedBannerConstraints.count, extraHeight, events)
+
+        if let stuckScroll {
+            let sv = stuckScroll.view
+            eeveeLog("[EeveeSpotify][Glass] Displaced content (scroll): %@ offset=%@ adjustedInset=%@ contentSize=%@ bounds=%@ safeArea=%@ — %@",
+                     NSStringFromClass(type(of: sv)),
+                     NSCoder.string(for: sv.contentOffset),
+                     NSCoder.string(for: sv.adjustedContentInset),
+                     NSCoder.string(for: sv.contentSize),
+                     NSCoder.string(for: sv.bounds),
+                     NSCoder.string(for: sv.safeAreaInsets), context)
+            sv.setContentOffset(
+                CGPoint(x: sv.contentOffset.x, y: -sv.adjustedContentInset.top),
+                animated: false)
+            noteLayoutEvent("displacementRepairScroll")
+        } else if let displaced {
+            let view = displaced.view
+            var chain: [String] = []
+            var node: UIView? = view
+            while let current = node, chain.count < 5, !(current is UIWindow) {
+                chain.append(String(
+                    format: "%@ frame=%@ ty=%.0f",
+                    NSStringFromClass(type(of: current)),
+                    NSCoder.string(for: current.convert(current.bounds, to: window)),
+                    current.transform.ty))
+                node = current.superview
+            }
+            eeveeLog("[EeveeSpotify][Glass] Displaced content (frame): %@ — %@",
+                     chain.joined(separator: " < "), context)
+            let t = view.transform
+            if t.ty > 40, abs(t.tx) < 40, abs(t.a - 1) < 0.05, abs(t.d - 1) < 0.05,
+               abs(t.b) < 0.01, abs(t.c) < 0.01 {
+                UIView.animate(withDuration: 0.25) { view.transform = .identity }
+                noteLayoutEvent("displacementRepairTransform")
+            } else {
+                view.setNeedsLayout()
+                view.superview?.setNeedsLayout()
+                view.superview?.layoutIfNeeded()
+                noteLayoutEvent("displacementRepairLayout")
+            }
+        }
+        scheduleDisplacementRecheck()
+    }
+
+    private static func scheduleDisplacementRecheck() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            guard let stock, let window = stock.window else { return }
+            lastDisplacementCheck = 0
+            checkContentDisplacement(in: window)
+        }
+    }
+
     private static func applyTint(_ bar: GlassSystemTabBar) {
         let color = options.albumTint == true ? AlbumColor.current?.withAlphaComponent(0.2) : nil
         guard let platter = platter(in: bar) else {
@@ -1706,6 +1906,7 @@ enum GlassTabBar {
                                      container: container) {
                     case .controller(let target):
                         container.setValue(target, forKey: "selectedViewController")
+                        noteLayoutEvent("tabSelect\(ordinal)")
                         lastStockOrdinal = ordinal
                         lastSelectOrdinal = ordinal
                         lastSelectTime = CACurrentMediaTime()
@@ -1938,6 +2139,7 @@ enum GlassTabBar {
     private static func applyLaunchTab(_ tabs: [UIView], title: (UIView) -> String?, label: (UIView) -> UILabel?) {
         guard !launchTabApplied, tabs.allSatisfy({ !(title($0) ?? "").isEmpty }) else { return }
         launchTabApplied = true
+        noteLayoutEvent("launchTab")
         guard let wanted = options.launchTab,
               let tab = tabs.first(where: { title($0) == wanted }),
               !isActive(tab, label: label(tab)) else { return }
@@ -2330,6 +2532,7 @@ enum GlassTabBar {
         guard !extendedBannerConstraints.isEmpty || !extendedBannerClipViews.isEmpty || extendedBannerFrameView != nil else {
             return
         }
+        noteLayoutEvent("bannerRestore")
         let savedConstraints = extendedBannerConstraints
         let savedClips = extendedBannerClipViews
         extendedBannerConstraints = []
@@ -2356,6 +2559,7 @@ enum GlassTabBar {
         guard winH > 200, winW > 200, bannerH >= 16, bannerH <= 110, bannerWin.maxY >= winH - 12 else { return }
 
         isExtendingBannerContent = true
+        noteLayoutEvent("bannerExtend")
         defer { isExtendingBannerContent = false }
 
         let stockRef = self.stock
