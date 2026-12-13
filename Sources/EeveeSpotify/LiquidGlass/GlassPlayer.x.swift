@@ -168,6 +168,75 @@ class PlayerDurationHook: ClassHook<UIViewController> {
     func viewDidLayoutSubviews() {
         orig.viewDidLayoutSubviews()
         PlayerBackdrop.monospaceTimes(target)
+        ChapterRiseProbe.sample(in: target.viewIfLoaded)
+    }
+}
+
+/// Diagnostic for the report of a podcast chapter title rising
+/// forever beneath the progress bar (upstream issue #353). No
+/// Eevee code moves NPV labels cumulatively — the backdrop frame
+/// assignment and the monospace time font are both idempotent —
+/// so the mechanism cannot be identified from code alone. This
+/// probe watches the labels inside the duration unit (progress
+/// bar, times, chapter title) and logs any label whose text is
+/// unchanged while its window position keeps moving up, with the
+/// label's class, font and frame, so one reproduction in a debug
+/// log identifies the moving view and whether Eevee's font swap
+/// touched it. Sampling is throttled and logging is capped; it
+/// changes no layout.
+enum ChapterRiseProbe {
+    private struct Seen {
+        var text: String
+        var minY: CGFloat
+        var fontSize: CGFloat
+        var logged: Int
+    }
+
+    private static var seen: [ObjectIdentifier: Seen] = [:]
+    private static var lastSample: CFTimeInterval = 0
+    private static var totalLogs = 0
+
+    static func sample(in host: UIView?) {
+        guard let host, host.window != nil else { return }
+        let now = CACurrentMediaTime()
+        guard now - lastSample >= 2 else { return }
+        lastSample = now
+        if seen.count > 128 { seen.removeAll() }
+
+        var queue = [host]
+        while !queue.isEmpty {
+            let view = queue.removeFirst()
+            queue += view.subviews
+            guard let label = view as? UILabel, !label.isHidden,
+                  let text = label.text, !text.isEmpty else { continue }
+            let frame = label.convert(label.bounds, to: nil)
+            let id = ObjectIdentifier(label)
+            guard var previous = seen[id] else {
+                seen[id] = Seen(text: text, minY: frame.minY,
+                                fontSize: label.font.pointSize, logged: 0)
+                continue
+            }
+            defer { seen[id] = previous }
+            if previous.text != text {
+                previous = Seen(text: text, minY: frame.minY,
+                                fontSize: label.font.pointSize, logged: 0)
+                continue
+            }
+            let rise = previous.minY - frame.minY
+            previous.minY = frame.minY
+            previous.fontSize = label.font.pointSize
+            guard rise > 2, previous.logged < 6, totalLogs < 40 else { continue }
+            previous.logged += 1
+            totalLogs += 1
+            eeveeLog("[EeveeSpotify][ChapterRise] %@ \"%@\" rose %.1fpt to y=%.1f font=%.1f%@ frame=%@ unit=%@",
+                     NSStringFromClass(type(of: label)),
+                     String(text.prefix(24)),
+                     Double(rise), Double(frame.minY),
+                     Double(label.font.pointSize),
+                     label.font.fontName.contains("Mono") ? " mono" : "",
+                     NSStringFromCGRect(frame),
+                     NSStringFromCGRect(host.convert(host.bounds, to: nil)))
+        }
     }
 }
 
