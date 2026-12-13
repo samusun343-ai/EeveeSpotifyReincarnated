@@ -417,7 +417,16 @@ struct EeveeSpotify: Tweak {
                 UniversalSettingsIntegrationNavGroup().activate()
 
             } else {
-                writeDebugLog("[INIT] Skipped settings integration (ProfileSettingsSection API mismatch)")
+                // Name the missing piece: on the iOS 17 .deb report
+                // (upstream #311) no settings entry appears at all,
+                // and "API mismatch" alone does not say whether the
+                // class or one selector is absent on that build.
+                let profileClass = NSClassFromString("ProfileSettingsSection")
+                let missing = ["numberOfRows", "didSelectRow:", "cellForRow:"].filter { selector in
+                    guard let profileClass else { return true }
+                    return class_getInstanceMethod(profileClass, Selector((selector))) == nil
+                }
+                writeDebugLog("[INIT] Skipped settings integration (ProfileSettingsSection class \(profileClass == nil ? "missing" : "present"), missing selectors: \(missing.joined(separator: ", ")))")
             }
 
             // 9.1.44+: SettingsListViewController replaced ProfileSettingsSection.

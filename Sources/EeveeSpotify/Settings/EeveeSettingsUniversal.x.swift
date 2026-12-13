@@ -225,16 +225,42 @@ private let eeveeInlineRowTag = 1338
 private let eeveeInlineRowHeight: CGFloat = 68
 private let eeveeInlineRowTitle = "EeveeSpotify"
 
+// The inline row is attempted from viewDidLayoutSubviews, so a
+// guard that keeps failing (the iOS 17 .deb report of no Eevee
+// settings anywhere, upstream #311) would either spam the log or
+// stay silent; log each distinct reason once per process instead,
+// so one debug log from an affected device says which step of
+// the injection chain broke.
+private var inlineRowLoggedReasons: Set<String> = []
+
+private func logInlineRowSkip(_ reason: String) {
+    guard inlineRowLoggedReasons.insert(reason).inserted else { return }
+    eeveeLog("[EeveeSpotify] inlineRow skipped: %@", reason)
+}
+
 func injectEeveeInlineRow(into vc: UIViewController) {
     // Each Spotify page sits in a MusicAppPageHostingViewController wrapper; the list VC is its child.
     // Inject only when this VC's enclosing wrapper is the earliest wrapper containing a SettingsListViewController.
-    guard let stack = vc.navigationController?.viewControllers,
-          let listClass = NSClassFromString("_TtC21Settings_PlatformImpl26SettingsListViewController") else { return }
+    guard let stack = vc.navigationController?.viewControllers else {
+        logInlineRowSkip("no navigation stack")
+        return
+    }
+    guard let listClass = NSClassFromString("_TtC21Settings_PlatformImpl26SettingsListViewController") else {
+        logInlineRowSkip("SettingsListViewController class missing")
+        return
+    }
     let enclosing = enclosingStackVC(of: vc, in: stack)
     let rootSettingsHost = stack.first { subtreeContains($0, ofClass: listClass) }
-    guard let enclosing = enclosing, enclosing === rootSettingsHost else { return }
+    guard let enclosing = enclosing else {
+        logInlineRowSkip("list VC not inside any stack VC")
+        return
+    }
+    guard enclosing === rootSettingsHost else {
+        logInlineRowSkip("enclosing wrapper is not the earliest settings host")
+        return
+    }
     guard let cv = findFirstCollectionView(in: vc.view) else {
-        eeveeLog("[EeveeSpotify] inlineRow: no UICollectionView in view tree")
+        logInlineRowSkip("no UICollectionView in view tree")
         return
     }
     if cv.viewWithTag(eeveeInlineRowTag) != nil { return }
