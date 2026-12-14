@@ -466,27 +466,40 @@ class LiriQoLyricsRepository: LyricsRepository {
             // `translation` string whose timestamps pair with the
             // lines' offsets within tolerance is the only other
             // accepted form.
+            var ttmlParser: LyricsTTMLParser?
             if let ttml = track.ttml, !ttml.isEmpty {
-                dto.translation = LyricsTranslationVerification.verified(
-                    ttmlTranslation(from: ttml, lineKeys: entries.map(\.key)),
-                    originalLines: lines.map(\.content)
-                )
+                ttmlParser = parseTTML(ttml)
+                if let ttmlParser {
+                let richLines = ttmlParser.karaokeLines()
+                if karaokeLines.isEmpty, richLines.count == entries.count {
+                    karaokeLines = richLines
+                } else {
+                    for index in karaokeLines.indices {
+                        // Same line in the TTML: same text, or the
+                        // same position when the counts agree.
+                        let source = richLines.first {
+                            $0.plainText == karaokeLines[index].plainText
+                                && abs($0.startMs - karaokeLines[index].startMs) < 2000
+                        } ?? (richLines.count == karaokeLines.count ? richLines[index] : nil)
+                        guard let source else { continue }
+                        karaokeLines[index].agentId = source.agentId
+                        karaokeLines[index].agentName = source.agentName
+                        karaokeLines[index].isGroupAgent = source.isGroupAgent
+                        karaokeLines[index].isOppositeAligned = source.isOppositeAligned
+                        karaokeLines[index].backgroundSyllables = source.backgroundSyllables
+                        karaokeLines[index].songPart = source.songPart
+                        karaokeLines[index].translation = source.translation
+                        karaokeLines[index].transliteration = source.transliteration
+                    }
+                }
             }
 
-            if dto.translation == nil, let translationText = track.translation {
-                dto.translation = LyricsTranslationVerification.verified(
-                    translationFromTimedLrc(translationText, dtoLines: lines),
-                    originalLines: lines.map(\.content)
-                )
-            }
-
-            // Handed to the caller instead of the karaoke store directly,
-            // so the result can be cached and replayed as-is.
             var karaoke = karaokeLines.isEmpty ? nil : KaraokeLyricsDto(
                 lines: karaokeLines,
-                songWriters: [],
+                songWriters: ttmlParser?.songwriters ?? [],
                 providerCode: track.provider,
-                providerName: "LiriQo"
+                providerName: "LiriQo",
+                agentNames: ttmlParser.flatMap { $0.agentNames.isEmpty ? nil : $0.agentNames }
             )
 
             // A provider-supplied romanization replaces the line text
@@ -634,16 +647,12 @@ class LiriQoLyricsRepository: LyricsRepository {
     /// passes the key of every DTO line in order, and a translation is
     /// returned only when every key resolves — a partial or shifted
     /// translation is never attached.
-    private func ttmlTranslation(from ttml: String, lineKeys: [String?]) -> LyricsTranslationDto? {
+    private func parseTTML(_ ttml: String) -> LyricsTTMLParser? {
         let parserDelegate = LyricsTTMLParser()
         let xmlParser = XMLParser(data: Data(ttml.utf8))
         xmlParser.delegate = parserDelegate
-
-        guard xmlParser.parse() else {
-            return nil
-        }
-
-        return parserDelegate.translation(matchingLineKeys: lineKeys)
+        guard xmlParser.parse() else { return nil }
+        return parserDelegate
     }
 
     /// Accepts a track's `translation` string only in its timestamped

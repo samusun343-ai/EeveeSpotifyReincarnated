@@ -81,13 +81,29 @@ class LrcRedLyricsRepository: LyricsRepository {
             throw LyricsError.noSuchSong
         }
 
+        // The TTML document is the richest form lrc.red serves:
+        // word/syllable timing with real end times, background
+        // vocals separated, singers, sections, translations and
+        // transliterations. It used to be fetched only for plain
+        // lyrics and (again) for the synced path's translation,
+        // while the synced body came from the flattened enhanced
+        // LRC. Now the TTML is fetched once and is the body when it
+        // parses with timing; the LRC path remains the fallback
+        // when the TTML is missing or untimed, with the already
+        // fetched document still supplying its translation.
+        let ttmlParser = fetchLrcRedTTML(isrc: isrc, track: track)
+        if let ttmlParser, let dto = lyricsFromTTML(ttmlParser, track: track, query: query) {
+            return dto
+        }
+
         switch track.sync ?? "" {
         case "word", "line":
-            return try fetchLrcRedSyncedLyrics(isrc: isrc, track: track, query: query)
+            return try fetchLrcRedSyncedLyrics(isrc: isrc, track: track, query: query,
+                                               ttmlParser: ttmlParser)
         default:
             // "none" (or unknown): the track exists but has no timing.
             // The TTML still carries the text, so serve it as plain lyrics.
-            return try fetchLrcRedPlainLyrics(isrc: isrc, track: track)
+            return try fetchLrcRedPlainLyrics(isrc: isrc, track: track, ttmlParser: ttmlParser)
         }
     }
 
@@ -273,7 +289,8 @@ class LrcRedLyricsRepository: LyricsRepository {
     private func fetchLrcRedSyncedLyrics(
         isrc: String,
         track: LrcRedTrackResponse,
-        query: LyricsSearchQuery
+        query: LyricsSearchQuery,
+        ttmlParser: LyricsTTMLParser? = nil
     ) throws -> LyricsDto {
         let lrcUrl = track.files?.lrc ?? "\(Self.baseUrl)/s/\(isrc).lrc"
         let (data, statusCode) = try LyricsProviderSupport.perform(lrcUrl, session: session, logTag: "lrc.red")
@@ -439,7 +456,8 @@ class LrcRedLyricsRepository: LyricsRepository {
                 lrcRedSyncedTranslation(
                     isrc: isrc,
                     track: track,
-                    lineTexts: timedLines.map(\.text)
+                    lineTexts: timedLines.map(\.text),
+                    ttmlParser: ttmlParser
                 ),
                 originalLines: timedLines.map(\.text)
             )
@@ -501,20 +519,79 @@ class LrcRedLyricsRepository: LyricsRepository {
         return (rawText.trimmingCharacters(in: .whitespaces), words)
     }
 
-    private func fetchLrcRedPlainLyrics(isrc: String, track: LrcRedTrackResponse) throws -> LyricsDto {
+    /// Fetches and parses the track's TTML once, or nil when it is
+    /// missing or unparseable (the caller then falls back to the
+    /// LRC/plain paths exactly as before).
+    private func fetchLrcRedTTML(isrc: String, track: LrcRedTrackResponse) -> LyricsTTMLParser? {
         let ttmlUrl = track.files?.ttml ?? "\(Self.baseUrl)/s/\(isrc).ttml"
-        let (data, statusCode) = try LyricsProviderSupport.perform(ttmlUrl, session: session, logTag: "lrc.red")
+        do {
+            let (data, statusCode) = try LyricsProviderSupport.perform(ttmlUrl, session: session, logTag: "lrc.red")
+            guard statusCode == 200 else {
+                LyricsProviderSupport.logHttpFailure(logTag: "lrc.red", statusCode: statusCode, context: "TTML for \(isrc)")
+                return nil
+            }
+            let parserDelegate = LyricsTTMLParser()
+            let xmlParser = XMLParser(data: data)
+            xmlParser.delegate = parserDelegate
+            guard xmlParser.parse(), !parserDelegate.lines.isEmpty else { return nil }
+            return parserDelegate
+        } catch {
+            writeDebugLog("[lrc.red] TTML fetch for \(isrc) failed: \(error)")
+            return nil
+        }
+    }
 
-        guard statusCode == 200 else {
-            LyricsProviderSupport.logHttpFailure(logTag: "lrc.red", statusCode: statusCode, context: "TTML for \(isrc)")
-            throw LyricsError.noSuchSong
+    /// Builds the DTO (and the custom view's karaoke payload) from
+    /// a parsed TTML document, or nil when it carries no timing —
+    /// the plain path then serves its text. Background vocals stay
+    /// out of the delivered line text (the Spotify payload cannot
+    /// express them) and ride the karaoke payload as sub-lines.
+    private func lyricsFromTTML(_ parser: LyricsTTMLParser, track: LrcRedTrackResponse,
+                                query: LyricsSearchQuery) -> LyricsDto? {
+        let timedLines = parser.lines.filter { $0.beginMs != nil && !$0.text.isEmpty }
+        guard !timedLines.isEmpty, timedLines.count * 2 >= parser.lines.count else {
+            return nil
         }
 
-        let parserDelegate = LyricsTTMLParser()
-        let xmlParser = XMLParser(data: data)
-        xmlParser.delegate = parserDelegate
+        let lines = timedLines.map {
+            LyricsLineDto(content: $0.text.lyricsNoteIfEmpty, offsetMs: $0.beginMs)
+        }
+        var dto = LyricsDto(
+            lines: lines,
+            timeSynced: true,
+            romanization: lines.map(\.content).canBeRomanized ? .canBeRomanized : .original,
+            providerCredit: "lrc.red"
+        )
+        dto.translation = LyricsTranslationVerification.verified(
+            parser.translation(matchingLineKeys: timedLines.map(\.key)),
+            originalLines: timedLines.map(\.text)
+        )
 
-        guard xmlParser.parse(), !parserDelegate.lineEntries.isEmpty else {
+        let karaokeLines = parser.karaokeLines()
+        if !karaokeLines.isEmpty {
+            let karaoke = KaraokeLyricsDto(
+                lines: karaokeLines,
+                songWriters: parser.songwriters.isEmpty ? (track.songwriters ?? []) : parser.songwriters,
+                providerCode: nil,
+                providerName: "lrc.red",
+                agentNames: parser.agentNames.isEmpty ? nil : parser.agentNames
+            )
+            if LyricsDownloadHTTP.isDownloading {
+                LyricsDownloadHTTP.downloadedKaraoke = karaoke
+            } else {
+                KaraokeLyricsStore.shared.recordParsed(
+                    trackId: query.spotifyTrackId,
+                    lyrics: karaoke
+                )
+            }
+        }
+        return dto
+    }
+
+    private func fetchLrcRedPlainLyrics(isrc: String, track: LrcRedTrackResponse,
+                                        ttmlParser: LyricsTTMLParser? = nil) throws -> LyricsDto {
+        guard let parserDelegate = ttmlParser ?? fetchLrcRedTTML(isrc: isrc, track: track),
+              !parserDelegate.lineEntries.isEmpty else {
             throw LyricsError.noSuchSong
         }
 
@@ -551,31 +628,10 @@ class LrcRedLyricsRepository: LyricsRepository {
     private func lrcRedSyncedTranslation(
         isrc: String,
         track: LrcRedTrackResponse,
-        lineTexts: [String]
+        lineTexts: [String],
+        ttmlParser: LyricsTTMLParser? = nil
     ) -> LyricsTranslationDto? {
-        let ttmlUrl = track.files?.ttml ?? "\(Self.baseUrl)/s/\(isrc).ttml"
-
-        let data: Data
-
-        do {
-            let (fetchedData, statusCode) = try LyricsProviderSupport.perform(ttmlUrl, session: session, logTag: "lrc.red")
-
-            guard statusCode == 200 else {
-                LyricsProviderSupport.logHttpFailure(logTag: "lrc.red", statusCode: statusCode, context: "TTML (synced translation) for \(isrc)")
-                return nil
-            }
-
-            data = fetchedData
-        } catch {
-            writeDebugLog("[lrc.red] TTML fetch for synced translation of \(isrc) failed: \(error)")
-            return nil
-        }
-
-        let parserDelegate = LyricsTTMLParser()
-        let xmlParser = XMLParser(data: data)
-        xmlParser.delegate = parserDelegate
-
-        guard xmlParser.parse() else {
+        guard let parserDelegate = ttmlParser ?? fetchLrcRedTTML(isrc: isrc, track: track) else {
             return nil
         }
 

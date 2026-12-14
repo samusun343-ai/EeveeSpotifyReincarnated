@@ -151,6 +151,9 @@ class SpicyLyricsRepository: LyricsRepository {
             var transliteratedSyllables: [KaraokeSyllableDto]?
             var startMs: Int
             var endMs: Int
+            var isOppositeAligned: Bool?
+            var backgroundSyllables: [KaraokeSyllableDto]?
+            var songPart: String?
         }
 
         var parsed: [ParsedLine] = []
@@ -204,7 +207,10 @@ class SpicyLyricsRepository: LyricsRepository {
                 syllables: karaokeSyllables,
                 transliteratedSyllables: transliteratedSyllables,
                 startMs: lineStartMs,
-                endMs: lineEndMs
+                endMs: lineEndMs,
+                isOppositeAligned: SpicyLyricsRepository.oppositeAligned(entry),
+                backgroundSyllables: SpicyLyricsRepository.backgroundSyllables(entry),
+                songPart: SpicyLyricsRepository.songPart(entry)
             ))
         }
 
@@ -233,7 +239,10 @@ class SpicyLyricsRepository: LyricsRepository {
                 karaokeLines.append(KaraokeLineDto(
                     syllables: servedSyllables,
                     startMs: line.startMs,
-                    endMs: line.endMs
+                    endMs: line.endMs,
+                    isOppositeAligned: line.isOppositeAligned,
+                    backgroundSyllables: line.backgroundSyllables,
+                    songPart: line.songPart
                 ))
             }
         }
@@ -308,7 +317,9 @@ class SpicyLyricsRepository: LyricsRepository {
         // Collected first, like the Syllable path: the Lead-level
         // transliteration is adopted only when romanization is
         // requested and every Vocal line carries one (audit SP-3).
-        var collected: [(text: String, transliteratedText: String?, startMs: Int?, endMs: Int?)] = []
+        var collected: [(text: String, transliteratedText: String?, startMs: Int?, endMs: Int?,
+                         isOppositeAligned: Bool?, backgroundSyllables: [KaraokeSyllableDto]?,
+                         songPart: String?)] = []
 
         for entry in content {
             guard entry["Type"]?.stringValue == "Vocal" else { continue }
@@ -320,7 +331,10 @@ class SpicyLyricsRepository: LyricsRepository {
                 text: text,
                 transliteratedText: (transliteration?.isEmpty == false) ? transliteration : nil,
                 startMs: startTime.map { Int($0 * 1000) },
-                endMs: endTime.map { Int($0 * 1000) }
+                endMs: endTime.map { Int($0 * 1000) },
+                isOppositeAligned: SpicyLyricsRepository.oppositeAligned(entry),
+                backgroundSyllables: SpicyLyricsRepository.backgroundSyllables(entry),
+                songPart: SpicyLyricsRepository.songPart(entry)
             ))
         }
 
@@ -345,7 +359,10 @@ class SpicyLyricsRepository: LyricsRepository {
                     KaraokeSyllableDto(text: String($0), startMs: lineStartMs, endMs: lineStartMs, isPartOfWord: false)
                 },
                 startMs: lineStartMs,
-                endMs: lineEndMs
+                endMs: lineEndMs,
+                isOppositeAligned: SpicyLyricsRepository.oppositeAligned(entry),
+                backgroundSyllables: SpicyLyricsRepository.backgroundSyllables(entry),
+                songPart: SpicyLyricsRepository.songPart(entry)
             ))
         }
 
@@ -449,6 +466,35 @@ class SpicyLyricsRepository: LyricsRepository {
 
     private func emptyDto() -> LyricsDto {
         LyricsDto(lines: [], timeSynced: false, romanization: .original)
+    }
+
+
+    /// Duet/background/section fields, read defensively: the
+    /// payload shapes vary by source (`OppositeAligned` on the
+    /// entry or its Lead, `Background` as a Lead-like object or a
+    /// bare syllable array).
+    private static func oppositeAligned(_ entry: SpicyLyricsJSON) -> Bool? {
+        entry["OppositeAligned"]?.boolValue ?? entry["Lead"]?["OppositeAligned"]?.boolValue
+    }
+
+    private static func backgroundSyllables(_ entry: SpicyLyricsJSON) -> [KaraokeSyllableDto]? {
+        let background = entry["Background"] ?? entry["Lead"]?["Background"]
+        guard let background else { return nil }
+        if let syllables = background["Syllables"]?.arrayValue, !syllables.isEmpty {
+            let parsed = SpicyLyricsRepository.syllables(
+                syllables, lineText: background["Text"]?.stringValue)
+            return parsed.isEmpty ? nil : parsed
+        }
+        if let syllables = background.arrayValue, !syllables.isEmpty {
+            let parsed = SpicyLyricsRepository.syllables(syllables)
+            return parsed.isEmpty ? nil : parsed
+        }
+        return nil
+    }
+
+    private static func songPart(_ entry: SpicyLyricsJSON) -> String? {
+        entry["SongPart"]?.stringValue ?? entry["SongPartName"]?.stringValue
+            ?? entry["Lead"]?["SongPart"]?.stringValue
     }
 
     // MARK: Attribution
