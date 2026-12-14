@@ -776,6 +776,33 @@ enum CascadeMerger {
             starts[index] = starts[index - 1]
         }
 
+        // Donor word index ranges per donor line, so each base
+        // line can inherit the TTML metadata (singer, background
+        // vocals, section, translation) of the donor line its
+        // anchored words came from. Without this the cascade
+        // silently stripped everything the TTML parser recovered.
+        var donorLineWordRanges: [Range<Int>] = []
+        var donorWordCursor = 0
+        for donorLine in donor.lines {
+            let count = donorWords(of: donorLine)
+                .filter { !streamWord($0.text).isEmpty }.count
+            donorLineWordRanges.append(donorWordCursor..<(donorWordCursor + count))
+            donorWordCursor += count
+        }
+        func donorLine(forBaseLine lineIndex: Int) -> KaraokeLineDto? {
+            let range = assessment.baseLineWordRanges[lineIndex]
+            var votes: [Int: Int] = [:]
+            for wordIndex in range {
+                guard let donorIndex = assessment.anchors[wordIndex] else { continue }
+                if let donorLineIndex = donorLineWordRanges.firstIndex(where: { $0.contains(donorIndex) }) {
+                    votes[donorLineIndex, default: 0] += 1
+                }
+            }
+            guard let best = votes.max(by: { $0.value < $1.value })?.key,
+                  donor.lines.indices.contains(best) else { return nil }
+            return donor.lines[best]
+        }
+
         // One syllable per base word, over the base's own tokens.
         var lines: [KaraokeLineDto] = []
         for (lineIndex, baseLine) in base.enumerated() {
@@ -792,7 +819,26 @@ enum CascadeMerger {
             }
             let lineStart = syllables.first?.startMs ?? (baseLine.offsetMs ?? 0)
             let lineEnd = syllables.last?.endMs ?? lineStart
-            lines.append(KaraokeLineDto(syllables: syllables, startMs: lineStart, endMs: lineEnd))
+            var line = KaraokeLineDto(syllables: syllables, startMs: lineStart, endMs: lineEnd)
+            if let source = donorLine(forBaseLine: lineIndex) {
+                line.agentId = source.agentId
+                line.agentName = source.agentName
+                line.isGroupAgent = source.isGroupAgent
+                line.isOppositeAligned = source.isOppositeAligned
+                line.songPart = source.songPart
+                line.translation = source.translation
+                line.transliteration = source.transliteration
+                if let background = source.backgroundSyllables {
+                    let shift = lineStart - source.startMs
+                    line.backgroundSyllables = background.map {
+                        KaraokeSyllableDto(text: $0.text,
+                                           startMs: max(0, $0.startMs + shift),
+                                           endMs: max(0, $0.endMs + shift),
+                                           isPartOfWord: $0.isPartOfWord)
+                    }
+                }
+            }
+            lines.append(line)
         }
 
         var karaoke = donor
