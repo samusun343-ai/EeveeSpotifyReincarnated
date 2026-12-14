@@ -531,6 +531,7 @@ enum LyricsTextRecolorView {
     static func apply(in root: UIView) {
         let trackId = KaraokePlaybackTracker.shared.currentTrackId()
             ?? KaraokePlaybackTracker.shared.playerReportedTrackId()
+        applyDuetAlignment(in: root, trackId: trackId)
         let settings = UserDefaults.lyricsColors
         guard let recolor = LyricsDeliveredColors.textRecolor(
             trackId: trackId, settings: settings) else { return }
@@ -559,6 +560,59 @@ enum LyricsTextRecolorView {
         if loggedKey != key {
             loggedKey = key
             eeveeLog("[EeveeSpotify][Glass] Lyrics text recolored on cached payload: %d labels", changed)
+        }
+    }
+
+    /// Duet left/right on Spotify's own lyrics card/page. The
+    /// delivered protobuf cannot carry singer sides, but the
+    /// karaoke store holds them (TTML/Spicy): match each rendered
+    /// label's text against the store's lines and set its
+    /// alignment — lead leading, other singer trailing, group
+    /// centered. A text sung by both sides is ambiguous and left
+    /// alone. Runs with the recolor watch, so labels Spotify
+    /// rebuilds as lines advance are re-aligned.
+    private static func applyDuetAlignment(in root: UIView, trackId: String?) {
+        guard UserDefaults.karaokeOptions.duetAlignment,
+              let trackId,
+              let karaoke = KaraokeLyricsStore.shared.lyrics(forTrackId: trackId),
+              karaoke.lines.contains(where: { $0.isOppositeAligned == true })
+        else { return }
+        func normalize(_ text: String) -> String {
+            text.lowercased().filter { $0.isLetter || $0.isNumber }
+        }
+        var sides: [String: NSTextAlignment] = [:]
+        var ambiguous = Set<String>()
+        for line in karaoke.lines {
+            let key = normalize(line.plainText)
+            guard !key.isEmpty else { continue }
+            let side: NSTextAlignment = line.isGroupAgent == true ? .center
+                : (line.isOppositeAligned == true ? .right : .left)
+            if let existing = sides[key], existing != side {
+                ambiguous.insert(key)
+            } else {
+                sides[key] = side
+            }
+        }
+        var queue = [root]
+        var index = 0
+        while index < queue.count {
+            let view = queue[index]
+            index += 1
+            queue += view.subviews
+            guard let label = view as? UILabel,
+                  let text = label.text, !text.isEmpty else { continue }
+            let key = normalize(text)
+            guard let side = sides[key], !ambiguous.contains(key),
+                  label.textAlignment != side else { continue }
+            label.textAlignment = side
+            if let attributed = label.attributedText, attributed.length > 0 {
+                let mutable = NSMutableAttributedString(attributedString: attributed)
+                let style = NSMutableParagraphStyle()
+                style.alignment = side
+                mutable.addAttribute(.paragraphStyle, value: style,
+                                     range: NSRange(location: 0, length: mutable.length))
+                label.attributedText = mutable
+            }
         }
     }
 
