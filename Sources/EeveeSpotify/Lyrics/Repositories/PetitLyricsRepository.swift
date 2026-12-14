@@ -253,7 +253,13 @@ class PetitLyricsRepository: LyricsRepository {
                 if LyricsDownloadHTTP.isDownloading {
                     LyricsDownloadHTTP.downloadedKaraoke = karaoke
                 } else if !query.spotifyTrackId.isEmpty {
-                    KaraokeLyricsStore.shared.set(trackId: query.spotifyTrackId, lyrics: karaoke)
+                    // Recorded, not published, like every other
+                    // provider (audit2 A-1): the delivery path
+                    // (single-source publish / cascade adoption)
+                    // decides what reaches the display slot. Petit
+                    // was the one provider still publishing at parse
+                    // time, bypassing the cascade gate.
+                    KaraokeLyricsStore.shared.recordParsed(trackId: query.spotifyTrackId, lyrics: karaoke)
                 }
             }
             

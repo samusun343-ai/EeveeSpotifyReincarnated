@@ -264,6 +264,7 @@ private func publishFetchedKaraokeLyrics(_ dto: LyricsDto, trackId: String, sour
         return
     }
     guard !KaraokeLyricsStore.shared.wasSet(trackId: trackId, since: mark) else { return }
+    writeDebugLog("[Karaoke] \(trackId): no word sync recorded from \(source.description), publishing line-synced fill")
     guard let karaoke = KaraokeLyricsDto.lineSynced(from: dto, providerName: source.description) else { return }
     KaraokeLyricsStore.shared.set(trackId: trackId, lyrics: karaoke)
 }
