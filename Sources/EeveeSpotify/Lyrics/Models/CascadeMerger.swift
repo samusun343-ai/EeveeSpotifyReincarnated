@@ -464,6 +464,47 @@ enum CascadeMerger {
         text.split(whereSeparator: { $0.isWhitespace }).map(String.init)
     }
 
+    /// Stream units of one normalized token. CJK text has no word
+    /// spaces: the official (PetitLyrics) line tokenizes by
+    /// whitespace into whole phrases ("人生一度きり"), while a
+    /// syllable donor's words are fragments ("人生", "一度",
+    /// "きり"), so bag-of-words identity compared unlike units and
+    /// a same-performance Japanese pair measured recall 0.835 —
+    /// below the 0.95 gate — rejecting every wordSync donor
+    /// (device log 2026-12-14, R.Y.U.S.E.I.: Spicy opposite=26 and
+    /// LiriQo both rejected). Splitting CJK runs into single
+    /// characters on BOTH sides makes the units comparable;
+    /// non-CJK runs stay whole words.
+    static func streamUnits(_ token: String) -> [String] {
+        let word = streamWord(token)
+        guard !word.isEmpty else { return [] }
+        func isCJK(_ scalar: Unicode.Scalar) -> Bool {
+            switch scalar.value {
+            case 0x3040...0x30FF,   // Hiragana + Katakana
+                 0x3400...0x4DBF,   // Han extension A
+                 0x4E00...0x9FFF,   // Han
+                 0xAC00...0xD7AF,   // Hangul syllables
+                 0xF900...0xFAFF:   // Han compatibility
+                return true
+            default:
+                return false
+            }
+        }
+        guard word.unicodeScalars.contains(where: isCJK) else { return [word] }
+        var units: [String] = []
+        var run = ""
+        for scalar in word.unicodeScalars {
+            if isCJK(scalar) {
+                if !run.isEmpty { units.append(run); run = "" }
+                units.append(String(scalar))
+            } else {
+                run.unicodeScalars.append(scalar)
+            }
+        }
+        if !run.isEmpty { units.append(run) }
+        return units
+    }
+
     static func assessIdentity(base: [CascadeLine], donorLines: [DonorLine]) -> IdentityAssessment {
         // Base word stream: tokens of every line, normalized; tokens
         // that normalize to nothing (♪, "(2x)" keeps "2x") drop out.
@@ -472,8 +513,7 @@ enum CascadeMerger {
         for line in base {
             let start = baseWords.count
             for token in lineTokens(line.content) {
-                let word = streamWord(token)
-                if !word.isEmpty { baseWords.append(word) }
+                baseWords.append(contentsOf: streamUnits(token))
             }
             baseLineWordRanges.append(start..<baseWords.count)
         }
@@ -495,14 +535,25 @@ enum CascadeMerger {
                 }
             }
         }
-        let donorStream = donorWords.map { streamWord($0.text) }.filter { !$0.isEmpty }
-        // Rebuild donorWords in lockstep with the filtered stream:
-        // words that normalize to nothing cannot anchor anything.
+        // Expand donor words into the same stream units the base
+        // uses (CJK characters), splitting a word's timing evenly
+        // across its units; words that normalize to nothing cannot
+        // anchor anything and drop out in lockstep.
+        var donorStream: [String] = []
         var timedDonorWords: [DonorWord] = []
         var timedDonorLineStarts: [Int?] = []
-        for (index, word) in donorWords.enumerated() where !streamWord(word.text).isEmpty {
-            timedDonorWords.append(word)
-            timedDonorLineStarts.append(donorWordLineStarts[index])
+        for (index, word) in donorWords.enumerated() {
+            let units = streamUnits(word.text)
+            guard !units.isEmpty else { continue }
+            let span = max(word.endMs - word.startMs, 0)
+            for (unitIndex, unit) in units.enumerated() {
+                donorStream.append(unit)
+                timedDonorWords.append(DonorWord(
+                    text: unit,
+                    startMs: word.startMs + span * unitIndex / units.count,
+                    endMs: word.startMs + span * (unitIndex + 1) / units.count))
+                timedDonorLineStarts.append(donorWordLineStarts[index])
+            }
         }
 
         // Bag-of-words identity.
@@ -533,14 +584,14 @@ enum CascadeMerger {
         // in order) for the residual guard and offset derivation.
         var donorPool: [String: [Int]] = [:]
         for (index, line) in donorLines.enumerated() {
-            let key = lineTokens(line.text).map(streamWord).filter { !$0.isEmpty }.joined(separator: " ")
+            let key = lineTokens(line.text).flatMap(streamUnits).joined(separator: " ")
             donorPool[key, default: []].append(index)
         }
         var lineAnchors: [Int: Int] = [:]
         var drifts: [Double] = []
         var usedDonor = Set<Int>()
         for (index, line) in base.enumerated() {
-            let key = lineTokens(line.content).map(streamWord).filter { !$0.isEmpty }.joined(separator: " ")
+            let key = lineTokens(line.content).flatMap(streamUnits).joined(separator: " ")
             guard !key.isEmpty else { continue }
             for donorIndex in donorPool[key] ?? [] where !usedDonor.contains(donorIndex) {
                 guard let donorStart = donorLines[donorIndex].startMs else { continue }
@@ -805,8 +856,10 @@ enum CascadeMerger {
         var donorLineWordRanges: [Range<Int>] = []
         var donorWordCursor = 0
         for donorLine in donor.lines {
+            // Units, matching the expanded donor stream the anchors
+            // index into (CJK words expand to characters).
             let count = Self.donorWords(of: donorLine)
-                .filter { !streamWord($0.text).isEmpty }.count
+                .reduce(0) { $0 + streamUnits($1.text).count }
             donorLineWordRanges.append(donorWordCursor..<(donorWordCursor + count))
             donorWordCursor += count
         }
@@ -830,13 +883,19 @@ enum CascadeMerger {
             let range = assessment.baseLineWordRanges[lineIndex]
             let tokens = lineTokens(baseLine.content).filter { !streamWord($0).isEmpty }
             var syllables: [KaraokeSyllableDto] = []
-            for (offset, token) in tokens.enumerated() {
-                let wordIndex = range.lowerBound + offset
-                let start = starts[wordIndex]
-                let end = wordIndex + 1 < starts.count ? starts[wordIndex + 1] : start + 300
+            // A token may span several stream units (CJK characters);
+            // its timing is its first unit's start to the next
+            // token's first unit.
+            var unitCursor = range.lowerBound
+            for token in tokens {
+                let unitCount = max(streamUnits(token).count, 1)
+                let start = starts[min(unitCursor, starts.count - 1)]
+                let nextIndex = unitCursor + unitCount
+                let end = nextIndex < starts.count ? starts[nextIndex] : start + 300
                 syllables.append(KaraokeSyllableDto(
                     text: token, startMs: start, endMs: max(end, start), isPartOfWord: false
                 ))
+                unitCursor = nextIndex
             }
             let lineStart = syllables.first?.startMs ?? (baseLine.offsetMs ?? 0)
             let lineEnd = syllables.last?.endMs ?? lineStart
