@@ -189,21 +189,21 @@ private struct KaraokeScrollingLines: View {
 
                     ForEach(Array(layouts.enumerated()), id: \.offset) { index, layout in
                         let line = lyrics.lines.indices.contains(index) ? lyrics.lines[index] : nil
-                        let lineAlignment = line.map { lineAlignment(for: $0, base: alignment) } ?? alignment
+                        let resolvedAlignment = line.map { lineAlignment(for: $0, base: alignment) } ?? alignment
                         let active = activeIndices
-                        VStack(alignment: lineAlignment, spacing: 6) {
+                        VStack(alignment: resolvedAlignment, spacing: 6) {
                             if options.songPartHeadings, let part = line?.songPart, !part.isEmpty,
                                index == 0 || lyrics.lines[index - 1].songPart != part {
                                 Text(part.uppercased())
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundColor(.white.opacity(0.45))
-                                    .frame(maxWidth: .infinity, alignment: Alignment(horizontal: lineAlignment, vertical: .center))
+                                    .frame(maxWidth: .infinity, alignment: Alignment(horizontal: resolvedAlignment, vertical: .center))
                             }
                             if options.duetAlignment, let name = line?.agentName, !name.isEmpty {
                                 Text(name)
                                     .font(.system(size: 12, weight: .medium))
                                     .foregroundColor(.white.opacity(0.4))
-                                    .frame(maxWidth: .infinity, alignment: Alignment(horizontal: lineAlignment, vertical: .center))
+                                    .frame(maxWidth: .infinity, alignment: Alignment(horizontal: resolvedAlignment, vertical: .center))
                             }
                             KaraokeLineView(
                                 layout: layout,
@@ -213,7 +213,7 @@ private struct KaraokeScrollingLines: View {
                                 currentMs: lineMs(for: index, active: active),
                                 isActiveLine: active.contains(index),
                                 availableWidth: max(0, screenWidth - horizontalPadding * 2),
-                                alignment: lineAlignment
+                                alignment: resolvedAlignment
                             )
                             if options.backgroundVocals,
                                let background = line?.backgroundSyllables, !background.isEmpty {
@@ -226,7 +226,7 @@ private struct KaraokeScrollingLines: View {
                                     currentMs: lineMs(for: index, active: active),
                                     isActiveLine: active.contains(index),
                                     availableWidth: max(0, screenWidth - horizontalPadding * 2),
-                                    alignment: lineAlignment,
+                                    alignment: resolvedAlignment,
                                     fontSize: 19
                                 )
                                 .opacity(0.75)
@@ -237,8 +237,8 @@ private struct KaraokeScrollingLines: View {
                                     Text(translation)
                                         .font(.system(size: 16, weight: .medium))
                                         .foregroundColor(.white.opacity(active.contains(index) ? 0.75 : 0.4))
-                                        .multilineTextAlignment(textAlignment(lineAlignment))
-                                        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: lineAlignment, vertical: .center))
+                                        .multilineTextAlignment(textAlignment(resolvedAlignment))
+                                        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: resolvedAlignment, vertical: .center))
                                 }
                                 if let transliteration = line.transliteration, !transliteration.isEmpty,
                                    transliteration != line.plainText,
@@ -246,8 +246,8 @@ private struct KaraokeScrollingLines: View {
                                     Text(transliteration)
                                         .font(.system(size: 15, weight: .regular))
                                         .foregroundColor(.white.opacity(active.contains(index) ? 0.6 : 0.35))
-                                        .multilineTextAlignment(textAlignment(lineAlignment))
-                                        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: lineAlignment, vertical: .center))
+                                        .multilineTextAlignment(textAlignment(resolvedAlignment))
+                                        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: resolvedAlignment, vertical: .center))
                                 }
                             }
                         }
