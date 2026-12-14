@@ -107,12 +107,13 @@ struct KaraokeLineView: View {
     let isActiveLine: Bool
     let availableWidth: CGFloat
     let alignment: HorizontalAlignment
+    var fontSize: CGFloat = 28
 
     var body: some View {
         let colors = KaraokeWordColors.current
         KaraokeFlowLayout(spacing: 8, alignment: alignment) {
             ForEach(Array(layout.words.enumerated()), id: \.offset) { index, word in
-                KaraokeWordView(syllables: word, currentMs: currentMs, isActiveLine: isActiveLine, isRTL: layout.isRTL, colors: colors)
+                KaraokeWordView(syllables: word, currentMs: currentMs, isActiveLine: isActiveLine, isRTL: layout.isRTL, colors: colors, fontSize: fontSize)
                     .karaokeJoinedToPrevious(layout.joinsPrevious[index])
             }
         }
@@ -133,6 +134,7 @@ private struct KaraokeWordView: View {
     let isActiveLine: Bool
     let isRTL: Bool
     let colors: KaraokeWordColors
+    var fontSize: CGFloat = 28
 
     private var wordStartMs: Int { syllables.first?.startMs ?? 0 }
     private var wordEndMs: Int { syllables.last?.endMs ?? wordStartMs }
@@ -159,13 +161,14 @@ private struct KaraokeWordView: View {
                     currentMs: currentMs,
                     isActiveLine: isActiveLine,
                     isRTL: isRTL,
-                    colors: colors
+                    colors: colors,
+                    fontSize: fontSize
                 )
             }
         }
         .scaleEffect(scale)
-        // Curve offsets are em fractions; 28 is the syllable font size.
-        .offset(y: CGFloat(yOffsetFraction) * 28)
+        // Curve offsets are em fractions of the syllable font size.
+        .offset(y: CGFloat(yOffsetFraction) * fontSize)
         .shadow(color: colors.sung.opacity(glow * 0.8), radius: CGFloat(glow * 8))
         .animation(.linear(duration: 1.0 / 30.0), value: wordProgress)
     }
@@ -178,6 +181,7 @@ private struct KaraokeSyllableTextView: View {
     let isActiveLine: Bool
     let isRTL: Bool
     let colors: KaraokeWordColors
+    var fontSize: CGFloat = 28
 
     // LinearGradient never mirrors .leading/.trailing for RTL, so pick the physical edges here.
     private var gradientStart: UnitPoint { isRTL ? .trailing : .leading }
@@ -201,7 +205,7 @@ private struct KaraokeSyllableTextView: View {
         // the fallback needs no special case.
         let fill = colors.highlight ? progress : (isActiveLine ? 1 : progress)
         Text(syllable.text)
-            .font(.system(size: 28, weight: .bold))
+            .font(.system(size: fontSize, weight: .bold))
             .foregroundStyle(
                 LinearGradient(
                     stops: [

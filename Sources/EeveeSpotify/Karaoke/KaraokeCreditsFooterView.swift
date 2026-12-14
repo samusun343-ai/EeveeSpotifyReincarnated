@@ -31,12 +31,19 @@ struct KaraokeCreditsFooterView: View {
         let maker = nonEmpty(lyrics.makerName)
         let uploader = nonEmpty(lyrics.uploaderName)
 
-        if !lyrics.songWriters.isEmpty || providerLabel != nil || maker != nil || uploader != nil {
+        let singers = (lyrics.agentNames ?? [:]).values.sorted()
+        if !lyrics.songWriters.isEmpty || providerLabel != nil || maker != nil || uploader != nil || !singers.isEmpty {
             VStack(alignment: .center, spacing: 4) {
                 if !lyrics.songWriters.isEmpty {
                     Text("\("lyrics_written_by".localized) \(lyrics.songWriters.joined(separator: ", "))")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundColor(.white.opacity(0.55))
+                        .multilineTextAlignment(.center)
+                }
+                if !singers.isEmpty {
+                    Text(singers.joined(separator: " · "))
+                        .font(.system(size: 12, weight: .regular))
+                        .foregroundColor(.white.opacity(0.4))
                         .multilineTextAlignment(.center)
                 }
                 if let providerLabel = providerLabel {

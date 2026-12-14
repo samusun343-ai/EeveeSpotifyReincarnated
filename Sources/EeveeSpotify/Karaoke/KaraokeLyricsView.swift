@@ -130,10 +130,51 @@ private struct KaraokeScrollingLines: View {
 
     private let horizontalPadding: CGFloat = 24
 
-    private func lineMs(for index: Int) -> Int {
-        guard let active = activeLineIndex else { return -1 }
-        if index == active { return currentMs }
-        return index < active ? Int.max / 2 : -1
+    /// Lines being sung right now. Overlapping parts (lead +
+    /// background, duet overlap) light up together instead of the
+    /// single latest-started line winning; the scroll anchor stays
+    /// the latest-started line.
+    private var activeIndices: Set<Int> {
+        var result = Set<Int>()
+        for (index, line) in lyrics.lines.enumerated() {
+            let backgroundEnd = line.backgroundSyllables?.last?.endMs ?? line.endMs
+            if currentMs >= line.startMs, currentMs < max(line.endMs, backgroundEnd) {
+                result.insert(index)
+            }
+        }
+        if let activeLineIndex { result.insert(activeLineIndex) }
+        return result
+    }
+
+    private func lineMs(for index: Int, active: Set<Int>) -> Int {
+        if active.contains(index) { return currentMs }
+        guard lyrics.lines.indices.contains(index) else { return -1 }
+        return lyrics.lines[index].endMs <= currentMs ? Int.max / 2 : -1
+    }
+
+    private var hasDuet: Bool {
+        lyrics.lines.contains { $0.isOppositeAligned == true }
+    }
+
+    /// Per-line alignment: group lines centered, the other singer
+    /// on the opposite side, the lead on the configured side (the
+    /// leading side when the configured alignment is centered and
+    /// the song is a duet, so the two singers actually separate).
+    private func alignment(for line: KaraokeLineDto, base: HorizontalAlignment) -> HorizontalAlignment {
+        guard options.duetAlignment, hasDuet else { return base }
+        if line.isGroupAgent == true { return .center }
+        if line.isOppositeAligned == true {
+            return base == .trailing ? .leading : .trailing
+        }
+        return base == .center ? .leading : base
+    }
+
+    private func textAlignment(_ alignment: HorizontalAlignment) -> TextAlignment {
+        switch alignment {
+        case .leading: return .leading
+        case .trailing: return .trailing
+        default: return .center
+        }
     }
 
     var body: some View {
@@ -147,17 +188,69 @@ private struct KaraokeScrollingLines: View {
                     Spacer().frame(height: 80)
 
                     ForEach(Array(layouts.enumerated()), id: \.offset) { index, layout in
-                        KaraokeLineView(
-                            layout: layout,
-                            // Only the line being sung needs the live position. The others get a constant
-                            // (before / after the whole line), so SwiftUI sees unchanged input and does not
-                            // redraw them on every frame.
-                            currentMs: lineMs(for: index),
-
-                            isActiveLine: index == activeLineIndex,
-                            availableWidth: max(0, screenWidth - horizontalPadding * 2),
-                            alignment: alignment
-                        )
+                        let line = lyrics.lines.indices.contains(index) ? lyrics.lines[index] : nil
+                        let lineAlignment = line.map { alignment(for: $0, base: alignment) } ?? alignment
+                        let active = activeIndices
+                        VStack(alignment: lineAlignment, spacing: 6) {
+                            if options.songPartHeadings, let part = line?.songPart, !part.isEmpty,
+                               index == 0 || lyrics.lines[index - 1].songPart != part {
+                                Text(part.uppercased())
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(.white.opacity(0.45))
+                                    .frame(maxWidth: .infinity, alignment: Alignment(horizontal: lineAlignment, vertical: .center))
+                            }
+                            if options.duetAlignment, let name = line?.agentName, !name.isEmpty {
+                                Text(name)
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundColor(.white.opacity(0.4))
+                                    .frame(maxWidth: .infinity, alignment: Alignment(horizontal: lineAlignment, vertical: .center))
+                            }
+                            KaraokeLineView(
+                                layout: layout,
+                                // Only lines being sung need the live position. The others get a constant
+                                // (before / after the whole line), so SwiftUI sees unchanged input and does not
+                                // redraw them on every frame.
+                                currentMs: lineMs(for: index, active: active),
+                                isActiveLine: active.contains(index),
+                                availableWidth: max(0, screenWidth - horizontalPadding * 2),
+                                alignment: lineAlignment
+                            )
+                            if options.backgroundVocals,
+                               let background = line?.backgroundSyllables, !background.isEmpty {
+                                KaraokeLineView(
+                                    layout: KaraokeLineLayout(
+                                        words: KaraokeLineDto(syllables: background, startMs: line?.startMs ?? 0,
+                                                              endMs: line?.endMs ?? 0).words,
+                                        isRTL: layout.isRTL
+                                    ),
+                                    currentMs: lineMs(for: index, active: active),
+                                    isActiveLine: active.contains(index),
+                                    availableWidth: max(0, screenWidth - horizontalPadding * 2),
+                                    alignment: lineAlignment,
+                                    fontSize: 19
+                                )
+                                .opacity(0.75)
+                            }
+                            if options.lineTranslation, let line {
+                                if let translation = line.translation, !translation.isEmpty,
+                                   translation != line.plainText {
+                                    Text(translation)
+                                        .font(.system(size: 16, weight: .medium))
+                                        .foregroundColor(.white.opacity(active.contains(index) ? 0.75 : 0.4))
+                                        .multilineTextAlignment(textAlignment(lineAlignment))
+                                        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: lineAlignment, vertical: .center))
+                                }
+                                if let transliteration = line.transliteration, !transliteration.isEmpty,
+                                   transliteration != line.plainText,
+                                   transliteration != line.translation {
+                                    Text(transliteration)
+                                        .font(.system(size: 15, weight: .regular))
+                                        .foregroundColor(.white.opacity(active.contains(index) ? 0.6 : 0.35))
+                                        .multilineTextAlignment(textAlignment(lineAlignment))
+                                        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: lineAlignment, vertical: .center))
+                                }
+                            }
+                        }
                         .id(index)
                         .padding(.horizontal, horizontalPadding)
                         .scaleEffect(x: 1, y: flip)

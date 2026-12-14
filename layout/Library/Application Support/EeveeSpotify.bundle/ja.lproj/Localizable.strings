@@ -377,6 +377,10 @@ debug_logging = "デバッグログ記録";
 karaoke_enabled = "カスタム歌詞ビュー";
 karaoke_blur_intensity = "ぼかしの強さ";
 karaoke_word_sync_highlight = "単語同期がある時は単語で色付け";
+karaoke_duet_alignment = "デュエットの左右振り分け";
+karaoke_background_vocals = "背景ボーカルを表示";
+karaoke_song_part_headings = "セクション見出し（Verse/Chorus等）";
+karaoke_line_translation = "行ごとの翻訳・発音を表示";
 
 /* MARK: Added to match en.lproj */
 
