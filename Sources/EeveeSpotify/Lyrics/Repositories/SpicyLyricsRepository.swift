@@ -360,9 +360,9 @@ class SpicyLyricsRepository: LyricsRepository {
                 },
                 startMs: lineStartMs,
                 endMs: lineEndMs,
-                isOppositeAligned: SpicyLyricsRepository.oppositeAligned(entry),
-                backgroundSyllables: SpicyLyricsRepository.backgroundSyllables(entry),
-                songPart: SpicyLyricsRepository.songPart(entry)
+                isOppositeAligned: entry.isOppositeAligned,
+                backgroundSyllables: entry.backgroundSyllables,
+                songPart: entry.songPart
             ))
         }
 

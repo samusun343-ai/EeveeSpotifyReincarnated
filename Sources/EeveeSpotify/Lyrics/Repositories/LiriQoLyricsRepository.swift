@@ -470,13 +470,29 @@ class LiriQoLyricsRepository: LyricsRepository {
             if let ttml = track.ttml, !ttml.isEmpty {
                 ttmlParser = parseTTML(ttml)
                 if let ttmlParser {
+                    dto.translation = LyricsTranslationVerification.verified(
+                        ttmlParser.translation(matchingLineKeys: entries.map(\.key)),
+                        originalLines: lines.map(\.content)
+                    )
+                }
+            }
+
+            if dto.translation == nil, let translationText = track.translation {
+                dto.translation = LyricsTranslationVerification.verified(
+                    translationFromTimedLrc(translationText, dtoLines: lines),
+                    originalLines: lines.map(\.content)
+                )
+            }
+
+            // The embedded TTML carries what the flattened timed
+            // JSON drops: singers, background vocals, sections,
+            // per-line translation/transliteration, songwriters.
+            if let ttmlParser {
                 let richLines = ttmlParser.karaokeLines()
                 if karaokeLines.isEmpty, richLines.count == entries.count {
                     karaokeLines = richLines
                 } else {
                     for index in karaokeLines.indices {
-                        // Same line in the TTML: same text, or the
-                        // same position when the counts agree.
                         let source = richLines.first {
                             $0.plainText == karaokeLines[index].plainText
                                 && abs($0.startMs - karaokeLines[index].startMs) < 2000

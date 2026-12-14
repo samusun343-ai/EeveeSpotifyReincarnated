@@ -160,7 +160,7 @@ private struct KaraokeScrollingLines: View {
     /// on the opposite side, the lead on the configured side (the
     /// leading side when the configured alignment is centered and
     /// the song is a duet, so the two singers actually separate).
-    private func alignment(for line: KaraokeLineDto, base: HorizontalAlignment) -> HorizontalAlignment {
+    private func lineAlignment(for line: KaraokeLineDto, base: HorizontalAlignment) -> HorizontalAlignment {
         guard options.duetAlignment, hasDuet else { return base }
         if line.isGroupAgent == true { return .center }
         if line.isOppositeAligned == true {
@@ -189,7 +189,7 @@ private struct KaraokeScrollingLines: View {
 
                     ForEach(Array(layouts.enumerated()), id: \.offset) { index, layout in
                         let line = lyrics.lines.indices.contains(index) ? lyrics.lines[index] : nil
-                        let lineAlignment = line.map { alignment(for: $0, base: alignment) } ?? alignment
+                        let lineAlignment = line.map { lineAlignment(for: $0, base: alignment) } ?? alignment
                         let active = activeIndices
                         VStack(alignment: lineAlignment, spacing: 6) {
                             if options.songPartHeadings, let part = line?.songPart, !part.isEmpty,

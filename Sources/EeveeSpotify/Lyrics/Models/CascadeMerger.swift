@@ -784,7 +784,7 @@ enum CascadeMerger {
         var donorLineWordRanges: [Range<Int>] = []
         var donorWordCursor = 0
         for donorLine in donor.lines {
-            let count = donorWords(of: donorLine)
+            let count = Self.donorWords(of: donorLine)
                 .filter { !streamWord($0.text).isEmpty }.count
             donorLineWordRanges.append(donorWordCursor..<(donorWordCursor + count))
             donorWordCursor += count
