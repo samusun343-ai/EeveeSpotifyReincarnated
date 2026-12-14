@@ -361,6 +361,7 @@ final class CascadeJobCenter {
 
     private func publishChannelB(trackId: String, merged: CascadeLyrics) {
         guard let karaoke = merged.karaokeForChannelB() else { return }
+        writeDebugLog("[Cascade] channel B \(trackId): wordSync from \(merged.provenance[.wordSync]?.source.description ?? "line fill"), \(karaoke.metadataSummary)")
         KaraokeLyricsStore.shared.set(trackId: trackId, lyrics: karaoke)
     }
 

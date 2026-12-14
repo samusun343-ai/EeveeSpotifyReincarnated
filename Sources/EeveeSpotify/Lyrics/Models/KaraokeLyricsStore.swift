@@ -72,9 +72,20 @@ final class KaraokeLyricsStore {
     func set(trackId: String, lyrics: KaraokeLyricsDto) {
         guard !trackId.isEmpty else { return }
         lock.lock()
-        cache[trackId] = lyrics
+        // A metadata-poorer publish (an old saved result, a
+        // metadata-less source settling late) must not displace a
+        // richer payload already showing; the record is still kept
+        // for harvest attribution.
+        let existing = cache[trackId]
+        let keepExisting = existing != nil
+            && !CascadeLyrics.isPseudoWordSync(existing!)
+            && existing!.metadataRichness > lyrics.metadataRichness
+        if !keepExisting {
+            cache[trackId] = lyrics
+        }
         appendRecord(trackId: trackId, lyrics: lyrics)
         lock.unlock()
+        writeDebugLog("[Karaoke] publish \(trackId) from \(lyrics.providerName ?? lyrics.providerCode ?? "?"): \(lyrics.metadataSummary)\(keepExisting ? " (kept richer existing)" : "")")
         notify()
     }
 

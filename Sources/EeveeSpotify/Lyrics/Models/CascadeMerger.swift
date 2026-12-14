@@ -176,7 +176,21 @@ enum CascadeMerger {
         // starts: normally the base's own; when the base has none,
         // a donor can still supply its word sync as a PAIR with its
         // own line timing (audit A-2 — see the branch below).
-        if !result.hasWordSync {
+        // Word-sync candidates in metadata-richness order (stable
+        // within a score, so the configured source order still
+        // decides ties): a TTML payload with singers/background/
+        // sections must not lose to a metadata-less word sync that
+        // merely ranks higher or arrived as the wholesale base.
+        let wordSyncCandidates = candidates.enumerated().sorted { a, b in
+            let richnessA = a.element.karaoke?.metadataRichness ?? 0
+            let richnessB = b.element.karaoke?.metadataRichness ?? 0
+            return richnessA != richnessB ? richnessA > richnessB : a.offset < b.offset
+        }.map(\.element)
+        let currentRichness = result.wordSync?.metadataRichness ?? 0
+        if !result.hasWordSync
+            || wordSyncCandidates.contains(where: {
+                ($0.karaoke?.metadataRichness ?? 0) > currentRichness
+            }) {
             if !result.hasLineSync {
                 // Pair adoption (audit A-2): word sync used to die
                 // here wholesale — every karaoke candidate was
@@ -197,7 +211,7 @@ enum CascadeMerger {
                 // consistency plus the derived offsets' validity.
                 // Precision applies in full here, as everywhere on
                 // the wordSync side (user decision 2026-12-08).
-                for candidate in candidates {
+                for candidate in wordSyncCandidates {
                     guard let karaoke = candidate.karaoke else { continue }
                     if CascadeLyrics.isPseudoWordSync(karaoke) {
                         decisions.append(.init(
@@ -281,7 +295,7 @@ enum CascadeMerger {
                     break
                 }
             } else {
-                for candidate in candidates {
+                for candidate in wordSyncCandidates {
                     guard let karaoke = candidate.karaoke else {
                         decisions.append(.init(source: candidate.source, component: .wordSync, outcome: .noComponent))
                         continue
@@ -302,6 +316,13 @@ enum CascadeMerger {
                     }
                     guard CascadeLyrics.wordSyncIsValid(karaoke) else {
                         decisions.append(.init(source: candidate.source, component: .wordSync, outcome: .noComponent))
+                        continue
+                    }
+                    if result.hasWordSync, karaoke.metadataRichness <= currentRichness {
+                        decisions.append(.init(
+                            source: candidate.source, component: .wordSync,
+                            outcome: .rejected(reason: "metadata richness \(karaoke.metadataRichness) does not beat adopted \(currentRichness)")
+                        ))
                         continue
                     }
                     let donor = CascadeLyrics.effectiveKaraoke(karaoke)

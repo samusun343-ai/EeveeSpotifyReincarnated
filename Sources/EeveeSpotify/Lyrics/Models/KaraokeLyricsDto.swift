@@ -206,3 +206,40 @@ struct KaraokeLyricsDto: Codable {
     /// offline-compatibility reason as the line fields above.
     var agentNames: [String: String]? = nil
 }
+
+extension KaraokeLyricsDto {
+    /// How much TTML-class metadata this payload carries: singers
+    /// (duet sides), background vocals, sections, per-line
+    /// translation and transliteration. The cascade and channel B
+    /// prefer the richer payload over a metadata-less word sync
+    /// from a higher-ranked source — first-passing-wins used to
+    /// let PetitLyrics-class results (word timing only) block the
+    /// TTML result below them, so the duet sides never appeared
+    /// (device report 2026-12-14).
+    var metadataRichness: Int {
+        var score = 0
+        for line in lines {
+            if line.isOppositeAligned == true { score += 4 }
+            if line.agentId != nil { score += 1 }
+            if line.isGroupAgent == true { score += 1 }
+            if !(line.backgroundSyllables ?? []).isEmpty { score += 3 }
+            if line.songPart != nil { score += 1 }
+            if line.translation != nil { score += 2 }
+            if line.transliteration != nil { score += 2 }
+        }
+        if !(agentNames ?? [:]).isEmpty { score += 2 }
+        return score
+    }
+
+    /// Counts for the debug log, so one device session shows which
+    /// source won and what metadata it carried.
+    var metadataSummary: String {
+        let opposite = lines.filter { $0.isOppositeAligned == true }.count
+        let background = lines.filter { !($0.backgroundSyllables ?? []).isEmpty }.count
+        let parts = Set(lines.compactMap(\.songPart)).count
+        let translations = lines.filter { $0.translation != nil }.count
+        let transliterations = lines.filter { $0.transliteration != nil }.count
+        return "richness=\(metadataRichness) opposite=\(opposite) bg=\(background) "
+            + "parts=\(parts) translation=\(translations) transliteration=\(transliterations)"
+    }
+}

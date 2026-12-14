@@ -88,8 +88,11 @@ enum CascadeOffline {
     /// after playback adopted the same component from a higher
     /// source, and offline playback diverged from online.
     static func isUpgrade(savedProvenance: [String: String], merged: CascadeLyrics,
-                          order: [LyricsSourceID]) -> Bool {
+                          order: [LyricsSourceID], savedRichness: Int = 0) -> Bool {
         if savedProvenance["incomplete"] != nil { return true }
+        // A metadata-richer word sync (TTML) upgrades a saved
+        // metadata-less one even from a lower-ranked source.
+        if (merged.wordSync?.metadataRichness ?? 0) > savedRichness { return true }
         func rank(of source: LyricsSourceID?) -> Int {
             guard let source else { return Int.max }
             if source == .spotifyOfficial { return -1 }

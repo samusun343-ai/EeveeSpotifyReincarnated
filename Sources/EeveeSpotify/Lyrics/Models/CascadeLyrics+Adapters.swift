@@ -84,7 +84,12 @@ extension CascadeLyrics {
     /// the open view does not churn between providers.
     static func channelBShouldUpgrade(current: KaraokeLyricsDto?, stored: KaraokeLyricsDto) -> Bool {
         guard let current else { return true }
-        return isPseudoWordSync(current) && !isPseudoWordSync(stored)
+        if isPseudoWordSync(current) && !isPseudoWordSync(stored) { return true }
+        // A metadata-richer payload (TTML singers/background/
+        // sections) replaces a metadata-less word sync already on
+        // screen; equal or poorer never churns the open view.
+        return !isPseudoWordSync(stored)
+            && stored.metadataRichness > current.metadataRichness
     }
 
     /// The karaoke payload with blank lines removed, so its line set

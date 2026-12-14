@@ -308,8 +308,12 @@ func saveCascadePlaybackLyrics(trackId: String, merged: CascadeLyrics) {
                 // comparison this replaces froze the first complete
                 // entry's provenance forever.
                 let order = UserDefaults.lyricsCascade.sources.map(LyricsSourceID.init)
+                let savedRichness = existing.karaoke
+                    .flatMap { try? JSONDecoder().decode(KaraokeLyricsDto.self, from: $0) }?
+                    .metadataRichness ?? 0
                 guard CascadeOffline.isUpgrade(savedProvenance: existing.provenance ?? [:],
-                                               merged: merged, order: order) else { return }
+                                               merged: merged, order: order,
+                                               savedRichness: savedRichness) else { return }
             }
             let (lyrics, savedKaraoke, romanized, provenance) = cascadeOfflineLyrics(
                 from: merged, options: options, incomplete: false)
