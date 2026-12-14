@@ -235,6 +235,7 @@ private func loadCustomLyricsForTrackId(_ trackId: String) throws -> Lyrics {
 
     writeDebugLog("[Lyrics] \(trackId): \(source.description), \(lyricsDto.lines.count) lines, synced=\(lyricsDto.timeSynced), metadata=\(metadataStep), reportedId=\(reportedTrackId ?? "nil")")
     publishFetchedKaraokeLyrics(lyricsDto, trackId: searchQuery.spotifyTrackId, source: source, since: karaokeMark)
+    enrichKaraokeWithTTMLIfNeeded(query: searchQuery, options: options, source: source)
     savePlaybackLyrics(trackId: searchQuery.spotifyTrackId, dto: lyricsDto, source: source)
 
     let lyrics = Lyrics.with {
@@ -358,6 +359,7 @@ private func loadCustomLyricsForCurrentTrack() throws -> Lyrics {
     lyricsState.loadedSuccessfully = true
 
     publishFetchedKaraokeLyrics(lyricsDto, trackId: searchQuery.spotifyTrackId, source: source, since: karaokeMark)
+    enrichKaraokeWithTTMLIfNeeded(query: searchQuery, options: options, source: source)
 
     let lyrics = Lyrics.with {
         $0.data = lyricsDto.toSpotifyLyricsData(source: source.description)
@@ -604,4 +606,58 @@ func applyLyricsColors(_ lyrics: inout Lyrics, originalLyrics: Lyrics?, trackId:
     // view layer instead of waiting for a re-request that
     // returning to the track does not trigger.
     LyricsDeliveredColors.record(trackId: trackId, original: original, delivered: palette)
+}
+
+
+/// Single-source route TTML enrichment: with the cascade off and a
+/// metadata-less source selected (PetitLyrics above all), the custom
+/// view only ever saw word timing — no singers, background vocals
+/// or sections — however rich the TTML providers' answer was
+/// (device report 2026-12-14: "Petit seems prioritized, cascade not
+/// working?"). The selected source still decides channel A; for
+/// channel B only, a TTML payload (lrc.red, then LiriQo) that is
+/// metadata-richer and textually the same song replaces the
+/// metadata-less payload. Runs in the background; the repositories
+/// verify title/artist/duration themselves before recording.
+private func enrichKaraokeWithTTMLIfNeeded(query: LyricsSearchQuery, options: LyricsOptions, source: LyricsSource) {
+    let trackId = query.spotifyTrackId
+    writeDebugLog("[Lyrics] \(trackId): route=single-source source=\(source.description) cascade=\(UserDefaults.lyricsCascade.enabled ? "on" : "off")")
+    guard !UserDefaults.lyricsCascade.enabled,
+          UserDefaults.karaokeOptions.enabled,
+          source != .lrcRed, source != .liriQo,
+          !query.title.isEmpty, !query.primaryArtist.isEmpty,
+          let current = KaraokeLyricsStore.shared.lyrics(forTrackId: trackId),
+          current.metadataRichness == 0 else { return }
+    DispatchQueue.global(qos: .utility).async {
+        for (name, repository) in [("lrc.red", LrcRedLyricsRepository.shared as LyricsRepository),
+                                   ("LiriQo", LiriQoLyricsRepository.shared as LyricsRepository)] {
+            let mark = KaraokeLyricsStore.shared.mark()
+            guard (try? repository.getLyrics(query, options: options)) != nil,
+                  let enriched = KaraokeLyricsStore.shared.lyrics(
+                      forTrackId: trackId, providerKey: name.lowercased(), since: mark),
+                  enriched.metadataRichness > 0,
+                  karaokeTextsMatch(current, enriched) else {
+                writeDebugLog("[Lyrics] \(trackId): TTML enrichment from \(name) not adopted")
+                continue
+            }
+            writeDebugLog("[Lyrics] \(trackId): TTML enrichment adopted from \(name): \(enriched.metadataSummary)")
+            KaraokeLyricsStore.shared.set(trackId: trackId, lyrics: enriched)
+            return
+        }
+    }
+}
+
+/// Same-song check for enrichment: at least half of the shorter
+/// payload's non-empty lines appear (normalized) in the other.
+private func karaokeTextsMatch(_ a: KaraokeLyricsDto, _ b: KaraokeLyricsDto) -> Bool {
+    func normalized(_ dto: KaraokeLyricsDto) -> [String] {
+        dto.lines.map { line in
+            line.plainText.lowercased().filter { $0.isLetter || $0.isNumber }
+        }.filter { !$0.isEmpty }
+    }
+    let linesA = normalized(a), linesB = normalized(b)
+    guard !linesA.isEmpty, !linesB.isEmpty else { return false }
+    let setB = Set(linesB)
+    let hits = linesA.filter { setB.contains($0) }.count
+    return hits * 2 >= min(linesA.count, linesB.count)
 }
