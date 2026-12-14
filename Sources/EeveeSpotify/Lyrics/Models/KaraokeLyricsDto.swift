@@ -106,6 +106,29 @@ struct KaraokeLineDto: Codable {
     var syllables: [KaraokeSyllableDto]
     var startMs: Int
     var endMs: Int
+    // TTML / duet metadata (2026-12-14), all optional: offline
+    // saves written before these fields existed must keep decoding
+    // (synthesized Codable decodes optionals with decodeIfPresent),
+    // and sources without the information simply leave them nil.
+    /// Singer identity from `ttm:agent` (or a provider equivalent).
+    var agentId: String? = nil
+    /// The agent's display name when the document carries one.
+    var agentName: String? = nil
+    /// Sung by everyone together (`ttm:agent type="group"`).
+    var isGroupAgent: Bool? = nil
+    /// The other singer in a duet: displayed on the opposite side.
+    var isOppositeAligned: Bool? = nil
+    /// Background vocals (`ttm:role="x-bg"`) timed separately from
+    /// the lead, shown as a smaller sub-line.
+    var backgroundSyllables: [KaraokeSyllableDto]? = nil
+    /// Section name (`itunes:songPart` / `lrc:songPart`: Verse,
+    /// Chorus, ...), shown as a heading when it changes.
+    var songPart: String? = nil
+    /// This line's translation in the chosen language, when the
+    /// document carries one keyed to the line.
+    var translation: String? = nil
+    /// This line's transliteration (pronunciation / romanization).
+    var transliteration: String? = nil
 
     var plainText: String { syllables.plainText }
 
@@ -178,4 +201,8 @@ struct KaraokeLyricsDto: Codable {
     var uploaderUrl: String? = nil
     var makerName: String? = nil
     var makerUrl: String? = nil
+    /// Singer names by agent id, when the document names its
+    /// agents (`<ttm:agent><ttm:name>`). Optional for the same
+    /// offline-compatibility reason as the line fields above.
+    var agentNames: [String: String]? = nil
 }

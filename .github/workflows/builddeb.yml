@@ -114,6 +114,13 @@ jobs:
             Tests/KaraokeWordBoundaries/main.swift \
             -o "$RUNNER_TEMP/karaoke-word-boundaries-tests"
           "$RUNNER_TEMP/karaoke-word-boundaries-tests"
+          swiftc \
+            Sources/EeveeSpotify/Lyrics/Models/KaraokeLyricsDto.swift \
+            Sources/EeveeSpotify/Lyrics/Models/LyricsTranslationDto.swift \
+            Sources/EeveeSpotify/Lyrics/Repositories/LyricsTTMLParser.swift \
+            Tests/TTMLParser/main.swift \
+            -o "$RUNNER_TEMP/ttml-parser-tests"
+          "$RUNNER_TEMP/ttml-parser-tests"
           python3 Tests/ResolveConfigurationSnapshot/test.py
 
       - name: Build ${{ matrix.label }} .deb
