@@ -50,6 +50,7 @@ enum KaraokeFooterButton {
     ) { _ in update() }
 
     private static weak var row: UIStackView?
+    private static var lastOccupiedSignature = ""
 
     static func attach(to root: UIView) {
         _ = observer
@@ -61,16 +62,44 @@ enum KaraokeFooterButton {
         if button.superview !== root { root.addSubview(button) }
         else if root.subviews.last !== button { root.bringSubviewToFront(button) }
         let size = button.intrinsicContentSize
-        // Centered on the footer row, unless the row's own content
-        // occupies the center — with a Bluetooth/AirPlay device
-        // connected, Spotify puts the device display there and the
-        // button used to sit on top of it. Then take the widest
-        // free gap in the row; if none fits, sit above the row.
-        let occupied = row.arrangedSubviews
-            .filter { !$0.isHidden && $0.alpha > 0.01 }
-            .map { $0.convert($0.bounds, to: root) }
-            .filter { $0.width > 0 && $0.intersects(rowFrame) }
-            .sorted { $0.minX < $1.minX }
+        // Centered on the footer row, unless the footer's own
+        // content occupies the center — with a Bluetooth/AirPlay
+        // device connected, Spotify shows the device name in this
+        // band and the button used to sit on top of it. The device
+        // display is not necessarily an arranged subview of the
+        // stack row found above (device-verified 2026-12-15: the
+        // button still covered the device name), so scan every
+        // visible leaf view in the footer band, wherever it lives
+        // in the hierarchy. Then take the widest free gap; if none
+        // fits, sit above the row.
+        var occupied: [CGRect] = []
+        var occupiedNames: [String] = []
+        func scan(_ view: UIView) {
+            for sub in view.subviews {
+                if sub === button || sub.isHidden || sub.alpha <= 0.01 { continue }
+                let frame = sub.convert(sub.bounds, to: root)
+                let inBand = frame.width > 0 && frame.height > 0
+                    && frame.minY < rowFrame.maxY && frame.maxY > rowFrame.minY
+                let visibleChildren = sub.subviews.filter { !$0.isHidden && $0.alpha > 0.01 }
+                if inBand && (visibleChildren.isEmpty || sub is UILabel || sub is UIButton || sub is UIImageView) {
+                    // Full-width containers are layout, not content.
+                    if frame.width < root.bounds.width * 0.9 {
+                        occupied.append(frame)
+                        occupiedNames.append(String(describing: type(of: sub)))
+                    }
+                }
+                scan(sub)
+            }
+        }
+        scan(root)
+        occupied.sort { $0.minX < $1.minX }
+        let signature = occupied.map { "\(Int($0.minX))-\(Int($0.maxX))" }.joined(separator: ",")
+        if signature != lastOccupiedSignature {
+            lastOccupiedSignature = signature
+            eeveeLog("[EeveeSpotify][Karaoke] Footer band occupied=%@ views=%@ row=%@",
+                     signature, occupiedNames.joined(separator: ","),
+                     NSCoder.string(for: rowFrame))
+        }
         var gaps: [(x: CGFloat, width: CGFloat)] = []
         var cursor = root.bounds.minX + 8
         for frame in occupied {
