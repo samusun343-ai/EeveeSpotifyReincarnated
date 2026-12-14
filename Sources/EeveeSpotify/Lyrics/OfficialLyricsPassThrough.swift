@@ -178,6 +178,7 @@ func lyricsResponseData(path: String, buffer: Data, originalLyrics: Lyrics?, tas
             // the cascade only remembers the base so it can supply
             // channel B from below.
             CascadeJobCenter.shared.noteOfficialResponse(trackId: trackId, lyrics: originalLyrics)
+            enrichChannelBFromTTML(trackId: trackId)
             // F4 (§4.10): the delivered result — here the official
             // payload itself — is what offline keeps for this track.
             saveCascadePlaybackLyrics(
@@ -194,6 +195,7 @@ func lyricsResponseData(path: String, buffer: Data, originalLyrics: Lyrics?, tas
             // only the color rule applied; the cascade still
             // remembers the base and can supply channel B from below.
             CascadeJobCenter.shared.noteOfficialResponse(trackId: trackId, lyrics: originalLyrics)
+            enrichChannelBFromTTML(trackId: trackId)
             saveCascadePlaybackLyrics(
                 trackId: trackId,
                 merged: CascadeLyrics.official(trackId: trackId, lyrics: originalLyrics, fetchedAt: Date()))
@@ -222,9 +224,34 @@ func lyricsResponseData(path: String, buffer: Data, originalLyrics: Lyrics?, tas
             KaraokePlaybackTracker.shared.updateTrackIdFromLyricsFetch(trackId)
         }
         publishOfficialKaraokeLyrics(trackId: extractTrackId(from: path), lyrics: originalLyrics)
+        if let trackId = extractTrackId(from: path) { enrichChannelBFromTTML(trackId: trackId) }
         writeDebugLog("[Lyrics] official pass-through for \(path) (complete=\(complete), source=\(UserDefaults.lyricsSource))")
         return officialPassThroughData(buffer: buffer, originalLyrics: originalLyrics, trackId: extractTrackId(from: path))
     }
 
     return (try? eeveeLyricsData(path, originalLyrics: originalLyrics, task: task)) ?? buffer
+}
+
+
+/// Official-complete tracks (in Japan the official lyrics are
+/// PetitLyrics-provided data) win channel A untouched, but channel
+/// B must not stop at the official line sync: if what the custom
+/// view holds carries no TTML metadata, fetch a richer TTML
+/// payload for channel B only. Channel A delivery is unchanged.
+func enrichChannelBFromTTML(trackId: String) {
+    guard UserDefaults.karaokeOptions.enabled,
+          (KaraokeLyricsStore.shared.lyrics(forTrackId: trackId)?.metadataRichness ?? 0) == 0
+    else { return }
+    DispatchQueue.global(qos: .utility).async {
+        let resolved = resolveLyricsSearchQuery(trackId: trackId)
+        guard resolved.hasMetadata else {
+            writeDebugLog("[Lyrics] \(trackId): official complete, TTML enrichment skipped (no metadata)")
+            return
+        }
+        writeDebugLog("[Lyrics] \(trackId): official complete, enriching channel B from TTML")
+        enrichKaraokeWithTTMLIfNeeded(
+            query: resolved.query,
+            options: UserDefaults.lyricsOptions,
+            source: .notReplaced)
+    }
 }

@@ -619,15 +619,14 @@ func applyLyricsColors(_ lyrics: inout Lyrics, originalLyrics: Lyrics?, trackId:
 /// metadata-richer and textually the same song replaces the
 /// metadata-less payload. Runs in the background; the repositories
 /// verify title/artist/duration themselves before recording.
-private func enrichKaraokeWithTTMLIfNeeded(query: LyricsSearchQuery, options: LyricsOptions, source: LyricsSource) {
+func enrichKaraokeWithTTMLIfNeeded(query: LyricsSearchQuery, options: LyricsOptions, source: LyricsSource) {
     let trackId = query.spotifyTrackId
     writeDebugLog("[Lyrics] \(trackId): route=single-source source=\(source.description) cascade=\(UserDefaults.lyricsCascade.enabled ? "on" : "off")")
-    guard !UserDefaults.lyricsCascade.enabled,
-          UserDefaults.karaokeOptions.enabled,
+    guard UserDefaults.karaokeOptions.enabled,
           source != .lrcRed, source != .liriQo,
           !query.title.isEmpty, !query.primaryArtist.isEmpty,
-          let current = KaraokeLyricsStore.shared.lyrics(forTrackId: trackId),
-          current.metadataRichness == 0 else { return }
+          (KaraokeLyricsStore.shared.lyrics(forTrackId: trackId)?.metadataRichness ?? 0) == 0 else { return }
+    let current = KaraokeLyricsStore.shared.lyrics(forTrackId: trackId)
     DispatchQueue.global(qos: .utility).async {
         for (name, repository) in [("lrc.red", LrcRedLyricsRepository.shared as LyricsRepository),
                                    ("LiriQo", LiriQoLyricsRepository.shared as LyricsRepository)] {
@@ -636,7 +635,7 @@ private func enrichKaraokeWithTTMLIfNeeded(query: LyricsSearchQuery, options: Ly
                   let enriched = KaraokeLyricsStore.shared.lyrics(
                       forTrackId: trackId, providerKey: name.lowercased(), since: mark),
                   enriched.metadataRichness > 0,
-                  karaokeTextsMatch(current, enriched) else {
+                  current == nil || karaokeTextsMatch(current!, enriched) else {
                 writeDebugLog("[Lyrics] \(trackId): TTML enrichment from \(name) not adopted")
                 continue
             }
