@@ -381,6 +381,8 @@ karaoke_duet_alignment = "デュエットの左右振り分け";
 karaoke_background_vocals = "背景ボーカルを表示";
 karaoke_song_part_headings = "セクション見出し（Verse/Chorus等）";
 karaoke_line_translation = "行ごとの翻訳・発音を表示";
+karaoke_teaser_artwork_lyrics = "1行歌詞タップでアートワークに歌詞表示";
+karaoke_lyrics_animation = "歌詞アニメーション";
 
 /* MARK: Added to match en.lproj */
 

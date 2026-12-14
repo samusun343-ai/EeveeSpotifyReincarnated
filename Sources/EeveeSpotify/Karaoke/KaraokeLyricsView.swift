@@ -3,18 +3,26 @@ import SwiftUI
 @available(iOS 15.0, *)
 struct KaraokeLyricsView: View {
     var onDismiss: () -> Void
+    /// Embedded over the NPV artwork/canvas area: no own
+    /// background, close button or timing controls — the NPV
+    /// around it (title, seek bar, controls) stays Spotify's.
+    var embedded = false
     @StateObject private var model: KaraokeLyricsViewModel
     private let options = UserDefaults.karaokeOptions
 
-    init(trackId: String?, lyrics: KaraokeLyricsDto, onDismiss: @escaping () -> Void) {
+    init(trackId: String?, lyrics: KaraokeLyricsDto, onDismiss: @escaping () -> Void,
+         embedded: Bool = false) {
         self.onDismiss = onDismiss
+        self.embedded = embedded
         _model = StateObject(wrappedValue: KaraokeLyricsViewModel(trackId: trackId, lyrics: lyrics, onNoLyrics: onDismiss))
     }
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .topTrailing) {
-                if KaraokeGlass.isEnabled {
+                if embedded {
+                    Color.black.opacity(0.38).ignoresSafeArea()
+                } else if KaraokeGlass.isEnabled {
                     KaraokeGlassBackground().ignoresSafeArea()
                 } else {
                     KaraokeBackgroundView()
@@ -24,8 +32,10 @@ struct KaraokeLyricsView: View {
                         // A new song starts from its own scroll position and state.
                         .id(model.trackId)
                 }
-                closeButton
-                if model.lyrics != nil, UserDefaults.lyricsTimingEnabled {
+                if !embedded {
+                    closeButton
+                }
+                if !embedded, model.lyrics != nil, UserDefaults.lyricsTimingEnabled {
                     timingOffsetControls
                 }
             }
@@ -47,7 +57,8 @@ struct KaraokeLyricsView: View {
                 options: options,
                 currentMs: currentMs,
                 activeLineIndex: activeLineIndex(in: lyrics, at: currentMs),
-                screenWidth: screenWidth
+                screenWidth: screenWidth,
+                compact: embedded
             )
         }
     }
@@ -127,6 +138,7 @@ private struct KaraokeScrollingLines: View {
     let currentMs: Int
     let activeLineIndex: Int?
     let screenWidth: CGFloat
+    var compact = false
 
     private let horizontalPadding: CGFloat = 24
 
@@ -184,8 +196,8 @@ private struct KaraokeScrollingLines: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 // Lazy: only the rows near the screen are built, instead of every line of the song.
-                LazyVStack(alignment: alignment, spacing: 28) {
-                    Spacer().frame(height: 80)
+                LazyVStack(alignment: alignment, spacing: compact ? 20 : 28) {
+                    Spacer().frame(height: compact ? 28 : 80)
 
                     ForEach(Array(layouts.enumerated()), id: \.offset) { index, layout in
                         let line = lyrics.lines.indices.contains(index) ? lyrics.lines[index] : nil
@@ -213,7 +225,9 @@ private struct KaraokeScrollingLines: View {
                                 currentMs: lineMs(for: index, active: active),
                                 isActiveLine: active.contains(index),
                                 availableWidth: max(0, screenWidth - horizontalPadding * 2),
-                                alignment: resolvedAlignment
+                                alignment: resolvedAlignment,
+                                fontSize: compact ? 24 : 28,
+                                distance: activeLineIndex.map { abs(index - $0) } ?? index
                             )
                             if options.backgroundVocals,
                                let background = line?.backgroundSyllables, !background.isEmpty {
@@ -227,7 +241,8 @@ private struct KaraokeScrollingLines: View {
                                     isActiveLine: active.contains(index),
                                     availableWidth: max(0, screenWidth - horizontalPadding * 2),
                                     alignment: resolvedAlignment,
-                                    fontSize: 19
+                                    fontSize: compact ? 16 : 19,
+                                    distance: activeLineIndex.map { abs(index - $0) } ?? index
                                 )
                                 .opacity(0.75)
                             }
@@ -259,7 +274,7 @@ private struct KaraokeScrollingLines: View {
                     KaraokeCreditsFooterView(lyrics: lyrics)
                         .scaleEffect(x: 1, y: flip)
 
-                    Spacer().frame(height: 200)
+                    Spacer().frame(height: compact ? 60 : 200)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -269,8 +284,14 @@ private struct KaraokeScrollingLines: View {
             }
             .onChange(of: activeLineIndex) { newIndex in
                 guard let newIndex = newIndex, newIndex < lyrics.lines.count else { return }
-                // Single-curve stand-in for SpicyLyrics' overshoot scroll.
-                withAnimation(.timingCurve(0.3, 1.4, 0.7, 1.0, duration: 0.8)) {
+                if options.lyricsAnimation {
+                    // Springy line scroll with a slight overshoot,
+                    // Apple Music-style; the anchor stays centered
+                    // so the current line lands mid-area.
+                    withAnimation(.spring(response: 0.55, dampingFraction: 0.82)) {
+                        proxy.scrollTo(newIndex, anchor: .center)
+                    }
+                } else {
                     proxy.scrollTo(newIndex, anchor: .center)
                 }
             }

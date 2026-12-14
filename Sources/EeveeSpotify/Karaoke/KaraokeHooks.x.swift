@@ -166,4 +166,5 @@ func activateKaraokeHooks() {
     }
 
     activateKaraokeFooterButton()
+    activateKaraokeTeaser()
 }

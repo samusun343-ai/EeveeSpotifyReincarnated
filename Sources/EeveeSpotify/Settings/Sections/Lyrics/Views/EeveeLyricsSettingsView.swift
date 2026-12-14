@@ -91,6 +91,16 @@ struct EeveeLyricsSettingsView: View {
                     isOn: $karaokeOptions.lineTranslation
                 )
 
+                Toggle(
+                    "karaoke_teaser_artwork_lyrics".localized,
+                    isOn: $karaokeOptions.teaserOpensArtworkLyrics
+                )
+
+                Toggle(
+                    "karaoke_lyrics_animation".localized,
+                    isOn: $karaokeOptions.lyricsAnimation
+                )
+
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
                         Text("karaoke_blur_intensity".localized)
