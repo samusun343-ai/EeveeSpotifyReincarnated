@@ -571,12 +571,38 @@ enum LyricsTextRecolorView {
     /// centered. A text sung by both sides is ambiguous and left
     /// alone. Runs with the recolor watch, so labels Spotify
     /// rebuilds as lines advance are re-aligned.
+    private static var duetLogKey: String?
+
     private static func applyDuetAlignment(in root: UIView, trackId: String?) {
-        guard UserDefaults.karaokeOptions.duetAlignment,
-              let trackId,
-              let karaoke = KaraokeLyricsStore.shared.lyrics(forTrackId: trackId),
-              karaoke.lines.contains(where: { $0.isOppositeAligned == true })
-        else { return }
+        // One log line per distinct outcome, so a single device log
+        // separates "TTML never reached the store" (no entry /
+        // opposite=0) from "store has sides but labels do not match"
+        // (matched=0) from "matched and applied" (applied>0) — the
+        // 2026-12-14 device report "card does not split" had none of
+        // these, so the failing stage was not identifiable.
+        func logOnce(_ message: String) {
+            let key = "\(trackId ?? "?")|\(message)"
+            guard duetLogKey != key else { return }
+            duetLogKey = key
+            eeveeLog("[EeveeSpotify][Glass] Duet alignment \(trackId ?? "?"): \(message)")
+        }
+        guard UserDefaults.karaokeOptions.duetAlignment else {
+            logOnce("skipped, duetAlignment setting off")
+            return
+        }
+        guard let trackId else {
+            logOnce("skipped, no current track id")
+            return
+        }
+        guard let karaoke = KaraokeLyricsStore.shared.lyrics(forTrackId: trackId) else {
+            logOnce("skipped, karaoke store empty for track")
+            return
+        }
+        let oppositeCount = karaoke.lines.filter { $0.isOppositeAligned == true }.count
+        guard oppositeCount > 0 else {
+            logOnce("skipped, store has no opposite lines (\(karaoke.metadataSummary))")
+            return
+        }
         func normalize(_ text: String) -> String {
             text.lowercased().filter { $0.isLetter || $0.isNumber }
         }
@@ -593,6 +619,7 @@ enum LyricsTextRecolorView {
                 sides[key] = side
             }
         }
+        var labels = 0, matched = 0, ambiguousHits = 0, applied = 0, alreadyAligned = 0
         var queue = [root]
         var index = 0
         while index < queue.count {
@@ -601,19 +628,44 @@ enum LyricsTextRecolorView {
             queue += view.subviews
             guard let label = view as? UILabel,
                   let text = label.text, !text.isEmpty else { continue }
+            labels += 1
             let key = normalize(text)
-            guard let side = sides[key], !ambiguous.contains(key),
-                  label.textAlignment != side else { continue }
+            guard let side = sides[key] else { continue }
+            if ambiguous.contains(key) { ambiguousHits += 1; continue }
+            matched += 1
+            // Alignment is invisible when the label's frame hugs its
+            // text (leading-anchored, content-sized): widen it to
+            // its superview so leading/trailing/center can show.
+            // Spotify's next layout may restore the frame; the
+            // watch re-applies this on its tick.
+            if let superview = label.superview, superview.bounds.width > 0,
+               label.frame.width < superview.bounds.width * 0.85 {
+                let inset = min(label.frame.minX,
+                                max(superview.bounds.width - label.frame.maxX, 0))
+                label.frame = CGRect(x: inset, y: label.frame.minY,
+                                     width: superview.bounds.width - inset * 2,
+                                     height: label.frame.height)
+            }
+            guard label.textAlignment != side else { alreadyAligned += 1; continue }
             label.textAlignment = side
+            applied += 1
             if let attributed = label.attributedText, attributed.length > 0 {
                 let mutable = NSMutableAttributedString(attributedString: attributed)
-                let style = NSMutableParagraphStyle()
+                // Keep Spotify's paragraph attributes (line spacing
+                // etc.); only the alignment changes.
+                let existing = attributed.attribute(
+                    .paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle
+                let style = (existing?.mutableCopy() as? NSMutableParagraphStyle)
+                    ?? NSMutableParagraphStyle()
                 style.alignment = side
                 mutable.addAttribute(.paragraphStyle, value: style,
                                      range: NSRange(location: 0, length: mutable.length))
                 label.attributedText = mutable
             }
         }
+        logOnce("opposite=\(oppositeCount) labels=\(labels) matched=\(matched) "
+            + "ambiguous=\(ambiguousHits) applied=\(applied) already=\(alreadyAligned) "
+            + "root=\(NSStringFromClass(type(of: root)))")
     }
 
     private static func remapped(_ attributed: NSAttributedString,

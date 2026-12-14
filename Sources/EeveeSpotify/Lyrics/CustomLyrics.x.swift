@@ -623,21 +623,29 @@ func applyLyricsColors(_ lyrics: inout Lyrics, originalLyrics: Lyrics?, trackId:
 func enrichKaraokeWithTTMLIfNeeded(query: LyricsSearchQuery, options: LyricsOptions, source: LyricsSource) {
     let trackId = query.spotifyTrackId
     writeDebugLog("[Lyrics] \(trackId): route=single-source source=\(source.description) cascade=\(UserDefaults.lyricsCascade.enabled ? "on" : "off")")
-    guard UserDefaults.karaokeOptions.enabled,
+    // The native card/page duet alignment reads the same store, so
+    // enrichment must also run when only that is wanted — gating on
+    // the custom view alone left the card with no sides whenever
+    // the custom view was off (device report 2026-12-14).
+    let karaokeOptions = UserDefaults.karaokeOptions
+    guard karaokeOptions.enabled || karaokeOptions.duetAlignment,
           source != .lrcRed, source != .liriQo,
           !query.title.isEmpty, !query.primaryArtist.isEmpty,
-          (KaraokeLyricsStore.shared.lyrics(forTrackId: trackId)?.metadataRichness ?? 0) == 0 else { return }
+          (KaraokeLyricsStore.shared.lyrics(forTrackId: trackId)?.metadataRichness ?? 0) == 0 else {
+        writeDebugLog("[Lyrics] \(trackId): TTML enrichment skipped (customView=\(karaokeOptions.enabled) duet=\(karaokeOptions.duetAlignment) source=\(source.description) titleEmpty=\(query.title.isEmpty) artistEmpty=\(query.primaryArtist.isEmpty) storeRichness=\(KaraokeLyricsStore.shared.lyrics(forTrackId: trackId)?.metadataRichness ?? -1))")
+        return
+    }
     let current = KaraokeLyricsStore.shared.lyrics(forTrackId: trackId)
     DispatchQueue.global(qos: .utility).async {
         for (name, repository) in [("lrc.red", LrcRedLyricsRepository.shared as LyricsRepository),
                                    ("LiriQo", LiriQoLyricsRepository.shared as LyricsRepository)] {
             let mark = KaraokeLyricsStore.shared.mark()
-            guard (try? repository.getLyrics(query, options: options)) != nil,
-                  let enriched = KaraokeLyricsStore.shared.lyrics(
-                      forTrackId: trackId, providerKey: name.lowercased(), since: mark),
-                  enriched.metadataRichness > 0,
+            let fetched = (try? repository.getLyrics(query, options: options)) != nil
+            let enriched = KaraokeLyricsStore.shared.lyrics(
+                forTrackId: trackId, providerKey: name.lowercased(), since: mark)
+            guard fetched, let enriched, enriched.metadataRichness > 0,
                   current == nil || karaokeTextsMatch(current!, enriched) else {
-                writeDebugLog("[Lyrics] \(trackId): TTML enrichment from \(name) not adopted")
+                writeDebugLog("[Lyrics] \(trackId): TTML enrichment from \(name) not adopted (fetched=\(fetched) recorded=\(enriched != nil) \(enriched?.metadataSummary ?? "no karaoke") textsMatch=\(current == nil || (enriched.map { karaokeTextsMatch(current!, $0) } ?? false)))")
                 continue
             }
             writeDebugLog("[Lyrics] \(trackId): TTML enrichment adopted from \(name): \(enriched.metadataSummary)")

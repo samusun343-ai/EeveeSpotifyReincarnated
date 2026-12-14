@@ -54,6 +54,13 @@ struct EeveeLyricsSettingsView: View {
                 isOn: $karaokeOptions.enabled
             )
 
+            // Also governs Spotify's own lyrics card/page, so it
+            // stays reachable with the custom view off.
+            Toggle(
+                "karaoke_duet_alignment".localized,
+                isOn: $karaokeOptions.duetAlignment
+            )
+
             if karaokeOptions.enabled {
                 Picker("karaoke_alignment".localized, selection: $karaokeOptions.textAlignment) {
                     ForEach(KaraokeTextAlignment.allCases, id: \.self) { alignment in
@@ -69,11 +76,6 @@ struct EeveeLyricsSettingsView: View {
                 Toggle(
                     "karaoke_word_sync_highlight".localized,
                     isOn: $karaokeOptions.wordSyncHighlight
-                )
-
-                Toggle(
-                    "karaoke_duet_alignment".localized,
-                    isOn: $karaokeOptions.duetAlignment
                 )
 
                 Toggle(

@@ -239,9 +239,15 @@ func lyricsResponseData(path: String, buffer: Data, originalLyrics: Lyrics?, tas
 /// view holds carries no TTML metadata, fetch a richer TTML
 /// payload for channel B only. Channel A delivery is unchanged.
 func enrichChannelBFromTTML(trackId: String) {
-    guard UserDefaults.karaokeOptions.enabled,
+    // Also when only the native card/page duet alignment is wanted
+    // (custom view off): it reads the same store.
+    let karaokeOptions = UserDefaults.karaokeOptions
+    guard karaokeOptions.enabled || karaokeOptions.duetAlignment,
           (KaraokeLyricsStore.shared.lyrics(forTrackId: trackId)?.metadataRichness ?? 0) == 0
-    else { return }
+    else {
+        writeDebugLog("[Lyrics] \(trackId): official complete, TTML enrichment not started (customView=\(karaokeOptions.enabled) duet=\(karaokeOptions.duetAlignment) storeRichness=\(KaraokeLyricsStore.shared.lyrics(forTrackId: trackId)?.metadataRichness ?? -1))")
+        return
+    }
     DispatchQueue.global(qos: .utility).async {
         let resolved = resolveLyricsSearchQuery(trackId: trackId)
         guard resolved.hasMetadata else {
