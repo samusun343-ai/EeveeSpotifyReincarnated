@@ -11,6 +11,8 @@ _Static_assert(EeveeEqualizerBandCount == kEqualizerBands && EeveeEqualizerMaxCo
 static const double kReportAfter = 3;
 
 static BOOL sg_on, sg_set, sg_preventClipping = YES;
+static BOOL sg_enhanceOn, sg_enhanceSet;
+static NSInteger sg_enhanceStrength = 2;     // medium
 static double sg_gains[kEqualizerBands];
 static EqualizerFilter sg_correction[kEqualizerMaxCorrection];
 static int sg_correctionCount;
@@ -45,9 +47,13 @@ static void report(void) {
     NSString *level = sg_rate <= 0          ? (sg_preventClipping ? @"clip prevention on" : @"clip prevention off")
                       : sg_preventClipping ? [NSString stringWithFormat:@"limiter on, peaks at +%.2f dB, trim %.2f dB", sg_peak, now.trim]
                                            : [NSString stringWithFormat:@"clip prevention off, peaks at +%.2f dB", sg_peak];
-    EQLog(@"%@ %@, bands %@, correction %d filters, %@; since the last report %llu buffers run, %llu limited, %llu for "
+    NSString *enhance = sg_enhanceOn ? [NSString stringWithFormat:@"audio enhancement on (%@), %llu buffers through it, %llu cleared after a fault",
+                                        sg_enhanceStrength == 1 ? @"weak" : sg_enhanceStrength == 3 ? @"strong" : @"medium",
+                                        now.enhanceRun - last.enhanceRun, now.enhanceCleared - last.enhanceCleared]
+                                     : @"audio enhancement off";
+    EQLog(@"%@ %@, bands %@, correction %d filters, %@, %@; since the last report %llu buffers run, %llu limited, %llu for "
           @"another rate, %llu refused, %llu passed over, %llu cleared after a fault",
-          sg_on ? @"on" : @"off", rate, [bands componentsJoinedByString:@" "], sg_correctionCount, level,
+          sg_on ? @"on" : @"off", rate, [bands componentsJoinedByString:@" "], sg_correctionCount, level, enhance,
           now.run - last.run, now.limited - last.limited, now.otherRate - last.otherRate, now.refused - last.refused,
           now.passedOver - last.passedOver, now.cleared - last.cleared);
     last = now;
@@ -69,6 +75,7 @@ static void publish(void) {
     EqualizerDesignFor(sg_rate, sg_on ? sg_gains : flat, sg_correction, sg_on ? sg_correctionCount : 0, &design);
     sg_peak = design.peak;
     design.limit = sg_preventClipping;
+    AudioEnhanceDesignFor(sg_rate, (int)sg_enhanceStrength, sg_enhanceOn, &design.enhance);
     EqualizerPublish(&design);
 }
 
@@ -90,6 +97,20 @@ void EeveeEqualizerSet(BOOL on, const double *gains, BOOL preventClipping) {
     sg_on = on;
     sg_preventClipping = preventClipping;
     memcpy(sg_gains, next, sizeof next);
+    publish();
+}
+
+void EeveeEqualizerSetEnhance(BOOL on, NSInteger strength) {
+    strength = MAX(1, MIN(3, strength));
+    if (sg_enhanceSet && on == sg_enhanceOn && strength == sg_enhanceStrength) return;
+    NSString *name = strength == 1 ? @"weak" : strength == 3 ? @"strong" : @"medium";
+    if (!sg_enhanceSet ? on : on != sg_enhanceOn || (on && strength != sg_enhanceStrength)) {
+        EQLog(@"audio enhancement %@%@", on ? @"on" : @"off",
+              on ? [NSString stringWithFormat:@", %@; it applies to sound playing on this device, not to another device through Connect", name] : @"");
+    }
+    sg_enhanceSet = YES;
+    sg_enhanceOn = on;
+    sg_enhanceStrength = strength;
     publish();
 }
 

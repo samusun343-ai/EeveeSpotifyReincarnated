@@ -62,4 +62,5 @@ enum SpeedPitch {
 func activateSpeedPitch() {
     SpeedPitch.activate()
     Equalizer.activate()
+    AudioEnhance.activate()
 }

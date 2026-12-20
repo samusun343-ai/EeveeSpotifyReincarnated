@@ -192,6 +192,7 @@ void EqualizerDesignFor(double rate, const double gains[kEqualizerBands], const 
     for (int i = 0; i < kEqualizerBands; i++) sections[i] = band(rate, i, own[i]);
     int filters = correction && correctionCount > 0 ? (correctionCount < kEqualizerMaxCorrection ? correctionCount : kEqualizerMaxCorrection) : 0;
     for (int i = 0; i < kEqualizerMaxCorrection; i++) sections[kEqualizerBands + i] = i < filters ? filter(rate, correction[i]) : kPassThrough;
+    AudioEnhanceDesignFor(rate, AudioEnhanceMedium, false, &design->enhance);
     design->count = kEqualizerBands + filters;
     design->rate = rate;
     design->flat = flat && filters == 0;
@@ -241,7 +242,7 @@ enum { kStep = 32 };
 
 // the limiter (README.md, "Clip prevention"): it looks this far ahead, caps peaks at kCeiling and lets go over
 // kRelease. kLimiterMax frames of look-ahead is 3 ms up to 341 kHz.
-static const double kLookahead = 0.003, kRelease = 0.1;
+static const double kLookahead = 0.003, kRelease = 0.1, kEnhanceRelease = 0.08;
 static const double kCeiling = 0.96605087898981337;     // -0.3 dBFS
 enum { kLimiterMax = 1024 };
 // its trim: the limiter's reduction averaged over kBusyAverage seconds, past kBusy dB, turns the sound down
@@ -267,6 +268,8 @@ static struct {
     int sections;                   // run now: the design's, or while fading the more of the two
     int target;                     // the design's
     bool limitFrom, limitTo;        // whether the design faded from, and the one faded to, want the limiter
+    bool enhanceOn;                 // the design faded to wants the audio enhancement
+    double release;                 // the limiter's, shorter while the enhancement is on
     double peakFrom, peakTo;
     uint32_t at, length;            // frames into the fade, at == length once it's over
     bool flat;                      // the design faded to is flat
@@ -304,9 +307,12 @@ static void startClean(void) {
     memcpy(sg_run.now, sg_run.to, sizeof sg_run.now);
     sg_run.at = sg_run.length;
     sg_run.sections = sg_run.target;
-    atomic_store_explicit(&sg_run.idle, sg_run.flat, memory_order_release);
+    atomic_store_explicit(&sg_run.idle, sg_run.flat && !sg_run.enhanceOn, memory_order_release);
+    // the limiter's delayed tail goes with it: a silent buffer, or another stream, has nothing of the old
+    // sound left to play out, and the next buffer crossfades back into the delay.
     sg_limit.on = false;
     empty();
+    AudioEnhanceReset();
 }
 
 static void adopt(const EqualizerDesign *design, bool fade) {
@@ -315,14 +321,18 @@ static void adopt(const EqualizerDesign *design, bool fade) {
     sg_run.limitFrom = sg_run.limitTo;
     sg_run.peakFrom = sg_run.peakTo;
     sg_run.limitTo = design->limit && !design->flat;
+    sg_run.enhanceOn = design->enhance.on;
+    sg_run.release = design->enhance.on ? kEnhanceRelease : kRelease;
     sg_run.peakTo = design->peak;
     sg_run.flat = design->flat;
     sg_run.rate = design->rate;
     bool wasIdle = atomic_load_explicit(&sg_run.idle, memory_order_relaxed);
-    if (!fade || (wasIdle && design->flat)) {
+    if (!fade || (wasIdle && design->flat && !design->enhance.on)) {
+        AudioEnhanceAdopt(&design->enhance, false);
         startClean();
         return;
     }
+    AudioEnhanceAdopt(&design->enhance, true);
     memcpy(sg_run.from, sg_run.now, sizeof sg_run.from);
     // sections coming into use start empty: they passed the sound through, and kept what they held last.
     for (; sg_run.sections < sg_run.target; sg_run.sections++) {
@@ -365,7 +375,7 @@ static void limit(float *const *lanes, uint32_t channels, uint32_t frames, doubl
     else if (sg_limit.busy < kIdle) sg_limit.trim += kTrimUp * seconds;
     sg_limit.trim = fmax(-floor, fmin(0, sg_limit.trim));
     double trimTo = pow(10, sg_limit.trim / 20);
-    double rise = 1 - exp(-1 / (kRelease * rate));
+    double rise = 1 - exp(-1 / (sg_run.release * rate));
     // added again each buffer rather than kept running, so rounding can't build up over hours.
     double sum = 0;
     for (uint32_t i = 0; i < slots; i++) sum += sg_limit.envelopes[i];
@@ -388,7 +398,7 @@ static void limit(float *const *lanes, uint32_t channels, uint32_t frames, doubl
         sg_limit.windowFrame[sg_limit.tail % slots] = frame;
         sg_limit.windowNeed[sg_limit.tail % slots] = need;
         sg_limit.tail++;
-        // the lowest need from here to `length` frames on: down at once, back up over kRelease.
+        // the lowest need from here to `length` frames on: down at once, back up over the release.
         double hold = sg_limit.windowNeed[sg_limit.head % slots];
         if (hold < sg_limit.envelope) {
             sg_limit.envelope = hold;
@@ -499,9 +509,11 @@ static bool run(const void *owner, double rate, float *const *lanes, uint32_t ch
     for (uint32_t c = 0; c < channels; c++) {
         if (!lanes[c]) return false;
     }
-    // the limiter stays through a fade from a design that wants it.
-    bool limiting = sg_run.limitTo || (sg_run.at < sg_run.length && sg_run.limitFrom);
+    // the limiter stays through a fade from a design that wants it, and while the enhancement sounds:
+    // its chain ends in this limiter, clip prevention or not.
+    bool limiting = sg_run.limitTo || AudioEnhanceActive() || (sg_run.at < sg_run.length && sg_run.limitFrom);
     process(lanes, channels, frames);
+    AudioEnhanceRun(lanes, channels, frames);
     if (limiting && !sg_limit.on) {
         startLimiter(rate);
         limit(lanes, channels, frames, rate, 1);
@@ -514,7 +526,7 @@ static bool run(const void *owner, double rate, float *const *lanes, uint32_t ch
     }
     tally(&sg_ran);
     // not while the limiter is on: the buffer after has to crossfade out of its delay.
-    if (sg_run.flat && sg_run.at == sg_run.length && !sg_limit.on) {
+    if (sg_run.flat && sg_run.at == sg_run.length && !sg_limit.on && !AudioEnhanceActive()) {
         atomic_store_explicit(&sg_run.idle, true, memory_order_release);
         empty();
     }
@@ -542,10 +554,12 @@ void EqualizerCountRefused(void) {
 }
 
 EqualizerStats EqualizerReadStats(void) {
+    AudioEnhanceStats enhance = AudioEnhanceReadStats();
     return (EqualizerStats){
         atomic_load_explicit(&sg_ran, memory_order_relaxed), atomic_load_explicit(&sg_otherRate, memory_order_relaxed),
         atomic_load_explicit(&sg_refused, memory_order_relaxed), atomic_load_explicit(&sg_passedOver, memory_order_relaxed),
         atomic_load_explicit(&sg_cleared, memory_order_relaxed), atomic_load_explicit(&sg_limited, memory_order_relaxed),
+        enhance.run, enhance.cleared,
         atomic_load_explicit(&sg_trimCentibels, memory_order_relaxed) / 100.0,
     };
 }

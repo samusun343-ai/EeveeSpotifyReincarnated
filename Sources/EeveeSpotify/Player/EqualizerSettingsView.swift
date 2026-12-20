@@ -4,6 +4,7 @@ import SwiftUI
 // tap puts one back to 0; a tap on a band's value resets it and holding it opens a box to type one.
 struct EqualizerSettingsView: View {
     @State private var options = UserDefaults.equalizerOptions
+    @State private var enhance = UserDefaults.audioEnhanceOptions
     @State private var userPresets = UserDefaults.equalizerUserPresets
     @State private var corrections = UserDefaults.headphoneCorrections
     @State private var output = Equalizer.output
@@ -48,6 +49,7 @@ struct EqualizerSettingsView: View {
 
     private func refresh() {
         options = UserDefaults.equalizerOptions
+        enhance = UserDefaults.audioEnhanceOptions
         userPresets = UserDefaults.equalizerUserPresets
         corrections = UserDefaults.headphoneCorrections
         output = Equalizer.output
@@ -58,6 +60,17 @@ struct EqualizerSettingsView: View {
         List {
             Section(footer: availability) {
                 SettingsToggle(title: "equalizer".localized, icon: "slider.vertical.3", color: Color(hex: "#BF5AF2"), isOn: $options.enabled)
+            }
+
+            Section(footer: Text("audio_enhance_footer".localized)) {
+                SettingsToggle(title: "audio_enhance".localized, icon: "sparkles", color: Color(hex: "#30B0C7"), isOn: $enhance.enabled)
+                Picker("audio_enhance_strength".localized, selection: $enhance.strength) {
+                    Text("audio_enhance_weak".localized).tag(1)
+                    Text("audio_enhance_medium".localized).tag(2)
+                    Text("audio_enhance_strong".localized).tag(3)
+                }
+                .pickerStyle(SegmentedPickerStyle())
+                .disabled(!enhance.enabled)
             }
 
             Section(footer: level(curve)) {
@@ -137,6 +150,10 @@ struct EqualizerSettingsView: View {
         .onChange(of: options) {
             UserDefaults.equalizerOptions = $0
             Equalizer.apply($0)
+        }
+        .onChange(of: enhance) {
+            UserDefaults.audioEnhanceOptions = $0
+            AudioEnhance.apply($0)
         }
         .alert(isPresented: $confirmingClipping) {
             Alert(

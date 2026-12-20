@@ -2,6 +2,7 @@
 // main thread, and run on the render thread. plain C, so it can be checked off the phone (README.md, testing).
 #include <stdbool.h>
 #include <stdint.h>
+#include "../AudioEnhance/AudioEnhance.h"
 
 enum {
     kEqualizerBands = 15,
@@ -32,6 +33,8 @@ typedef struct {
     double peak;    // dB, at least 0: the most the sections boost anything, the furthest the limiter's trim goes
     bool limit;     // clip prevention: the sound goes through the limiter after the sections (README.md)
     bool flat;      // every slider at 0 and no correction: the sections pass the sound as it is
+    AudioEnhanceParams enhance;  // run after the sections, before the limiter; on, the limiter runs
+                                 // whether clip prevention is on or not (AudioEnhance/README.md)
 } EqualizerDesign;
 
 #pragma mark - the config side, one thread (the main one)
@@ -64,6 +67,7 @@ void EqualizerCountRefused(void);
 // were cleared, and those the limiter turned down. `trim` is the limiter's slow turn-down now, in dB.
 typedef struct {
     uint64_t run, otherRate, refused, passedOver, cleared, limited;
+    uint64_t enhanceRun, enhanceCleared;
     double trim;
 } EqualizerStats;
 

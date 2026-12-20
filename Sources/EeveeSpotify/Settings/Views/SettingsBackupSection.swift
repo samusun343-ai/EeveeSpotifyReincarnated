@@ -23,7 +23,7 @@ struct SettingsBackupSection: View {
         "lyricsOptions": LyricsOptions.self, "lyricsColors": LyricsColorOptions.self, "karaokeOptions": KaraokeOptions.self,
         "lyricsCascade": LyricsCascadeOptions.self,
         "eeveeEqualizerOptions": EqualizerOptions.self, "eeveeEqualizerUserPresets": [EqualizerUserPreset].self,
-        "eeveeHeadphoneCorrections": [String: HeadphoneCorrection].self, "eeveeSpeedPitchOptions": SpeedPitchOptions.self,
+        "eeveeHeadphoneCorrections": [String: HeadphoneCorrection].self, "eeveeAudioEnhanceOptions": AudioEnhanceOptions.self, "eeveeSpeedPitchOptions": SpeedPitchOptions.self,
         "eeveePlayerExtrasOptions": PlayerExtrasOptions.self, "eeveeArtistHidden": [ArtistPart].self,
         "eeveeHomeHidden": [HomePart].self, "eeveeHomeGradient": HomeGradientOptions.self,
         "eeveeHomeHiddenShelfTitles": [String].self, "eeveeHomeRecommendationsHidden": Bool.self,
