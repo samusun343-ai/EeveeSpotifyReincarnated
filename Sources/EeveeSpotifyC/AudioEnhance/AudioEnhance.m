@@ -30,15 +30,20 @@ typedef struct {
     double sideGainDB, sideShelfDB;
     double expanderThresholdDB, expanderRatio, expanderMaxReductionDB;
     double makeupDB;            // the headroom back, plus the average level the cuts remove
+    double wet;                 // residual blend: the chain's share against the dry sound
 } Preset;
 
-// weak, medium, strong. medium is the offline design point; weak is about half of it and strong about
-// one and a half times, with the caps growing more slowly than the scale so strong stays listenable.
-// the expander threshold is after the headroom.
+// weak, medium, strong. measured against codec-degraded material (Vorbis 160k/320k of one segment,
+// loudness-matched), the first presets moved the sound too far and came out about half a decibel loud:
+// the makeup overpaid for the cuts, and at 320k, where there is little damage to work on, the always-on
+// stages (expander, sustain, side shelf) were most of the deviation. so the caps came down, the makeup
+// now only pays for what the cuts actually take, and the chain is residual-blended against the dry sound
+// (wet below 1), which bounds how far any strength can move the sound at any bitrate. strong is roughly
+// the old medium's amount of change, with the level held. the expander threshold is after the headroom.
 static const Preset kPresets[3] = {
-    {0.55, 0.9, -0.2, 1.8, 1.0, 0.15, 0.2, 0.5, 0.7, 0.15, 0.5, -30.0, 1.08, 0.8, 3.3},
-    {1.00, 1.6, -0.4, 3.2, 1.8, 0.25, 0.3, 0.9, 1.2, 0.25, 0.9, -28.0, 1.12, 1.5, 3.7},
-    {1.45, 2.2, -0.6, 4.2, 2.4, 0.35, 0.5, 1.2, 1.7, 0.35, 1.2, -26.0, 1.16, 2.2, 3.9},
+    {0.35, 0.7, -0.10, 1.2, 0.6, 0.10, 0.15, 0.3, 0.4, 0.0, 0.20, -30.0, 1.04, 0.4, 3.15, 0.45},
+    {0.60, 1.1, -0.15, 2.0, 1.0, 0.15, 0.20, 0.5, 0.7, 0.0, 0.35, -29.0, 1.06, 0.7, 3.25, 0.65},
+    {1.00, 1.6, -0.30, 3.0, 1.6, 0.25, 0.30, 0.8, 1.1, 0.15, 0.70, -27.0, 1.10, 1.2, 3.50, 0.85},
 };
 
 // the roughness bands: where codec musical noise and chirps sit, an octave apart from the presence up.
@@ -112,6 +117,7 @@ void AudioEnhanceDesignFor(double rate, int strength, bool on, AudioEnhanceParam
         .expanderRatio = preset->expanderRatio,
         .expanderMaxReductionDB = preset->expanderMaxReductionDB,
         .makeup = pow(10, preset->makeupDB / 20),
+        .wet = preset->wet,
         .fastAlpha = alpha(rate, 3),
         .slowAlpha = alpha(rate, 120),
         .transientSmoothAlpha = alpha(rate, 2),
@@ -136,7 +142,7 @@ static atomic_uint_fast64_t sg_ran, sg_cleared;
 static struct {
     bool haveTarget;
     AudioEnhanceParams from, to, now;
-    double amountFrom, amountTo, amount;    // 0 dry, 1 through the chain; `amount` where the last buffer ended
+    double amountFrom, amountTo, amount;    // 0 dry, the preset's wet through the chain; `amount` where the last buffer ended
     uint32_t fadeAt, fadeLength;            // frames into the fade, fadeAt == fadeLength once it's over
     bool primed;                            // the envelopes hold this stream's level
     double fastPower, slowPower;            // the transient stage's envelopes, linked stereo
@@ -194,7 +200,7 @@ void AudioEnhanceAdopt(const AudioEnhanceParams *params, bool fade) {
     sg.from = sg.now;
     sg.amountFrom = sg.amount;
     sg.to = *params;
-    sg.amountTo = params->on ? 1 : 0;
+    sg.amountTo = params->on ? params->wet : 0;
     if (!fade) {
         sg.now = *params;
         AudioEnhanceReset();
@@ -330,7 +336,7 @@ bool AudioEnhanceRun(float *const *lanes, uint32_t channels, uint32_t frames) {
                 sg.bandFast[b] += p->bandFastAlpha * (band * band - sg.bandFast[b]);
                 sg.bandSlow[b] += p->bandSlowAlpha * (band * band - sg.bandSlow[b]);
                 double burst = powerDB(sg.bandFast[b]) - powerDB(sg.bandSlow[b]);
-                double wanted = fmin(fmax(0.35 * (burst - 1.0), 0), p->maxBandDipDB) * (1 - 0.7 * onset);
+                double wanted = fmin(fmax(0.30 * (burst - 1.4), 0), p->maxBandDipDB) * (1 - 0.7 * onset);
                 sg.bandDipDB[b] += p->dipSmoothAlpha * (wanted - sg.bandDipDB[b]);
             }
             // de-harsh: the top bursting over itself, or standing proud of the whole, pulls the shelf

@@ -32,21 +32,32 @@ work on, so the strengths are deliberately conservative.
    essentially untouched, sustains are shortened a little so overlapping sounds show their gaps.
 6. **Image.** Low frequencies mono (side high-passed at 120 Hz), the side's presence kept with a small
    shelf on the side alone. No broadband widening: that thins the centre and invents a stage.
-7. **Downward expander**, very light: 80 ms envelope, gain smoothed over 60 ms, capped at 1.5 dB at
+7. **Downward expander**, very light: 80 ms envelope, gain smoothed over 60 ms, capped at 0.7 dB at
    medium, so the gaps between sounds get a little quieter without pumping.
-8. **Makeup**, then the equalizer's **limiter**: 3 ms look-ahead, −0.3 dBFS ceiling, 80 ms release while
+8. **Residual blend.** The chain's output is mixed over the dry sound (wet 0.45 / 0.65 / 0.85), so no
+   strength can move the sound further than that share of the chain's change. At high bitrates, where
+   there is little damage to work on, this bounds the harm the always-on stages can do; the fade in and
+   out is the same mix moving between 0 and the preset's wet.
+9. **Makeup**, then the equalizer's **limiter**: 3 ms look-ahead, −0.3 dBFS ceiling, 80 ms release while
    the enhancement is on (100 ms for the equalizer alone).
 
 | | Weak | Medium | Strong |
 |---|---|---|---|
-| Roughness dip cap | 0.9 dB | 1.6 dB | 2.2 dB |
-| De-harsh static / dynamic cap | −0.2 / 1.8 dB | −0.4 / 3.2 dB | −0.6 / 4.2 dB |
-| Mud dip cap | 1.0 dB | 1.8 dB | 2.4 dB |
-| Attack dB/octave (cap) | 0.15 (0.2) | 0.25 (0.3) | 0.35 (0.5) |
-| Sustain dB/octave (cap) | 0.5 (0.7) | 0.9 (1.2) | 1.2 (1.7) |
-| Side lift / side shelf | +0.15 / +0.5 dB | +0.25 / +0.9 dB | +0.35 / +1.2 dB |
-| Expander threshold / ratio / cap | −30 dBFS / 1.08 / 0.8 dB | −28 dBFS / 1.12 / 1.5 dB | −26 dBFS / 1.16 / 2.2 dB |
-| Makeup | +3.3 dB | +3.7 dB | +3.9 dB |
+| Roughness dip cap | 0.7 dB | 1.1 dB | 1.6 dB |
+| De-harsh static / dynamic cap | −0.10 / 1.2 dB | −0.15 / 2.0 dB | −0.30 / 3.0 dB |
+| Mud dip cap | 0.6 dB | 1.0 dB | 1.6 dB |
+| Attack dB/octave (cap) | 0.10 (0.15) | 0.15 (0.20) | 0.25 (0.30) |
+| Sustain dB/octave (cap) | 0.3 (0.4) | 0.5 (0.7) | 0.8 (1.1) |
+| Side lift / side shelf | 0 / +0.20 dB | 0 / +0.35 dB | +0.15 / +0.70 dB |
+| Expander threshold / ratio / cap | −30 dBFS / 1.04 / 0.4 dB | −29 dBFS / 1.06 / 0.7 dB | −27 dBFS / 1.10 / 1.2 dB |
+| Makeup | +3.15 dB | +3.25 dB | +3.50 dB |
+| Wet (residual blend) | 0.45 | 0.65 | 0.85 |
+
+Measured on codec-degraded material (one segment at Vorbis 160k/320k, loudness-matched), the first
+presets came out about 0.5 dB loud and moved the 320k sound far from the original (SNR to the original
+29.2 → 18.4 dB at medium); these presets with the blend hold the level (within ~0.05 dB) and move it
+much less (22.5 dB at medium, 320k; 17.4 vs 15.6 dB at 160k), while still pulling HF bursts down.
+That is a measurement of restraint, not of perceived improvement, which only listening can settle.
 
 The expander threshold is after the headroom. The limiter's slow trim still answers to the equalizer
 curve's peak alone, so with the equalizer flat there is no trim and only the peaks are caught.

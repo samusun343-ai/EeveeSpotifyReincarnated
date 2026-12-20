@@ -45,6 +45,8 @@ typedef struct {
     // a very light downward expander, for the gaps between sounds; capped small so it cannot pump.
     double expanderThresholdDB, expanderRatio, expanderMaxReductionDB;
     double makeup;              // linear; the headroom back, plus what the cuts take out on average
+    double wet;                 // how much of the chain is mixed over the dry sound (residual blend):
+                                // the rest stays dry, so the chain can only move the sound so far
     // one-pole coefficients: envelope power and gain smoothing, per frame at `rate`.
     double fastAlpha, slowAlpha, transientSmoothAlpha, expanderEnvAlpha, expanderGainAlpha;
     double bandFastAlpha, bandSlowAlpha, dipSmoothAlpha, harshSmoothAlpha, mudSmoothAlpha;
