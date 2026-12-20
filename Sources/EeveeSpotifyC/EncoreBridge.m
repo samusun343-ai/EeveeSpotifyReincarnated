@@ -91,15 +91,18 @@ BOOL EeveeFireTap(UIView *root) {
 }
 
 static char kColorSinkKey;
+static char kColorKeepKey;
 
 // Instance-only subclass of the view's layer, so Spotify's later repaints (UIView or CALayer setter) land in the sink.
-BOOL EeveeInterceptBackground(UIView *view, void (^sink)(UIColor *color)) {
+// With keep set, the color is also applied: the sink only observes, the background stays.
+static BOOL EeveeBackgroundSink(UIView *view, void (^sink)(UIColor *color), BOOL keep) {
     if (!view) return NO;
     CALayer *layer = view.layer;
     if (!layer) return NO;
     Class original = object_getClass(layer);
     NSString *originalName = NSStringFromClass(original);
     objc_setAssociatedObject(layer, &kColorSinkKey, sink, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    objc_setAssociatedObject(layer, &kColorKeepKey, @(keep), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if ([originalName hasPrefix:@"EeveeBG_"]) return YES;
     if ([originalName containsString:@"."] || [originalName hasPrefix:@"NSKVONotifying_"]) return NO;
 
@@ -110,9 +113,10 @@ BOOL EeveeInterceptBackground(UIView *view, void (^sink)(UIColor *color)) {
         if (!subclass) return NO;
         IMP setter = imp_implementationWithBlock(^(CALayer *self_, CGColorRef color) {
             void (^current)(UIColor *) = objc_getAssociatedObject(self_, &kColorSinkKey);
+            BOOL keepColor = [objc_getAssociatedObject(self_, &kColorKeepKey) boolValue];
             if (current && color && CGColorGetAlpha(color) > 0.01) current([UIColor colorWithCGColor:color]);
             struct objc_super parent = {self_, original};
-            ((void (*)(struct objc_super *, SEL, CGColorRef))objc_msgSendSuper)(&parent, @selector(setBackgroundColor:), current ? NULL : color);
+            ((void (*)(struct objc_super *, SEL, CGColorRef))objc_msgSendSuper)(&parent, @selector(setBackgroundColor:), (current && !keepColor) ? NULL : color);
         });
         class_addMethod(subclass, @selector(setBackgroundColor:), setter, "v@:^{CGColor=}");
         class_addMethod(subclass, @selector(class), imp_implementationWithBlock(^Class(id self_) { return original; }), "#@:");
@@ -123,6 +127,14 @@ BOOL EeveeInterceptBackground(UIView *view, void (^sink)(UIColor *color)) {
     layer.backgroundColor = existing;
     CGColorRelease(existing);
     return YES;
+}
+
+BOOL EeveeInterceptBackground(UIView *view, void (^sink)(UIColor *color)) {
+    return EeveeBackgroundSink(view, sink, NO);
+}
+
+BOOL EeveeObserveBackground(UIView *view, void (^sink)(UIColor *color)) {
+    return EeveeBackgroundSink(view, sink, YES);
 }
 
 static char kPinsKey;

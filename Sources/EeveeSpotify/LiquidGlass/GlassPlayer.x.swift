@@ -491,24 +491,26 @@ enum GlassLyricsPage {
         currentPage = page
         LyricsColorsChangeObserver.registerIfNeeded()
         if objc_getAssociatedObject(page, &paneKey) == nil {
-            let intercepted = EeveeInterceptBackground(page) { [weak page] color in
-                // Same reasoning as the lyrics card: the page's own
-                // (payload) background color must lead over the player
-                // backdrop, or custom colors never show here either.
-                // Kept per page, not in a shared static: a reused
-                // page must not inherit the previous track's tint.
+            // Observe, do not intercept: Spotify derives the page
+            // background and the bottom controls' iconColor from the
+            // same payload color set (background and text as a pair,
+            // no brightness check in the binder). Clearing the
+            // background and covering the dark player backdrop with
+            // the glass pane darkened the displayed background below
+            // what that pair assumed, stranding dark icons on it
+            // (device report 2026-12-09). Keeping Spotify's own
+            // background as the underlay preserves the pair; the
+            // pane only tints over it. The sink still learns the
+            // palette color for the tint. Kept per page, not in a
+            // shared static: a reused page must not inherit the
+            // previous track's tint.
+            let observed = EeveeObserveBackground(page) { [weak page] color in
                 guard let page else { return }
                 objc_setAssociatedObject(page, &tintKey, color.withAlphaComponent(0.5),
                                          .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
                 applyTint(page)
             }
-            if !intercepted { eeveeLog("[EeveeSpotify][Glass] Lyrics page album color intercept FAILED") }
-        }
-        // The page is presented over the player; clearing up to the transition view lets the player's backdrop through.
-        var ancestor: UIView? = page
-        while let view = ancestor, !(view is UIWindow), !NSStringFromClass(type(of: view)).hasPrefix("UITransition") {
-            view.layer.backgroundColor = nil
-            ancestor = view.superview
+            if !observed { eeveeLog("[EeveeSpotify][Glass] Lyrics page album color observe FAILED") }
         }
         let glass = GlassKit.pane(in: page, key: UnsafeRawPointer(&paneKey))
         if glass.frame != page.bounds {

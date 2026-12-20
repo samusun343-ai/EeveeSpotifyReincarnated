@@ -17,6 +17,9 @@ int EeveeInstallColorSwaps(BOOL amoled, NSInteger accentRGB);
 void EeveeColorSwapStats(long *grey, long *green, long *uiColor);
 BOOL EeveePinSetter(id object, SEL setter, id value);
 BOOL EeveeInterceptBackground(UIView *view, void (^sink)(UIColor *color));
+// Like EeveeInterceptBackground, but the color is also applied to the layer:
+// the sink only observes Spotify's repaints, the background stays in place.
+BOOL EeveeObserveBackground(UIView *view, void (^sink)(UIColor *color));
 void EeveeInstallTabBarLaunchHooks(void (^onWindow)(UIView *stock),
                                    void (^onSubview)(UIView *stock, UIView *subview),
                                    void (^onCompactLayout)(UIView *compactView));
