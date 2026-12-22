@@ -209,7 +209,18 @@ void AudioEnhanceDesignFor(double rate, int strength, bool on, AudioEnhanceParam
             : centre < 8000 ? 1.0 - 0.65 * (centre - 4000) / 4000 : 0.12;
         // micro-modulation rate per band, irrationally spread so bands never move together.
         params->detailModInc[b] = 2 * M_PI * (0.7 + 0.83 * fmod(b * 2.399963, 7.0)) / rate;
+        params->detailLogHz[b] = log(centre);
+        // noise grain stays fine rather than crackling: low-passed at the component itself.
+        params->detailNoiseAlpha[b] = 1 - exp(-2 * M_PI * fmin(centre, 8000) / rate);
+        // regenerated partials are smoothed inside their own component: squaring/cubing a
+        // component aliases above it, and the raw derivative (beater) is mostly top-end hash;
+        // unsmoothed, that read on device as jagged / crackly rather than fine. the cutoff
+        // keeps the 2f/3f companions and takes the alias hash off.
+        params->detailSynthAlpha[b] = 1 - exp(-2 * M_PI * fmin(centre * 3.0, 10000) / rate);
     }
+    params->detailDCAlpha = 2 * M_PI * 16 / rate;
+    params->detailSideLPAlpha = 1 - exp(-2 * M_PI * 150 / rate);
+    params->detailLPAlpha = 1 - exp(-2 * M_PI * 10500 / rate);
 }
 
 #pragma mark - the render thread
@@ -252,6 +263,8 @@ static struct {
     double detailVar[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];  // envelope fluctuation: wobble/growl depth
     double detailPrevX[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
     double detailNoiseLP[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
+    double detailSynthLP[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
+    double detailBeaterLP[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
     uint32_t detailRng[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
     uint32_t detailRngCommon[kAudioEnhanceDetailBands];
     double detailFluct[kAudioEnhanceDetailBands];  // smoothed, channel-linked LFO fluctuation
@@ -310,6 +323,8 @@ static void clearState(void) {
     memset(sg.detailVar, 0, sizeof sg.detailVar);
     memset(sg.detailPrevX, 0, sizeof sg.detailPrevX);
     memset(sg.detailNoiseLP, 0, sizeof sg.detailNoiseLP);
+    memset(sg.detailSynthLP, 0, sizeof sg.detailSynthLP);
+    memset(sg.detailBeaterLP, 0, sizeof sg.detailBeaterLP);
     memset(sg.detailFluct, 0, sizeof sg.detailFluct);
     for (int c = 0; c < kAudioEnhanceMaxChannels; c++)
         for (int b = 0; b < kAudioEnhanceDetailBands; b++)
@@ -423,11 +438,11 @@ static double sanitized(float sample) {
 }
 
 static double linear(double decibels) {
-    return exp(decibels * (M_LN10 / 20));
+    return expf((float)(decibels * (M_LN10 / 20)));
 }
 
 static double powerDB(double power) {
-    return 10 * log10(fmax(power, kPowerFloor));
+    return 10 * log10f((float)fmax(power, kPowerFloor));
 }
 
 static double clamp01(double x) {
@@ -481,7 +496,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             double fluct = es[c][b] > 1e-7 ? fes[c][b] / es[c][b] - 1 : 0;
             sg.detailVar[c][b] += (1.0 / (p->rate * 0.30))
                                   * (fluct * fluct - sg.detailVar[c][b]);
-            centroidNum += log(p->detailHz[b]) * sg.detailSlow[c][b];
+            centroidNum += p->detailLogHz[b] * sg.detailSlow[c][b];
             centroidDen += sg.detailSlow[c][b];
         }
     }
@@ -514,59 +529,65 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
     }
     double synth[2] = {0, 0};
     double kickHit = 0;
+    // per-band readings decided once (channel-linked, and half the transcendental work):
+    // attackness, tonal/noisy balance, lift and the modulation value do not depend on the ear.
+    double attackB[kAudioEnhanceDetailBands], tonalB[kAudioEnhanceDetailBands];
+    double noisyB[kAudioEnhanceDetailBands], subB[kAudioEnhanceDetailBands];
+    double wobbleB[kAudioEnhanceDetailBands], liftB[kAudioEnhanceDetailBands];
+    double modB[kAudioEnhanceDetailBands];
+    for (int b = 0; b < kAudioEnhanceDetailBands; b++) {
+        double e = eLink[b], fe = feLink[b], f = p->detailHz[b];
+        double attackness = e < 1e-7 ? 0 : fmin(fmax(fe / e - 1, 0), 1.5);
+        attackB[b] = attackness;
+        double depth = clamp01(sqrtf((float)fmax(varLink[b], 0)) * 1.6f);
+        double neighbour = 0;
+        int neighbours = 0;
+        if (b > 0) { neighbour += eLink[b - 1]; neighbours++; }
+        if (b + 1 < kAudioEnhanceDetailBands) { neighbour += eLink[b + 1]; neighbours++; }
+        neighbour /= neighbours;
+        double tonal = clamp01((e / (neighbour + 1e-9) - 1) / 3);
+        tonalB[b] = tonal;
+        noisyB[b] = (1 - tonal) * (f > 2500 ? 1 : f > 1200 ? 0.5 : 0.15);
+        double sustain = clamp01(e / (dryRMS * 0.25 + 1e-9)) * (1 - attackness / 1.5);
+        subB[b] = f < 110 ? sustain : 0;
+        if (f < 160) kickHit = fmax(kickHit, fmin(attackness, 1));
+        wobbleB[b] = f >= 60 && f < 900 ? depth : 0;
+        double liftIn = fmin(fmax(dryRMS * 0.18 / fmax(e, 1e-9), 0.5), 3.2);
+        liftB[b] = exp2f(0.6f * log2f((float)liftIn));
+        sg.detailPhase[0][b] += p->detailModInc[b];
+        if (sg.detailPhase[0][b] > 2 * M_PI) sg.detailPhase[0][b] -= 2 * M_PI;
+        sg.detailPhase[1][b] = sg.detailPhase[0][b];
+        modB[b] = 0.6 * sinf((float)sg.detailPhase[0][b])
+                + 0.4 * sinf((float)(sg.detailPhase[0][b] * 1.618033988749895 + 1.3));
+    }
     for (uint32_t c = 0; c < channels; c++) {
         for (int b = 0; b < kAudioEnhanceDetailBands; b++) {
-            double x = xs[c][b], e = eLink[b], fe = feLink[b];
+            double x = xs[c][b], e = eLink[b];
             double dx = x - sg.detailPrevX[c][b];
             sg.detailPrevX[c][b] = x;
             if (e < 1e-7) continue;
             double f = p->detailHz[b];
-            double attackness = fmin(fmax(fe / e - 1, 0), 1.5);
-            double depth = clamp01(sqrt(fmax(varLink[b], 0)) * 1.6);
-            double neighbour = 0;
-            int neighbours = 0;
-            if (b > 0) { neighbour += eLink[b - 1]; neighbours++; }
-            if (b + 1 < kAudioEnhanceDetailBands) { neighbour += eLink[b + 1]; neighbours++; }
-            neighbour /= neighbours;
-            double tonal = clamp01((e / (neighbour + 1e-9) - 1) / 3);
-            double noisy = (1 - tonal) * (f > 2500 ? 1 : f > 1200 ? 0.5 : 0.15);
-            double sustain = clamp01(e / (dryRMS * 0.25 + 1e-9)) * (1 - attackness / 1.5);
-            double sub = f < 110 ? sustain : 0;
-            if (f < 160) kickHit = fmax(kickHit, fmin(attackness, 1));
-            double wobble = f >= 60 && f < 900 ? depth : 0;
-            double lift = pow(fmin(fmax(dryRMS * 0.18 / e, 0.5), 3.2), 0.6);
+            double attackness = attackB[b], tonal = tonalB[b], noisy = noisyB[b];
+            double sub = subB[b], wobble = wobbleB[b];
             double u = x / (e * 1.4142135623730951);
-            u = u / (1 + 0.25 * u * u);
+            // softer normalisation: the harder squaring aliased and read as jagged/crackly.
+            u = u / (1 + 0.45 * u * u);
             double h2raw = u * u;
-            sg.detailDC[c][b] += (2 * M_PI * 16 / p->rate) * (h2raw - sg.detailDC[c][b]);
+            sg.detailDC[c][b] += p->detailDCAlpha * (h2raw - sg.detailDC[c][b]);
             double h2 = h2raw - sg.detailDC[c][b];
             double h3 = u * u * u - 0.75 * u;
-            // wobble/growl/FM: companions swell with the detected fluctuation, in phase -- but
-            // smoothed over 45 ms and shallow. the raw fast/slow ratio, unsmoothed and deep,
-            // amplitude-modulated the layer at envelope rates and was heard as vu-vu.
             double fluct = sg.detailFluct[b];
             double harmonic = e * 1.4142135623730951 * (0.70 * h2 + 0.48 * h3)
                               * p->detailHarmonicWeight[b] * (0.55 + 0.45 * tonal)
                               * (1 + 0.32 * wobble * fluct + 0.5 * sub);
-            if (c == 0) {
-                sg.detailPhase[0][b] += p->detailModInc[b];
-                if (sg.detailPhase[0][b] > 2 * M_PI) sg.detailPhase[0][b] -= 2 * M_PI;
-                sg.detailPhase[1][b] = sg.detailPhase[0][b];
-            }
-            double mod = 0.6 * sin(sg.detailPhase[c][b])
-                         + 0.4 * sin(sg.detailPhase[c][b] * 1.618033988749895 + 1.3);
-            // sub beating and Reese/FM shimmer live in the sidebands; screech and glide too.
-            // depth roughly halved and phase common to both ears, so it shimmers in place
-            // instead of pulling the image around.
-            double sidebands = x * mod * (0.34 + 0.50 * sub + 0.30 * wobble
+            double sidebands = x * modB[b] * (0.34 + 0.50 * sub + 0.30 * wobble
                                           + 0.2 * clamp01(fabs(slope) * 6) * tonal);
-            // kick/808/donk/tom beater contour, and micro-attacks generally.
-            double beater = dx * attackness * (f < 400 ? 2.8 : f < 1000 ? 1.3 : 0.5);
+            // beater contour from a smoothed derivative: the raw difference is top-end hash
+            // and was a direct source of the jagged, not-smooth edge.
+            sg.detailBeaterLP[c][b] += p->detailSynthAlpha[b] * (dx - sg.detailBeaterLP[c][b]);
+            double beater = sg.detailBeaterLP[c][b] * attackness
+                            * (f < 400 ? 1.9 : f < 1000 ? 0.9 : 0.35);
             double microAttack = x * attackness * (0.45 + 0.85 * noisy);
-            // noise elements: grain shaped by the component's linked envelope, smoothed.
-            // mostly common noise with a smaller independent part: fully independent grain
-            // under per-ear envelopes was another source of image wander; the envelopment
-            // field below supplies the stable decorrelation instead.
             uint32_t rng = sg.detailRng[c][b];
             rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
             sg.detailRng[c][b] = rng;
@@ -577,13 +598,17 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             }
             double noise = 0.65 * ((double)(sg.detailRngCommon[b] >> 8) / 8388608.0 - 1.0)
                          + 0.35 * ((double)(rng >> 8) / 8388608.0 - 1.0);
-            double noiseAlpha = 1 - exp(-2 * M_PI * fmin(f * 1.5, 9000) / p->rate);
-            sg.detailNoiseLP[c][b] += noiseAlpha * (noise - sg.detailNoiseLP[c][b]);
-            double noiseDetail = sg.detailNoiseLP[c][b] * e * noisy * 1.6
+            sg.detailNoiseLP[c][b] += p->detailNoiseAlpha[b] * (noise - sg.detailNoiseLP[c][b]);
+            double noiseDetail = sg.detailNoiseLP[c][b] * e * noisy * 1.25
                                  * (0.55 + 0.45 * riser + 0.45 * downlifter
                                     + 0.5 * fmin(attackness, 1));
-            synth[c] += (harmonic + sidebands + beater + microAttack + noiseDetail)
-                        * lift * p->detailWeight[b];
+            double bandSynth = (harmonic + sidebands + beater + microAttack + noiseDetail)
+                               * liftB[b] * p->detailWeight[b];
+            // smooth the regenerated detail inside its component before it joins the layer:
+            // fineness without the alias hash on top of it.
+            sg.detailSynthLP[c][b] += p->detailSynthAlpha[b]
+                                      * (bandSynth - sg.detailSynthLP[c][b]);
+            synth[c] += sg.detailSynthLP[c][b];
         }
     }
     if (channels == 1) synth[1] = synth[0];
@@ -603,7 +628,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
     // peripheral detail (noise, riser, tails) is where the true left/right difference lives.
     if (channels == 2) {
         double mid = (synth[0] + synth[1]) / 2, side = (synth[0] - synth[1]) / 2;
-        sg.detailSideLP += (1 - exp(-2 * M_PI * 150 / p->rate)) * (side - sg.detailSideLP);
+        sg.detailSideLP += p->detailSideLPAlpha * (side - sg.detailSideLP);
         synth[0] = mid + (side - sg.detailSideLP);
         synth[1] = mid - (side - sg.detailSideLP);
     }
@@ -668,9 +693,8 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             room[c] += diffuse * 0.85 * bloom;
         }
     }
-    double lpAlpha = 1 - exp(-2 * M_PI * 13000 / p->rate);
     for (int c = 0; c < 2; c++) {
-        sg.detailLP[c] += lpAlpha * (room[c] - sg.detailLP[c]);
+        sg.detailLP[c] += p->detailLPAlpha * (room[c] - sg.detailLP[c]);
         room[c] = sg.detailLP[c];
     }
     // AGC to the target RMS against the dry sound, gated near silence; gain comes down fast so a

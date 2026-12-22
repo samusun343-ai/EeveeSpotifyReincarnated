@@ -108,6 +108,13 @@ typedef struct {
     double detailWeight[kAudioEnhanceDetailBands];
     double detailHarmonicWeight[kAudioEnhanceDetailBands];
     double detailModInc[kAudioEnhanceDetailBands];
+    // precomputed on the main thread so the render thread never calls log/exp per band per frame:
+    // at 48 kHz that was millions of transcendental calls a second and could starve the render
+    // callback into dropouts (heard on device as the sound breaking up / jagged, not smooth).
+    double detailLogHz[kAudioEnhanceDetailBands];
+    double detailNoiseAlpha[kAudioEnhanceDetailBands];
+    double detailSynthAlpha[kAudioEnhanceDetailBands];  // per-band smoothing of the regenerated detail
+    double detailDCAlpha, detailSideLPAlpha, detailLPAlpha;
     double detailPowerAlpha, detailGainAlpha, detailEnvAlpha;
     // one-pole coefficients: envelope power and gain smoothing, per frame at `rate`.
     double fastAlpha, slowAlpha, transientSmoothAlpha, expanderEnvAlpha, expanderGainAlpha;
