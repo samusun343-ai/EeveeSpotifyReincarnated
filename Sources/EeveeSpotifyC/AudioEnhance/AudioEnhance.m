@@ -191,20 +191,21 @@ void AudioEnhanceDesignFor(double rate, int strength, bool on, AudioEnhanceParam
         params->bandHz[b] = kBandHz[b];
         params->bandDetector[b] = bandPass(rate, kBandHz[b], 1.1);
     }
-    // detail bands: 24 log-spaced components from 180 Hz to 14 kHz, narrow enough that each one is
-    // mostly one partial stack of one sound, wide enough to overlap into a continuous decomposition.
+    // detail bands: 24 log-spaced components from 35 Hz to 14 kHz -- sub and kick fundamentals
+    // included -- narrow enough that each one is mostly one partial stack of one sound, wide
+    // enough to overlap into a continuous decomposition.
     for (int b = 0; b < kAudioEnhanceDetailBands; b++) {
-        double lo = 180 * pow(14000.0 / 180, (double)b / kAudioEnhanceDetailBands);
-        double hi = 180 * pow(14000.0 / 180, (double)(b + 1) / kAudioEnhanceDetailBands);
+        double lo = 35 * pow(14000.0 / 35, (double)b / kAudioEnhanceDetailBands);
+        double hi = 35 * pow(14000.0 / 35, (double)(b + 1) / kAudioEnhanceDetailBands);
         double centre = sqrt(lo * hi);
         params->detailHz[b] = centre;
         params->detailDetector[b] = bandPass(rate, centre, 3.2);
         // where fineness is heard: the low bands would only add mud, the very top only harshness.
-        params->detailWeight[b] = centre < 250 ? 0.15 : centre < 500 ? 0.35
-            : centre < 1000 ? 0.60 : centre < 3000 ? 1.0 : centre < 8000 ? 1.15
-            : centre < 12000 ? 0.90 : 0.60;
+        params->detailWeight[b] = centre < 70 ? 0.55 : centre < 160 ? 0.80
+            : centre < 500 ? 0.45 : centre < 1000 ? 0.65 : centre < 3000 ? 1.0
+            : centre < 8000 ? 1.15 : centre < 12000 ? 0.90 : 0.60;
         // harmonic companions taper where their 2f/3f would land in the harsh top or alias.
-        params->detailHarmonicWeight[b] = centre < 500 ? 0.5 : centre < 4000 ? 1.0
+        params->detailHarmonicWeight[b] = centre < 160 ? 0.8 : centre < 500 ? 0.5 : centre < 4000 ? 1.0
             : centre < 8000 ? 1.0 - 0.65 * (centre - 4000) / 4000 : 0.12;
         // micro-modulation rate per band, irrationally spread so bands never move together.
         params->detailModInc[b] = 2 * M_PI * (0.7 + 0.83 * fmod(b * 2.399963, 7.0)) / rate;
@@ -248,6 +249,11 @@ static struct {
     double detailSlow[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
     double detailDC[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
     double detailPhase[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
+    double detailVar[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];  // envelope fluctuation: wobble/growl depth
+    double detailPrevX[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
+    double detailNoiseLP[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
+    uint32_t detailRng[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
+    double detailCentroidFast, detailCentroidSlow;  // spectral-centroid trend: riser / downlifter
     float detailRing[2][256];
     uint32_t detailAt;
     double detailLP[2];
@@ -288,6 +294,13 @@ static void clearState(void) {
     for (int c = 0; c < kAudioEnhanceMaxChannels; c++)
         for (int b = 0; b < kAudioEnhanceDetailBands; b++)
             sg.detailPhase[c][b] = fmod(b * 2.399963 + c * 1.7, 2 * M_PI);
+    memset(sg.detailVar, 0, sizeof sg.detailVar);
+    memset(sg.detailPrevX, 0, sizeof sg.detailPrevX);
+    memset(sg.detailNoiseLP, 0, sizeof sg.detailNoiseLP);
+    for (int c = 0; c < kAudioEnhanceMaxChannels; c++)
+        for (int b = 0; b < kAudioEnhanceDetailBands; b++)
+            sg.detailRng[c][b] = 0x9e3779b9u ^ (uint32_t)(b * 2654435761u) ^ (uint32_t)(c * 40503u);
+    sg.detailCentroidFast = sg.detailCentroidSlow = 0;
     memset(sg.detailRing, 0, sizeof sg.detailRing);
     sg.detailAt = 0;
     memset(sg.detailLP, 0, sizeof sg.detailLP);
@@ -398,58 +411,119 @@ static double clamp01(double x) {
     return fmin(fmax(x, 0), 1);
 }
 
-// one frame of the regenerated-detail layer. the sound is decomposed into 24 narrow components;
-// from each component, fine structure the codec smoothed away is generated again, locked to that
-// component itself -- not noise added over the top, and not a band turned up or down:
-//   harmonic companions: the component, normalised by its own envelope, squared and cubed, which
-//     puts new partials at 2f and 3f of whatever partial stack is in the band, phase-locked to it
-//     and following its envelope, so each individual sound gains inner partials of its own;
-//   micro-modulation sidebands: the component multiplied by a slow, per-band, per-ear modulation,
-//     which spreads each partial into a small cluster a few hertz wide -- the shimmering fine
-//     structure of a real ensemble or a real room, instead of one smeared line;
-//   micro-attacks: the component weighted by how far its fast envelope stands over its slow one,
-//     so the small attacks inside a sustained sound (bow, breath, pick, synth articulation) read
-//     again instead of being averaged flat;
-//   upward expansion per component: quiet components -- inner voices, reverb-tail detail -- are
-//     lifted relative to loud ones before regeneration, so the fine parts are not buried under
-//     the loud parts of the same sound.
-// a few sub-millisecond asymmetric taps on the regenerated layer give it the fine comb structure of
-// early reflections. the layer is AGC'd to the preset's target RMS against the dry sound, gated
-// near silence, soft-shaped at about twice its target RMS, and returned per channel; the caller
-// adds it to the wet path, so the residual blend and the fade govern it like everything else.
+// one frame of the regenerated-detail layer. the sound is decomposed into 24 narrow components
+// (180 Hz to 14 kHz), each component is read for what kind of EDM element it is carrying, and the
+// fine structure that element should have is generated again, locked to the component itself --
+// not noise laid over the top, and not a band turned up or down. the reading is soft (weights, not
+// labels) from the component's own behaviour:
+//   attackness (fast envelope over slow) in the low bands is kick / 808 / donk / tom: its detail is
+//     the beater contour, a phase-shifted copy weighted by the attack, plus harmonic body;
+//   a sustained low component is sub bass: its detail is slow beating (micro-modulation sidebands)
+//     and a second harmonic that makes the sub read on small speakers;
+//   envelope fluctuation depth in the bass/low-mid is wobble, growl, Reese and FM bass: its detail
+//     is harmonic companions swelled in phase with the detected LFO fluctuation itself, so the
+//     wobble's teeth move with the wobble instead of sitting still;
+//   a tonal mid/high component is screech, lead or glide: harmonic companions and sidebands, with
+//     extra detail while the spectral centroid is moving (glide / portamento);
+//   a non-tonal high component is white noise, scratch, riser or reverse cymbal: its detail is
+//     decorrelated noise grain shaped by the component's own envelope, low-passed so it stays
+//     fine rather than crackling, lifted while the centroid trends up (riser, reverse cymbal) or
+//     down (downlifter);
+//   micro-attacks inside sustained components (bitcrush and granular texture, bow, breath, pick)
+//     are weighted up by their own fast/slow balance.
+// harmonic companions are the component normalised by its own envelope, squared and cubed: new
+// partials at 2f and 3f of whatever partial stack is in the band, phase-locked and following its
+// envelope, tapered where they would land in the harsh top or alias. quiet components are lifted
+// relative to loud ones before regeneration (upward expansion), so inner detail is not buried.
+// a few sub-millisecond asymmetric taps give the layer the fine comb of early reflections. the
+// layer is AGC'd to the preset's target RMS against the dry sound, gated near silence, soft-shaped
+// at about twice its target RMS, and governed by the same residual blend and fade as the chain.
 static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32_t channels,
                         double slowDB, double out[2]) {
     out[0] = out[1] = 0;
     if (p->detailGain <= 0) return;
     double dryRMS = sqrt(fmax(sg.slowPower, 0)) / kHeadroom;
-    double synth[2] = {0, 0};
+    // first pass: decompose, and read each component's envelopes.
+    double xs[2][kAudioEnhanceDetailBands], es[2][kAudioEnhanceDetailBands];
+    double fes[2][kAudioEnhanceDetailBands];
+    double centroidNum = 0, centroidDen = 0;
     for (uint32_t c = 0; c < channels; c++) {
         for (int b = 0; b < kAudioEnhanceDetailBands; b++) {
             double x = biquad(&p->detailDetector[b], sg.detailState[c][b], dry[c]);
             sg.detailFast[c][b] += p->bandFastAlpha * (x * x - sg.detailFast[c][b]);
             sg.detailSlow[c][b] += p->detailEnvAlpha * (x * x - sg.detailSlow[c][b]);
-            double e = sqrt(fmax(sg.detailSlow[c][b], 0));
-            double fe = sqrt(fmax(sg.detailFast[c][b], 0));
+            xs[c][b] = x;
+            es[c][b] = sqrt(fmax(sg.detailSlow[c][b], 0));
+            fes[c][b] = sqrt(fmax(sg.detailFast[c][b], 0));
+            double fluct = es[c][b] > 1e-7 ? fes[c][b] / es[c][b] - 1 : 0;
+            sg.detailVar[c][b] += (1.0 / (p->rate * 0.30))
+                                  * (fluct * fluct - sg.detailVar[c][b]);
+            centroidNum += log(p->detailHz[b]) * sg.detailSlow[c][b];
+            centroidDen += sg.detailSlow[c][b];
+        }
+    }
+    if (centroidDen > 1e-18) {
+        double centroid = centroidNum / centroidDen;
+        if (sg.detailCentroidSlow == 0) sg.detailCentroidFast = sg.detailCentroidSlow = centroid;
+        sg.detailCentroidFast += (1.0 / (p->rate * 0.5)) * (centroid - sg.detailCentroidFast);
+        sg.detailCentroidSlow += (1.0 / (p->rate * 3.0)) * (centroid - sg.detailCentroidSlow);
+    }
+    double slope = sg.detailCentroidFast - sg.detailCentroidSlow;  // log-frequency trend
+    double riser = clamp01(slope * 6), downlifter = clamp01(-slope * 6);
+    double synth[2] = {0, 0};
+    for (uint32_t c = 0; c < channels; c++) {
+        for (int b = 0; b < kAudioEnhanceDetailBands; b++) {
+            double x = xs[c][b], e = es[c][b], fe = fes[c][b];
+            double dx = x - sg.detailPrevX[c][b];
+            sg.detailPrevX[c][b] = x;
             if (e < 1e-7) continue;
-            // quiet components lifted, loud ones held back, gently and bounded.
+            double f = p->detailHz[b];
+            double attackness = fmin(fmax(fe / e - 1, 0), 1.5);
+            double depth = clamp01(sqrt(fmax(sg.detailVar[c][b], 0)) * 1.6);
+            double neighbour = 0;
+            int neighbours = 0;
+            if (b > 0) { neighbour += es[c][b - 1]; neighbours++; }
+            if (b + 1 < kAudioEnhanceDetailBands) { neighbour += es[c][b + 1]; neighbours++; }
+            neighbour /= neighbours;
+            double tonal = clamp01((e / (neighbour + 1e-9) - 1) / 3);
+            double noisy = (1 - tonal) * (f > 2500 ? 1 : f > 1200 ? 0.5 : 0.15);
+            double sustain = clamp01(e / (dryRMS * 0.25 + 1e-9)) * (1 - attackness / 1.5);
+            double sub = f < 110 ? sustain : 0;
+            double wobble = f >= 60 && f < 900 ? depth : 0;
             double lift = pow(fmin(fmax(dryRMS * 0.18 / e, 0.55), 2.6), 0.35);
-            // the component normalised to about unit peak, soft-clipped so a transient in the band
-            // cannot make the companions spike.
             double u = x / (e * 1.4142135623730951);
             u = u / (1 + 0.25 * u * u);
             double h2raw = u * u;
             sg.detailDC[c][b] += (2 * M_PI * 16 / p->rate) * (h2raw - sg.detailDC[c][b]);
             double h2 = h2raw - sg.detailDC[c][b];
             double h3 = u * u * u - 0.75 * u;
+            // wobble/growl/FM: companions swell with the detected fluctuation, in phase.
+            double fluct = fmin(fmax(fe / e - 1, -1), 1);
             double harmonic = e * 1.4142135623730951 * (0.55 * h2 + 0.38 * h3)
-                              * p->detailHarmonicWeight[b];
+                              * p->detailHarmonicWeight[b] * (0.55 + 0.45 * tonal)
+                              * (1 + 0.8 * wobble * fluct + 0.5 * sub);
             sg.detailPhase[c][b] += p->detailModInc[b];
             if (sg.detailPhase[c][b] > 2 * M_PI) sg.detailPhase[c][b] -= 2 * M_PI;
             double mod = 0.6 * sin(sg.detailPhase[c][b])
                          + 0.4 * sin(sg.detailPhase[c][b] * 1.618033988749895 + 1.3);
-            double sidebands = x * mod * 0.55;
-            double microAttack = x * fmin(fmax(fe / e - 1, 0), 1.5) * 0.35;
-            synth[c] += (harmonic + sidebands + microAttack) * lift * p->detailWeight[b];
+            // sub beating and Reese/FM shimmer live in the sidebands; screech and glide too.
+            double sidebands = x * mod * (0.55 + 0.9 * sub + 0.5 * wobble
+                                          + 0.4 * clamp01(fabs(slope) * 6) * tonal);
+            // kick/808/donk/tom beater contour, and micro-attacks generally.
+            double beater = dx * attackness * (f < 400 ? 2.2 : f < 1000 ? 1.0 : 0.4);
+            double microAttack = x * attackness * (0.35 + 0.65 * noisy);
+            // noise elements: decorrelated grain shaped by the component's own envelope, smoothed.
+            uint32_t rng = sg.detailRng[c][b];
+            rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
+            sg.detailRng[c][b] = rng;
+            double noise = (double)(rng >> 8) / 8388608.0 - 1.0;
+            double noiseAlpha = 1 - exp(-2 * M_PI * fmin(f * 1.5, 9000) / p->rate);
+            sg.detailNoiseLP[c][b] += noiseAlpha * (noise - sg.detailNoiseLP[c][b]);
+            double noiseDetail = sg.detailNoiseLP[c][b] * e * noisy * 1.6
+                                 * (0.55 + 0.45 * riser + 0.45 * downlifter
+                                    + 0.5 * fmin(attackness, 1));
+            synth[c] += (harmonic + sidebands + beater + microAttack + noiseDetail)
+                        * lift * p->detailWeight[b];
         }
     }
     if (channels == 1) synth[1] = synth[0];
@@ -470,8 +544,6 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
         }
     }
     sg.detailAt = (sg.detailAt + 1) & 255;
-    // a gentle low-pass over the regenerated layer, so the highest companions stay fine rather
-    // than harsh.
     double lpAlpha = 1 - exp(-2 * M_PI * 13000 / p->rate);
     for (int c = 0; c < 2; c++) {
         sg.detailLP[c] += lpAlpha * (room[c] - sg.detailLP[c]);

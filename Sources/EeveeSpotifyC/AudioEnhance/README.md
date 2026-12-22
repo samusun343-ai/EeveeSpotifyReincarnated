@@ -157,33 +157,47 @@ buffer. Sound that is merely quiet, without the silence mark, decays through the
 | `../../EeveeSpotify/Player/AudioEnhance.swift` | The setting and the call |
 | `../../EeveeSpotify/Player/EqualizerSettingsView.swift` | The toggle and strength picker, on the equalizer's page |
 
-## Detail regeneration
+## Detail regeneration, per element
 
 Filtering the waveform -- the chain above -- moves band magnitudes by decibels, and on a loud,
 limited EDM master those moves sit under the dense signal's own masking threshold: measured
 differences the ear could not tell, and on the device the chain alone read as an equalizer, not as
 processing. A synthesized grain layer tried next (texture and event noise grains over the dry body)
-read as crackle. So the strengths also carry a detail-regeneration layer that generates fine
-structure *inside* each individual sound again. The sound is decomposed into 24 narrow components
-(180 Hz to 14 kHz), and from each component, locked to that component itself:
+read as crackle. And a generic detail layer still missed the point, because fineness is not one
+thing: a kick's fineness is its beater contour, a sub's is its slow beating, a wobble's is teeth
+that move with its LFO, a screech's is its friction, a riser's is its climb, noise's is its grain,
+a glide's is its slide. So the strengths carry a detail-regeneration layer that reads each
+component for what kind of element it is carrying, and generates that element's fine structure
+again, locked to the component itself.
 
-- **Harmonic companions.** The component, normalised by its own envelope, squared and cubed, which
-  puts new partials at 2f and 3f of whatever partial stack is in the band, phase-locked to it and
-  following its envelope -- each sound gains inner partials of its own instead of one smeared line.
-  Tapered where the companions would land in the harsh top or alias.
-- **Micro-modulation sidebands.** The component multiplied by a slow per-band, per-ear modulation,
-  spreading each partial into a small cluster a few hertz wide: the shimmering fine structure of a
-  real ensemble or a real room.
-- **Micro-attacks.** The component weighted by how far its fast envelope stands over its slow one,
-  so the small attacks inside a sustained sound read again instead of being averaged flat.
-- **Upward expansion per component.** Quiet components -- inner voices, reverb-tail detail -- are
-  lifted relative to loud ones before regeneration, so the fine parts are not buried under the loud
-  parts of the same sound.
+The sound is decomposed into 24 narrow components (35 Hz to 14 kHz, sub and kick fundamentals
+included). Each component is read softly -- weights, not labels -- from its own behaviour:
+attackness (fast envelope over slow), sustain, envelope-fluctuation depth, tonality against its
+neighbours, and the whole sound's spectral-centroid trend. Then, per element:
 
-A few sub-millisecond asymmetric taps give the regenerated layer the fine comb structure of early
-reflections, and a gentle low-pass keeps the highest companions fine rather than harsh. The layer
-is AGC'd to a target RMS against the dry sound per strength (0.10 / 0.17 / 0.25 / 0.38 before the
-residual blend), gated near silence, soft-shaped at about twice its target RMS, and governed by
-the same residual blend and fade as the chain. Whether it reads as fineness and realism -- or as
-thickness and shimmer at the stronger strengths -- is a listening judgement, not a measurement.
+- **Kick / 808 / donk / tom** (low, attacking): beater contour from a phase-shifted copy weighted
+  by the attack, plus harmonic body.
+- **Sub bass** (low, sustained): slow beating from micro-modulation sidebands, and a second
+  harmonic that makes the sub read on small speakers.
+- **Wobble / growl / Reese / FM bass** (bass, envelope fluctuating): harmonic companions swelled
+  in phase with the detected LFO fluctuation itself, so the teeth move with the wobble.
+- **Screech / lead / glide** (tonal mid/high): harmonic companions and sidebands, with extra
+  detail while the centroid is moving.
+- **White noise / scratch / riser / reverse cymbal / downlifter** (non-tonal high): decorrelated
+  noise grain shaped by the component's own envelope and low-passed so it stays fine rather than
+  crackling, lifted while the centroid trends up or down.
+- **Bitcrush / granular texture** (micro-attacks inside sustained components): weighted up by
+  their own fast/slow balance.
+
+Harmonic companions are the component normalised by its own envelope, squared and cubed: new
+partials at 2f and 3f of whatever partial stack is in the band, phase-locked and following its
+envelope, tapered where they would land in the harsh top or alias. Quiet components are lifted
+relative to loud ones before regeneration, so inner detail is not buried under the loud parts of
+the same sound. A few sub-millisecond asymmetric taps give the layer the fine comb of early
+reflections. The layer is AGC'd to a target RMS against the dry sound per strength
+(0.10 / 0.17 / 0.25 / 0.38 before the residual blend), gated near silence, soft-shaped at about
+twice its target RMS, and governed by the same residual blend and fade as the chain. The element
+reading is heuristic -- overlapping elements in one component get a blend of recipes, and a glide
+is read from centroid movement, not pitch tracking. Whether it reads as fineness and realism, or
+as thickness and shimmer at the stronger strengths, is a listening judgement, not a measurement.
 Extra strong is past the point of taste on purpose, so the edge is findable on the device.

@@ -92,7 +92,7 @@ typedef struct {
                                 // stronger strengths, so peaks keep some of the room the chain made
     double wet;                 // how much of the chain is mixed over the dry sound (residual blend):
                                 // the rest stays dry, so the chain can only move the sound so far
-    // detail regeneration: the sound is decomposed into 24 narrow components (180 Hz to 14 kHz),
+    // detail regeneration: the sound is decomposed into 24 narrow components (35 Hz to 14 kHz, sub and kick included),
     // and from each component the fine structure the codec smoothed away is generated again, locked
     // to that component itself -- harmonic companions at 2f/3f of its partial stack (the component
     // normalised by its own envelope, squared and cubed), micro-modulation sidebands a few hertz
