@@ -157,31 +157,33 @@ buffer. Sound that is merely quiet, without the silence mark, decays through the
 | `../../EeveeSpotify/Player/AudioEnhance.swift` | The setting and the call |
 | `../../EeveeSpotify/Player/EqualizerSettingsView.swift` | The toggle and strength picker, on the equalizer's page |
 
-## Event-grain re-performance
+## Detail regeneration
 
 Filtering the waveform -- the chain above -- moves band magnitudes by decibels, and on a loud,
 limited EDM master those moves sit under the dense signal's own masking threshold: measured
-differences the ear could not tell. So the strengths also carry a synthesized layer that does not
-filter the sound at all. The degraded sound is read as a *score* -- when events happen, in which
-band, how strong -- and the fine structure the codec collapsed is re-performed as independent
-micro-grains over the dry body: the rain-sound principle, where realism comes from thousands of
-decorrelated micro-events reaching the two ears, not from spectrum. Three layers: texture grains
-(per-ear independent noise shaped by the contrast-expanded band envelopes, with a tail component
-placed in decay valleys where masking is weakest), event grains (per-band onsets re-rendered as
-short band-pass noise grains, panned by the event's own balance with an interaural micro-delay),
-and a virtual room (asymmetric early reflections and decorrelated diffuse combs on the synthesized
-layers only, so depth is added without washing the body). The layer is AGC'd to a target RMS against
-the dry sound per strength, gated near silence, soft-shaped at three times its target RMS so grain
-stacks cannot spike, and governed by the same residual blend and fade as the chain. This is a
-causal, render-thread form of the offline prototype; whether it reads as realism, delicacy and
-depth -- or as hiss, doubled attacks and swell at the stronger strengths -- is a listening
-judgement, not a measurement. Extra strong is past the point of taste on purpose, so the edge is
-findable on the device. The first on-device version read as crackle (a rattling patter over the
-music): grains fired hundreds of times a second at a 3.4 dB onset threshold with a 4 ms linear
-attack and a hard truncation, the texture amplitude modulated the noise unsmoothed, and the room
-echoed every grain six times. The layer was retuned against that -- a 6.5 dB threshold with a
-global grain gate and 90 ms per-band cooldown, smooth windows at both ends of every grain, a
-smoothed texture amplitude, a gentler and darker room, a softening low-pass over the synthesized
-layer, a faster AGC attack, and target levels roughly halved -- which measured about 5 dB less
-high-frequency difference against degraded material at strong, with the grading between strengths
-kept.
+differences the ear could not tell, and on the device the chain alone read as an equalizer, not as
+processing. A synthesized grain layer tried next (texture and event noise grains over the dry body)
+read as crackle. So the strengths also carry a detail-regeneration layer that generates fine
+structure *inside* each individual sound again. The sound is decomposed into 24 narrow components
+(180 Hz to 14 kHz), and from each component, locked to that component itself:
+
+- **Harmonic companions.** The component, normalised by its own envelope, squared and cubed, which
+  puts new partials at 2f and 3f of whatever partial stack is in the band, phase-locked to it and
+  following its envelope -- each sound gains inner partials of its own instead of one smeared line.
+  Tapered where the companions would land in the harsh top or alias.
+- **Micro-modulation sidebands.** The component multiplied by a slow per-band, per-ear modulation,
+  spreading each partial into a small cluster a few hertz wide: the shimmering fine structure of a
+  real ensemble or a real room.
+- **Micro-attacks.** The component weighted by how far its fast envelope stands over its slow one,
+  so the small attacks inside a sustained sound read again instead of being averaged flat.
+- **Upward expansion per component.** Quiet components -- inner voices, reverb-tail detail -- are
+  lifted relative to loud ones before regeneration, so the fine parts are not buried under the loud
+  parts of the same sound.
+
+A few sub-millisecond asymmetric taps give the regenerated layer the fine comb structure of early
+reflections, and a gentle low-pass keeps the highest companions fine rather than harsh. The layer
+is AGC'd to a target RMS against the dry sound per strength (0.10 / 0.17 / 0.25 / 0.38 before the
+residual blend), gated near silence, soft-shaped at about twice its target RMS, and governed by
+the same residual blend and fade as the chain. Whether it reads as fineness and realism -- or as
+thickness and shimmer at the stronger strengths -- is a listening judgement, not a measurement.
+Extra strong is past the point of taste on purpose, so the edge is findable on the device.

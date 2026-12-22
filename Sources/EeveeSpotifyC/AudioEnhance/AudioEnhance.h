@@ -9,13 +9,14 @@
 // tier's low bitrates (about 96-160 kbps), where the damage is quantization noise standing in for the top
 // end, a collapsed side channel, presence-band roughness in dense passages and peaks pushed at the ceiling:
 // the chain decomposes the sound in the time domain (bands, attack against sustain, mid against side),
-// treats each part, and recomposes it residual-blended against the dry sound. nothing here generates
-// harmonics; the dynamic stages mostly pull down what bursts, stands proud, or muddies, and the lifts
-// (attack, side, quiet tails, a missing top) are capped and gated.
+// treats each part, and recomposes it residual-blended against the dry sound. the dynamic stages
+// mostly pull down what bursts, stands proud, or muddies, and the lifts (attack, side, quiet tails,
+// a missing top) are capped and gated; on top of that, a detail-regeneration layer generates fine
+// structure inside each component again (below), because band gains alone read as an equalizer.
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { kAudioEnhanceMaxChannels = 2, kAudioEnhanceBands = 5, kAudioEnhanceEventBands = 8 };
+enum { kAudioEnhanceMaxChannels = 2, kAudioEnhanceBands = 5, kAudioEnhanceDetailBands = 24 };
 
 // strength as the settings name it; 0 is off. 1-3 keep the values saved by earlier versions.
 enum {
@@ -91,19 +92,23 @@ typedef struct {
                                 // stronger strengths, so peaks keep some of the room the chain made
     double wet;                 // how much of the chain is mixed over the dry sound (residual blend):
                                 // the rest stays dry, so the chain can only move the sound so far
-    // event-grain re-performance (EGR): the degraded sound is read as a score -- when events happen,
-    // in which band, how strong -- and the fine structure the codec collapsed is re-performed as
-    // independent micro-grains over the dry body, the rain-sound principle (realism from thousands of
-    // decorrelated micro-events reaching the two ears, not from spectrum). three synthesized layers:
-    // texture grains (per-ear independent noise shaped by the contrast-expanded band envelopes, with
-    // a tail component placed in decay valleys where masking is weakest), event grains (per-band
-    // onsets re-rendered as short band-pass noise grains, panned by the event's own balance with an
-    // interaural micro-delay), and a virtual room (asymmetric early reflections and decorrelated
-    // diffuse combs on the synthesized layers only, so depth is added without washing the body).
-    // egrGain is the synthesized layer's target RMS against the dry sound, before the residual blend.
-    double egrGain;
-    AudioEnhanceBiquad eventDetector[kAudioEnhanceEventBands];
-    double egrEnvAlpha, egrGainAlpha;
+    // detail regeneration: the sound is decomposed into 24 narrow components (180 Hz to 14 kHz),
+    // and from each component the fine structure the codec smoothed away is generated again, locked
+    // to that component itself -- harmonic companions at 2f/3f of its partial stack (the component
+    // normalised by its own envelope, squared and cubed), micro-modulation sidebands a few hertz
+    // wide around each partial (slow per-band, per-ear modulation), micro-attacks inside sustained
+    // sounds, and quiet components lifted relative to loud ones so inner detail is not buried. this
+    // is processing that adds detail inside each individual sound, not a band turned up or down and
+    // not noise grains laid over the top (an earlier grain layer read as crackle on the device, and
+    // the chain without this layer read as an equalizer). detailGain is the regenerated layer's
+    // target RMS against the dry sound, before the residual blend.
+    double detailGain;
+    double detailHz[kAudioEnhanceDetailBands];
+    AudioEnhanceBiquad detailDetector[kAudioEnhanceDetailBands];
+    double detailWeight[kAudioEnhanceDetailBands];
+    double detailHarmonicWeight[kAudioEnhanceDetailBands];
+    double detailModInc[kAudioEnhanceDetailBands];
+    double detailPowerAlpha, detailGainAlpha, detailEnvAlpha;
     // one-pole coefficients: envelope power and gain smoothing, per frame at `rate`.
     double fastAlpha, slowAlpha, transientSmoothAlpha, expanderEnvAlpha, expanderGainAlpha;
     double bandFastAlpha, bandSlowAlpha, dipSmoothAlpha, harshSmoothAlpha, mudSmoothAlpha;
