@@ -193,8 +193,16 @@ Harmonic companions are the component normalised by its own envelope, squared an
 partials at 2f and 3f of whatever partial stack is in the band, phase-locked and following its
 envelope, tapered where they would land in the harsh top or alias. Quiet components are lifted
 relative to loud ones before regeneration, so inner detail is not buried under the loud parts of
-the same sound. A few sub-millisecond asymmetric taps give the layer the fine comb of early
-reflections. The layer is AGC'd to a target RMS against the dry sound per strength
+the same sound. Every gain in the layer is decided once for both ears (channel-linked readings, common
+modulation phase, mostly-common noise grain), the LFO swell is smoothed and shallow, and the
+breathing duck and AGC are slow: an earlier version decided gains per ear, modulated deep and
+unsmoothed, ducked hard on every kick and threw a 140 ms ping-pong echo to the opposite ear,
+and on the device that read as the image swaying left/right with a slow vu-vu / gwan-gwan in
+the fine detail, and still not wrapping around. Envelopment instead comes from symmetric near
+early reflections (7/13/19 ms, same gains both ears) and a Schroeder diffuse field (four damped
+combs and two allpasses per ear, lengths offset between ears, gains identical) fed by the layer
+and a touch of the dry body: late decorrelated energy of equal power at both ears, so the space
+closes around the listener without anything alternating. The layer is AGC'd to a target RMS against the dry sound per strength
 (0.10 / 0.17 / 0.25 / 0.38 before the residual blend), gated near silence, soft-shaped at about
 twice its target RMS, and governed by the same residual blend and fade as the chain. The element
 reading is heuristic -- overlapping elements in one component get a blend of recipes, and a glide

@@ -253,13 +253,22 @@ static struct {
     double detailPrevX[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
     double detailNoiseLP[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
     uint32_t detailRng[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
+    uint32_t detailRngCommon[kAudioEnhanceDetailBands];
+    double detailFluct[kAudioEnhanceDetailBands];  // smoothed, channel-linked LFO fluctuation
     double detailCentroidFast, detailCentroidSlow;  // spectral-centroid trend: riser / downlifter
-    float detailRing[2][8192];
+    float detailRing[2][16384];
     uint32_t detailAt;
     double detailLP[2];
     double detailDuck;      // kick-triggered breathing of the detail layer
     double detailSideLP;    // low detail kept mono: centre anchor
     double detailSynthPower, detailGainNow;  // AGC: regenerated RMS tracked against the dry sound
+    // diffuse envelopment field: parallel combs + series allpasses per ear (Schroeder/Freeverb
+    // shape), equal energy both ears, decorrelated by length only -- it wraps, it does not sway.
+    float envComb[2][4][2048];
+    uint32_t envCombAt[2][4];
+    double envCombLP[2][4];
+    float envAllpass[2][2][1024];
+    uint32_t envAllpassAt[2][2];
 } sg;
 
 static bool sameParams(const AudioEnhanceParams *a, const AudioEnhanceParams *b) {
@@ -293,15 +302,20 @@ static void clearState(void) {
     memset(sg.detailFast, 0, sizeof sg.detailFast);
     memset(sg.detailSlow, 0, sizeof sg.detailSlow);
     memset(sg.detailDC, 0, sizeof sg.detailDC);
+    // modulation phase is common to both ears: independent phases made the image wander
+    // (heard on device as the sound swaying left/right, a slow vu-vu in the fine detail).
     for (int c = 0; c < kAudioEnhanceMaxChannels; c++)
         for (int b = 0; b < kAudioEnhanceDetailBands; b++)
-            sg.detailPhase[c][b] = fmod(b * 2.399963 + c * 1.7, 2 * M_PI);
+            sg.detailPhase[c][b] = fmod(b * 2.399963, 2 * M_PI);
     memset(sg.detailVar, 0, sizeof sg.detailVar);
     memset(sg.detailPrevX, 0, sizeof sg.detailPrevX);
     memset(sg.detailNoiseLP, 0, sizeof sg.detailNoiseLP);
+    memset(sg.detailFluct, 0, sizeof sg.detailFluct);
     for (int c = 0; c < kAudioEnhanceMaxChannels; c++)
         for (int b = 0; b < kAudioEnhanceDetailBands; b++)
             sg.detailRng[c][b] = 0x9e3779b9u ^ (uint32_t)(b * 2654435761u) ^ (uint32_t)(c * 40503u);
+    for (int b = 0; b < kAudioEnhanceDetailBands; b++)
+        sg.detailRngCommon[b] = 0x85ebca6bu ^ (uint32_t)(b * 2246822519u);
     sg.detailCentroidFast = sg.detailCentroidSlow = 0;
     memset(sg.detailRing, 0, sizeof sg.detailRing);
     sg.detailAt = 0;
@@ -310,6 +324,11 @@ static void clearState(void) {
     sg.detailSideLP = 0;
     sg.detailSynthPower = 0;
     sg.detailGainNow = 0;
+    memset(sg.envComb, 0, sizeof sg.envComb);
+    memset(sg.envCombAt, 0, sizeof sg.envCombAt);
+    memset(sg.envCombLP, 0, sizeof sg.envCombLP);
+    memset(sg.envAllpass, 0, sizeof sg.envAllpass);
+    memset(sg.envAllpassAt, 0, sizeof sg.envAllpassAt);
 }
 
 void AudioEnhanceReset(void) {
@@ -474,21 +493,40 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
     }
     double slope = sg.detailCentroidFast - sg.detailCentroidSlow;  // log-frequency trend
     double riser = clamp01(slope * 6), downlifter = clamp01(-slope * 6);
+    // channel-linked readings: every gain below is decided once for both ears. deciding them
+    // per ear let the regenerated layer's balance drift with each ear's own envelopes, which
+    // is heard as the image swaying (gura-gura) and a slow vu-vu / gwan-gwan in the detail.
+    double eLink[kAudioEnhanceDetailBands], feLink[kAudioEnhanceDetailBands];
+    double varLink[kAudioEnhanceDetailBands];
+    for (int b = 0; b < kAudioEnhanceDetailBands; b++) {
+        double e2 = 0, fe2 = 0, var = 0;
+        for (uint32_t c = 0; c < channels; c++) {
+            e2 += es[c][b] * es[c][b];
+            fe2 += fes[c][b] * fes[c][b];
+            var += sg.detailVar[c][b];
+        }
+        eLink[b] = sqrt(e2 / channels);
+        feLink[b] = sqrt(fe2 / channels);
+        varLink[b] = var / channels;
+        double fluctRaw = eLink[b] > 1e-7
+            ? fmin(fmax(feLink[b] / eLink[b] - 1, -1), 1) : 0;
+        sg.detailFluct[b] += (1.0 / (p->rate * 0.045)) * (fluctRaw - sg.detailFluct[b]);
+    }
     double synth[2] = {0, 0};
     double kickHit = 0;
     for (uint32_t c = 0; c < channels; c++) {
         for (int b = 0; b < kAudioEnhanceDetailBands; b++) {
-            double x = xs[c][b], e = es[c][b], fe = fes[c][b];
+            double x = xs[c][b], e = eLink[b], fe = feLink[b];
             double dx = x - sg.detailPrevX[c][b];
             sg.detailPrevX[c][b] = x;
             if (e < 1e-7) continue;
             double f = p->detailHz[b];
             double attackness = fmin(fmax(fe / e - 1, 0), 1.5);
-            double depth = clamp01(sqrt(fmax(sg.detailVar[c][b], 0)) * 1.6);
+            double depth = clamp01(sqrt(fmax(varLink[b], 0)) * 1.6);
             double neighbour = 0;
             int neighbours = 0;
-            if (b > 0) { neighbour += es[c][b - 1]; neighbours++; }
-            if (b + 1 < kAudioEnhanceDetailBands) { neighbour += es[c][b + 1]; neighbours++; }
+            if (b > 0) { neighbour += eLink[b - 1]; neighbours++; }
+            if (b + 1 < kAudioEnhanceDetailBands) { neighbour += eLink[b + 1]; neighbours++; }
             neighbour /= neighbours;
             double tonal = clamp01((e / (neighbour + 1e-9) - 1) / 3);
             double noisy = (1 - tonal) * (f > 2500 ? 1 : f > 1200 ? 0.5 : 0.15);
@@ -503,26 +541,42 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             sg.detailDC[c][b] += (2 * M_PI * 16 / p->rate) * (h2raw - sg.detailDC[c][b]);
             double h2 = h2raw - sg.detailDC[c][b];
             double h3 = u * u * u - 0.75 * u;
-            // wobble/growl/FM: companions swell with the detected fluctuation, in phase.
-            double fluct = fmin(fmax(fe / e - 1, -1), 1);
+            // wobble/growl/FM: companions swell with the detected fluctuation, in phase -- but
+            // smoothed over 45 ms and shallow. the raw fast/slow ratio, unsmoothed and deep,
+            // amplitude-modulated the layer at envelope rates and was heard as vu-vu.
+            double fluct = sg.detailFluct[b];
             double harmonic = e * 1.4142135623730951 * (0.70 * h2 + 0.48 * h3)
                               * p->detailHarmonicWeight[b] * (0.55 + 0.45 * tonal)
-                              * (1 + 0.8 * wobble * fluct + 0.5 * sub);
-            sg.detailPhase[c][b] += p->detailModInc[b];
-            if (sg.detailPhase[c][b] > 2 * M_PI) sg.detailPhase[c][b] -= 2 * M_PI;
+                              * (1 + 0.32 * wobble * fluct + 0.5 * sub);
+            if (c == 0) {
+                sg.detailPhase[0][b] += p->detailModInc[b];
+                if (sg.detailPhase[0][b] > 2 * M_PI) sg.detailPhase[0][b] -= 2 * M_PI;
+                sg.detailPhase[1][b] = sg.detailPhase[0][b];
+            }
             double mod = 0.6 * sin(sg.detailPhase[c][b])
                          + 0.4 * sin(sg.detailPhase[c][b] * 1.618033988749895 + 1.3);
             // sub beating and Reese/FM shimmer live in the sidebands; screech and glide too.
-            double sidebands = x * mod * (0.75 + 1.1 * sub + 0.65 * wobble
-                                          + 0.4 * clamp01(fabs(slope) * 6) * tonal);
+            // depth roughly halved and phase common to both ears, so it shimmers in place
+            // instead of pulling the image around.
+            double sidebands = x * mod * (0.34 + 0.50 * sub + 0.30 * wobble
+                                          + 0.2 * clamp01(fabs(slope) * 6) * tonal);
             // kick/808/donk/tom beater contour, and micro-attacks generally.
             double beater = dx * attackness * (f < 400 ? 2.8 : f < 1000 ? 1.3 : 0.5);
             double microAttack = x * attackness * (0.45 + 0.85 * noisy);
-            // noise elements: decorrelated grain shaped by the component's own envelope, smoothed.
+            // noise elements: grain shaped by the component's linked envelope, smoothed.
+            // mostly common noise with a smaller independent part: fully independent grain
+            // under per-ear envelopes was another source of image wander; the envelopment
+            // field below supplies the stable decorrelation instead.
             uint32_t rng = sg.detailRng[c][b];
             rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
             sg.detailRng[c][b] = rng;
-            double noise = (double)(rng >> 8) / 8388608.0 - 1.0;
+            if (c == 0) {
+                uint32_t common = sg.detailRngCommon[b];
+                common ^= common << 13; common ^= common >> 17; common ^= common << 5;
+                sg.detailRngCommon[b] = common;
+            }
+            double noise = 0.65 * ((double)(sg.detailRngCommon[b] >> 8) / 8388608.0 - 1.0)
+                         + 0.35 * ((double)(rng >> 8) / 8388608.0 - 1.0);
             double noiseAlpha = 1 - exp(-2 * M_PI * fmin(f * 1.5, 9000) / p->rate);
             sg.detailNoiseLP[c][b] += noiseAlpha * (noise - sg.detailNoiseLP[c][b]);
             double noiseDetail = sg.detailNoiseLP[c][b] * e * noisy * 1.6
@@ -537,10 +591,12 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
     // sidechain separation that makes dense EDM feel alive instead of flat. the dry body is
     // untouched; only the regenerated detail makes room, then blooms back into the gap.
     double duckWanted = kickHit;
-    double duckAlpha = duckWanted > sg.detailDuck ? 1.0 / (p->rate * 0.005)
-                                                    : 1.0 / (p->rate * 0.180);
+    double duckAlpha = duckWanted > sg.detailDuck ? 1.0 / (p->rate * 0.014)
+                                                    : 1.0 / (p->rate * 0.280);
     sg.detailDuck += duckAlpha * (duckWanted - sg.detailDuck);
-    double duckGain = 1 - 0.45 * sg.detailDuck;
+    // shallower than before: at 0.45 deep with a 5 ms attack the breathing itself was heard
+    // as gwan-gwan pumping under every kick.
+    double duckGain = 1 - 0.18 * sg.detailDuck;
     synth[0] *= duckGain;
     synth[1] *= duckGain;
     // centre anchor: low detail mono, so kick and sub stay solid and mono-compatible while the
@@ -551,35 +607,67 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
         synth[0] = mid + (side - sg.detailSideLP);
         synth[1] = mid - (side - sg.detailSideLP);
     }
-    // fine early-reflection comb on the regenerated layer only, asymmetric between ears, plus a
-    // quiet ping-pong throw that blooms in the gaps (louder while the whole sound is quieter),
-    // so space appears between events instead of washing over them.
-    double room[2] = {synth[0], synth[1]};
-    static const double kTapMs[3] = {0.31, 0.73, 1.37};
-    static const double kTapGain[3] = {0.20, 0.14, 0.09};
+    // envelopment, not sway. what was here before -- sub-millisecond asymmetric cross taps
+    // plus a 140 ms ping-pong throw to the opposite ear -- put energy alternately left and
+    // right, heard on device as the sound swaying and still not wrapping around. listener
+    // envelopment comes from late, diffuse, decorrelated energy of equal power at both
+    // ears, plus near early reflections that say the space is close enough to touch.
+    // so: symmetric early taps (7/13/19 ms, same gains both ears, a little cross-feed for
+    // the around-the-head part) and a Schroeder diffuse field (4 damped combs + 2 allpasses
+    // per ear, lengths offset between ears for decorrelation, gains identical). the field
+    // is fed by the regenerated layer and a touch of the dry sound's upper body, so the
+    // wrap follows the music, and it blooms a little more in quiet gaps. nothing alternates,
+    // so the image stays put while the space closes around it.
+    double room[2] = {synth[0] * 0.86, synth[1] * 0.86};
+    static const double kTapMs[3] = {7, 13, 19};
+    static const double kTapGain[3] = {0.16, 0.12, 0.08};
     sg.detailRing[0][sg.detailAt] = (float)synth[0];
     sg.detailRing[1][sg.detailAt] = (float)synth[1];
     for (int t = 0; t < 3; t++) {
         uint32_t back = (uint32_t)(kTapMs[t] / 1000 * p->rate);
         if (back < 1) back = 1;
-        if (back > 8191) back = 8191;
-        uint32_t at = (sg.detailAt + 8192 - back) & 8191;
+        if (back > 16383) back = 16383;
+        uint32_t at = (sg.detailAt + 16384 - back) & 16383;
         for (int c = 0; c < 2; c++) {
-            int src = channels == 2 ? 1 - c : c;
-            room[c] += sg.detailRing[src][at] * kTapGain[t] * (c == t % 2 ? 1.0 : 0.7);
+            int other = channels == 2 ? 1 - c : c;
+            room[c] += (sg.detailRing[c][at] * 0.75 + sg.detailRing[other][at] * 0.25)
+                       * kTapGain[t];
         }
     }
+    sg.detailAt = (sg.detailAt + 1) & 16383;
     {
-        uint32_t back = (uint32_t)(0.140 * p->rate);
-        if (back > 8191) back = 8191;
-        uint32_t at = (sg.detailAt + 8192 - back) & 8191;
-        double throwGain = 0.14 + 0.14 * clamp01((-18 - slowDB) / 12);
+        static const double kCombMs[4] = {29.7, 31.9, 34.1, 36.7};
+        static const double kAllpassMs[2] = {12.6, 10.0};
+        double bloom = 0.85 + 0.30 * clamp01((-18 - slowDB) / 12);
         for (int c = 0; c < 2; c++) {
-            int src = channels == 2 ? 1 - c : c;
-            room[c] += sg.detailRing[src][at] * throwGain;
+            double feed = synth[c] + 0.18 * dry[c < (int)channels ? c : 0];
+            double diffuse = 0;
+            for (int k = 0; k < 4; k++) {
+                uint32_t len = (uint32_t)(kCombMs[k] / 1000 * p->rate) + (c ? 23 : 0);
+                if (len < 16) len = 16;
+                if (len > 2047) len = 2047;
+                uint32_t at = sg.envCombAt[c][k] % len;
+                double delayed = sg.envComb[c][k][at];
+                // damped feedback: the tail darkens as it decays, like a real room's late field
+                sg.envCombLP[c][k] += 0.38 * (delayed - sg.envCombLP[c][k]);
+                sg.envComb[c][k][at] = (float)(feed * 0.22 + sg.envCombLP[c][k] * 0.74);
+                sg.envCombAt[c][k] = at + 1;
+                diffuse += delayed * 0.25;
+            }
+            for (int k = 0; k < 2; k++) {
+                uint32_t len = (uint32_t)(kAllpassMs[k] / 1000 * p->rate) + (c ? 17 : 0);
+                if (len < 16) len = 16;
+                if (len > 1023) len = 1023;
+                uint32_t at = sg.envAllpassAt[c][k] % len;
+                double delayed = sg.envAllpass[c][k][at];
+                double v = diffuse + delayed * 0.5;
+                sg.envAllpass[c][k][at] = (float)v;
+                sg.envAllpassAt[c][k] = at + 1;
+                diffuse = delayed - v * 0.5;
+            }
+            room[c] += diffuse * 0.85 * bloom;
         }
     }
-    sg.detailAt = (sg.detailAt + 1) & 8191;
     double lpAlpha = 1 - exp(-2 * M_PI * 13000 / p->rate);
     for (int c = 0; c < 2; c++) {
         sg.detailLP[c] += lpAlpha * (room[c] - sg.detailLP[c]);
@@ -593,7 +681,9 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
     double synthRMS = sqrt(fmax(sg.detailSynthPower, 0));
     double gate = clamp01((slowDB + 50) / 15);
     double wanted = synthRMS > 1e-9 ? fmin(p->detailGain * dryRMS / synthRMS, 2.5) * gate : 0;
-    double gainAlpha = wanted < sg.detailGainNow ? 1.0 / (p->rate * 0.025) : p->detailGainAlpha;
+    // slow both ways: a 25 ms pull-down made the layer pump audibly (gwan-gwan) under dense hits
+    double gainAlpha = wanted < sg.detailGainNow ? 1.0 / (p->rate * 0.070)
+                                                  : 1.0 / (p->rate * 0.320);
     sg.detailGainNow += gainAlpha * (wanted - sg.detailGainNow);
     double cap = 2.4 * p->detailGain * dryRMS + 0.015;
     out[0] = cap * tanh(room[0] * sg.detailGainNow / cap);
