@@ -254,9 +254,11 @@ static struct {
     double detailNoiseLP[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
     uint32_t detailRng[kAudioEnhanceMaxChannels][kAudioEnhanceDetailBands];
     double detailCentroidFast, detailCentroidSlow;  // spectral-centroid trend: riser / downlifter
-    float detailRing[2][256];
+    float detailRing[2][8192];
     uint32_t detailAt;
     double detailLP[2];
+    double detailDuck;      // kick-triggered breathing of the detail layer
+    double detailSideLP;    // low detail kept mono: centre anchor
     double detailSynthPower, detailGainNow;  // AGC: regenerated RMS tracked against the dry sound
 } sg;
 
@@ -304,6 +306,8 @@ static void clearState(void) {
     memset(sg.detailRing, 0, sizeof sg.detailRing);
     sg.detailAt = 0;
     memset(sg.detailLP, 0, sizeof sg.detailLP);
+    sg.detailDuck = 0;
+    sg.detailSideLP = 0;
     sg.detailSynthPower = 0;
     sg.detailGainNow = 0;
 }
@@ -471,6 +475,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
     double slope = sg.detailCentroidFast - sg.detailCentroidSlow;  // log-frequency trend
     double riser = clamp01(slope * 6), downlifter = clamp01(-slope * 6);
     double synth[2] = {0, 0};
+    double kickHit = 0;
     for (uint32_t c = 0; c < channels; c++) {
         for (int b = 0; b < kAudioEnhanceDetailBands; b++) {
             double x = xs[c][b], e = es[c][b], fe = fes[c][b];
@@ -489,8 +494,9 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             double noisy = (1 - tonal) * (f > 2500 ? 1 : f > 1200 ? 0.5 : 0.15);
             double sustain = clamp01(e / (dryRMS * 0.25 + 1e-9)) * (1 - attackness / 1.5);
             double sub = f < 110 ? sustain : 0;
+            if (f < 160) kickHit = fmax(kickHit, fmin(attackness, 1));
             double wobble = f >= 60 && f < 900 ? depth : 0;
-            double lift = pow(fmin(fmax(dryRMS * 0.18 / e, 0.55), 2.6), 0.35);
+            double lift = pow(fmin(fmax(dryRMS * 0.18 / e, 0.5), 3.2), 0.5);
             double u = x / (e * 1.4142135623730951);
             u = u / (1 + 0.25 * u * u);
             double h2raw = u * u;
@@ -511,7 +517,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
                                           + 0.4 * clamp01(fabs(slope) * 6) * tonal);
             // kick/808/donk/tom beater contour, and micro-attacks generally.
             double beater = dx * attackness * (f < 400 ? 2.2 : f < 1000 ? 1.0 : 0.4);
-            double microAttack = x * attackness * (0.35 + 0.65 * noisy);
+            double microAttack = x * attackness * (0.45 + 0.85 * noisy);
             // noise elements: decorrelated grain shaped by the component's own envelope, smoothed.
             uint32_t rng = sg.detailRng[c][b];
             rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
@@ -527,23 +533,53 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
         }
     }
     if (channels == 1) synth[1] = synth[0];
-    // fine early-reflection comb on the regenerated layer only, asymmetric between ears.
+    // breathing: a kick hit ducks the detail layer briefly (fast down, ~180 ms back), the
+    // sidechain separation that makes dense EDM feel alive instead of flat. the dry body is
+    // untouched; only the regenerated detail makes room, then blooms back into the gap.
+    double duckWanted = kickHit;
+    double duckAlpha = duckWanted > sg.detailDuck ? 1.0 / (p->rate * 0.005)
+                                                    : 1.0 / (p->rate * 0.180);
+    sg.detailDuck += duckAlpha * (duckWanted - sg.detailDuck);
+    double duckGain = 1 - 0.35 * sg.detailDuck;
+    synth[0] *= duckGain;
+    synth[1] *= duckGain;
+    // centre anchor: low detail mono, so kick and sub stay solid and mono-compatible while the
+    // peripheral detail (noise, riser, tails) is where the true left/right difference lives.
+    if (channels == 2) {
+        double mid = (synth[0] + synth[1]) / 2, side = (synth[0] - synth[1]) / 2;
+        sg.detailSideLP += (1 - exp(-2 * M_PI * 150 / p->rate)) * (side - sg.detailSideLP);
+        synth[0] = mid + (side - sg.detailSideLP);
+        synth[1] = mid - (side - sg.detailSideLP);
+    }
+    // fine early-reflection comb on the regenerated layer only, asymmetric between ears, plus a
+    // quiet ping-pong throw that blooms in the gaps (louder while the whole sound is quieter),
+    // so space appears between events instead of washing over them.
     double room[2] = {synth[0], synth[1]};
     static const double kTapMs[3] = {0.31, 0.73, 1.37};
-    static const double kTapGain[3] = {0.16, 0.11, 0.07};
+    static const double kTapGain[3] = {0.20, 0.14, 0.09};
     sg.detailRing[0][sg.detailAt] = (float)synth[0];
     sg.detailRing[1][sg.detailAt] = (float)synth[1];
     for (int t = 0; t < 3; t++) {
         uint32_t back = (uint32_t)(kTapMs[t] / 1000 * p->rate);
         if (back < 1) back = 1;
-        if (back > 255) back = 255;
-        uint32_t at = (sg.detailAt + 256 - back) & 255;
+        if (back > 8191) back = 8191;
+        uint32_t at = (sg.detailAt + 8192 - back) & 8191;
         for (int c = 0; c < 2; c++) {
             int src = channels == 2 ? 1 - c : c;
             room[c] += sg.detailRing[src][at] * kTapGain[t] * (c == t % 2 ? 1.0 : 0.7);
         }
     }
-    sg.detailAt = (sg.detailAt + 1) & 255;
+    {
+        uint32_t back = (uint32_t)(0.140 * p->rate);
+        if (back > 8191) back = 8191;
+        uint32_t at = (sg.detailAt + 8192 - back) & 8191;
+        double throwGain = 0.10 + 0.10 * clamp01((-18 - slowDB) / 12);
+        for (int c = 0; c < 2; c++) {
+            int src = channels == 2 ? 1 - c : c;
+            room[c] += sg.detailRing[src][at] * throwGain;
+        }
+    }
+    sg.detailAt = (sg.detailAt + 1) & 8191;
     double lpAlpha = 1 - exp(-2 * M_PI * 13000 / p->rate);
     for (int c = 0; c < 2; c++) {
         sg.detailLP[c] += lpAlpha * (room[c] - sg.detailLP[c]);
