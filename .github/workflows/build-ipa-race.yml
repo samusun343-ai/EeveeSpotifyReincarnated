@@ -27,10 +27,21 @@ jobs:
     name: build (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
+    # arm64 legs are capacity-starved and often cancel while queued; that must not fail the run
+    # when another leg produced the IPA. The Intel leg is the reliable baseline, so it stays strict.
+    continue-on-error: ${{ matrix.best_effort }}
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-26-intel, macos-latest, macos-26, xcode-27]
+        include:
+          - runner: macos-26-intel
+            best_effort: false
+          - runner: macos-latest
+            best_effort: true
+          - runner: macos-26
+            best_effort: true
+          - runner: xcode-27
+            best_effort: true
     steps:
       - name: Checkout
         uses: actions/checkout@v5
