@@ -63,13 +63,13 @@ typedef struct {
 // for the cuts. the expander threshold is after the headroom.
 static const Preset kPresets[4] = {
     {0.70, 1.0, 0.3, 0.25, 0.18, 0.22, -0.15, 1.2, 0.15, 0.8, 0.12, 0.16, 0.40, 0.6, 0.00, 0.10,
-     0.0, 0.30, 0.3, 0.4, 0.3, 0.40, 0.35, -33.0, 1.03, 0.35, 3.05, 0.55, 0.10},
+     0.0, 0.30, 0.3, 0.4, 0.3, 0.40, 0.35, -33.0, 1.03, 0.35, 3.05, 0.55, 0.13},
     {1.00, 1.7, 0.6, 0.45, 0.32, 0.40, -0.25, 2.2, 0.35, 1.4, 0.22, 0.27, 0.65, 0.9, 0.20, 0.20,
-     0.2, 0.60, 0.7, 0.8, 0.6, 0.60, 0.50, -32.0, 1.05, 0.55, 3.10, 0.75, 0.17},
+     0.2, 0.60, 0.7, 0.8, 0.6, 0.60, 0.50, -32.0, 1.05, 0.55, 3.10, 0.75, 0.22},
     {1.35, 2.6, 1.0, 0.70, 0.50, 0.65, -0.45, 3.6, 0.65, 2.2, 0.35, 0.45, 0.90, 1.3, 0.45, 0.35,
-     0.5, 1.10, 1.3, 1.4, 1.0, 0.85, 0.70, -31.0, 1.07, 0.75, 3.15, 0.92, 0.25},
+     0.5, 1.10, 1.3, 1.4, 1.0, 0.85, 0.70, -31.0, 1.07, 0.75, 3.15, 0.92, 0.32},
     {1.80, 4.0, 1.5, 1.05, 0.85, 0.95, -0.70, 5.5, 1.05, 3.2, 0.55, 0.70, 1.30, 1.9, 0.75, 0.50,
-     1.0, 1.80, 2.1, 2.2, 1.8, 1.00, 0.90, -30.0, 1.09, 1.0, 3.20, 1.00, 0.38},
+     1.0, 1.80, 2.1, 2.2, 1.8, 1.00, 0.90, -30.0, 1.09, 1.0, 3.20, 1.00, 0.48},
 };
 
 // the roughness bands: where codec musical noise and chirps sit, an octave apart from the presence up.
@@ -496,7 +496,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             double sub = f < 110 ? sustain : 0;
             if (f < 160) kickHit = fmax(kickHit, fmin(attackness, 1));
             double wobble = f >= 60 && f < 900 ? depth : 0;
-            double lift = pow(fmin(fmax(dryRMS * 0.18 / e, 0.5), 3.2), 0.5);
+            double lift = pow(fmin(fmax(dryRMS * 0.18 / e, 0.5), 3.2), 0.6);
             double u = x / (e * 1.4142135623730951);
             u = u / (1 + 0.25 * u * u);
             double h2raw = u * u;
@@ -505,7 +505,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             double h3 = u * u * u - 0.75 * u;
             // wobble/growl/FM: companions swell with the detected fluctuation, in phase.
             double fluct = fmin(fmax(fe / e - 1, -1), 1);
-            double harmonic = e * 1.4142135623730951 * (0.55 * h2 + 0.38 * h3)
+            double harmonic = e * 1.4142135623730951 * (0.70 * h2 + 0.48 * h3)
                               * p->detailHarmonicWeight[b] * (0.55 + 0.45 * tonal)
                               * (1 + 0.8 * wobble * fluct + 0.5 * sub);
             sg.detailPhase[c][b] += p->detailModInc[b];
@@ -513,10 +513,10 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             double mod = 0.6 * sin(sg.detailPhase[c][b])
                          + 0.4 * sin(sg.detailPhase[c][b] * 1.618033988749895 + 1.3);
             // sub beating and Reese/FM shimmer live in the sidebands; screech and glide too.
-            double sidebands = x * mod * (0.55 + 0.9 * sub + 0.5 * wobble
+            double sidebands = x * mod * (0.75 + 1.1 * sub + 0.65 * wobble
                                           + 0.4 * clamp01(fabs(slope) * 6) * tonal);
             // kick/808/donk/tom beater contour, and micro-attacks generally.
-            double beater = dx * attackness * (f < 400 ? 2.2 : f < 1000 ? 1.0 : 0.4);
+            double beater = dx * attackness * (f < 400 ? 2.8 : f < 1000 ? 1.3 : 0.5);
             double microAttack = x * attackness * (0.45 + 0.85 * noisy);
             // noise elements: decorrelated grain shaped by the component's own envelope, smoothed.
             uint32_t rng = sg.detailRng[c][b];
@@ -540,7 +540,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
     double duckAlpha = duckWanted > sg.detailDuck ? 1.0 / (p->rate * 0.005)
                                                     : 1.0 / (p->rate * 0.180);
     sg.detailDuck += duckAlpha * (duckWanted - sg.detailDuck);
-    double duckGain = 1 - 0.35 * sg.detailDuck;
+    double duckGain = 1 - 0.45 * sg.detailDuck;
     synth[0] *= duckGain;
     synth[1] *= duckGain;
     // centre anchor: low detail mono, so kick and sub stay solid and mono-compatible while the
@@ -573,7 +573,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
         uint32_t back = (uint32_t)(0.140 * p->rate);
         if (back > 8191) back = 8191;
         uint32_t at = (sg.detailAt + 8192 - back) & 8191;
-        double throwGain = 0.10 + 0.10 * clamp01((-18 - slowDB) / 12);
+        double throwGain = 0.14 + 0.14 * clamp01((-18 - slowDB) / 12);
         for (int c = 0; c < 2; c++) {
             int src = channels == 2 ? 1 - c : c;
             room[c] += sg.detailRing[src][at] * throwGain;
