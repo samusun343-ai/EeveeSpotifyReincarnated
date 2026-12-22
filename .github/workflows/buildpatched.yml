@@ -23,7 +23,7 @@ jobs:
   # needs Apple clang + codesign. Theos' Linux toolchain is Swift 5.8 and no iOS 26 SDK is downloadable, so
   # this is the only part that has to stay on macOS. Everything after it runs on Ubuntu.
   compile:
-    runs-on: macos-26-intel
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v5
