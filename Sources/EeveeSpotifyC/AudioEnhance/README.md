@@ -176,4 +176,12 @@ stacks cannot spike, and governed by the same residual blend and fade as the cha
 causal, render-thread form of the offline prototype; whether it reads as realism, delicacy and
 depth -- or as hiss, doubled attacks and swell at the stronger strengths -- is a listening
 judgement, not a measurement. Extra strong is past the point of taste on purpose, so the edge is
-findable on the device.
+findable on the device. The first on-device version read as crackle (a rattling patter over the
+music): grains fired hundreds of times a second at a 3.4 dB onset threshold with a 4 ms linear
+attack and a hard truncation, the texture amplitude modulated the noise unsmoothed, and the room
+echoed every grain six times. The layer was retuned against that -- a 6.5 dB threshold with a
+global grain gate and 90 ms per-band cooldown, smooth windows at both ends of every grain, a
+smoothed texture amplitude, a gentler and darker room, a softening low-pass over the synthesized
+layer, a faster AGC attack, and target levels roughly halved -- which measured about 5 dB less
+high-frequency difference against degraded material at strong, with the grading between strengths
+kept.

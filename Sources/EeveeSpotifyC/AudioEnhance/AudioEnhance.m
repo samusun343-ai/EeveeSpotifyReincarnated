@@ -63,13 +63,13 @@ typedef struct {
 // for the cuts. the expander threshold is after the headroom.
 static const Preset kPresets[4] = {
     {0.70, 1.0, 0.3, 0.25, 0.18, 0.22, -0.15, 1.2, 0.15, 0.8, 0.12, 0.16, 0.40, 0.6, 0.00, 0.10,
-     0.0, 0.30, 0.3, 0.4, 0.3, 0.40, 0.35, -33.0, 1.03, 0.35, 3.20, 0.55, 0.16},
+     0.0, 0.30, 0.3, 0.4, 0.3, 0.40, 0.35, -33.0, 1.03, 0.35, 3.20, 0.55, 0.09},
     {1.00, 1.7, 0.6, 0.45, 0.32, 0.40, -0.25, 2.2, 0.35, 1.4, 0.22, 0.27, 0.65, 0.9, 0.20, 0.20,
-     0.2, 0.60, 0.7, 0.8, 0.6, 0.60, 0.50, -32.0, 1.05, 0.55, 3.38, 0.75, 0.25},
+     0.2, 0.60, 0.7, 0.8, 0.6, 0.60, 0.50, -32.0, 1.05, 0.55, 3.38, 0.75, 0.14},
     {1.35, 2.6, 1.0, 0.70, 0.50, 0.65, -0.45, 3.6, 0.65, 2.2, 0.35, 0.45, 0.90, 1.3, 0.45, 0.35,
-     0.5, 1.10, 1.3, 1.4, 1.0, 0.85, 0.70, -31.0, 1.07, 0.75, 3.60, 0.92, 0.35},
+     0.5, 1.10, 1.3, 1.4, 1.0, 0.85, 0.70, -31.0, 1.07, 0.75, 3.60, 0.92, 0.17},
     {1.80, 4.0, 1.5, 1.05, 0.85, 0.95, -0.70, 5.5, 1.05, 3.2, 0.55, 0.70, 1.30, 1.9, 0.75, 0.50,
-     1.0, 1.80, 2.1, 2.2, 1.8, 1.00, 0.90, -30.0, 1.09, 1.0, 3.82, 1.00, 0.60},
+     1.0, 1.80, 2.1, 2.2, 1.8, 1.00, 0.90, -30.0, 1.09, 1.0, 3.82, 1.00, 0.28},
 };
 
 // the roughness bands: where codec musical noise and chirps sit, an octave apart from the presence up.
@@ -251,6 +251,9 @@ static struct {
     float combRing[2][4][4096];
     uint32_t combAt[2][4];
     double combLP[2];
+    double texAmp[kAudioEnhanceBands];      // smoothed texture amplitude per band
+    uint32_t grainGate;                     // frames until another event grain may start
+    double synthLP[2];                      // softening low-pass on the synthesized layer
     double egrSynthPower, egrGainNow;       // AGC: synthesized RMS tracked against the dry sound
 } sg;
 
@@ -295,6 +298,9 @@ static void clearState(void) {
     memset(sg.combRing, 0, sizeof sg.combRing);
     memset(sg.combAt, 0, sizeof sg.combAt);
     memset(sg.combLP, 0, sizeof sg.combLP);
+    memset(sg.texAmp, 0, sizeof sg.texAmp);
+    sg.grainGate = 0;
+    memset(sg.synthLP, 0, sizeof sg.synthLP);
     sg.egrSynthPower = 0;
     sg.egrGainNow = 0;
 }
@@ -423,23 +429,29 @@ static void egrFrame(const AudioEnhanceParams *p, const double dry[2], uint32_t 
     // texture grains: per-ear noise through the roughness bands, shaped by each band's
     // contrast-expanded envelope plus its decay-valley tail. band envelopes are the chain's own
     // (after headroom, on the mono sum); the AGC below sets the absolute level.
-    static const double kTexWeight[kAudioEnhanceBands] = {0.30, 0.70, 1.0, 1.0, 0.70};
+    static const double kTexWeight[kAudioEnhanceBands] = {0.30, 0.65, 0.90, 0.65, 0.35};
     double synth[2] = {0, 0};
     for (int b = 0; b < kAudioEnhanceBands; b++) {
         double slowAmp = sqrt(fmax(sg.bandSlow[b], 0));
         double fastAmp = sqrt(fmax(sg.bandFast[b], 0));
-        double ratio = slowAmp > 1e-9 ? fmin(fastAmp / slowAmp, 4.0) : 0;
-        double contrast = slowAmp * pow(ratio, 1.6);
-        double tail = fmax(slowAmp - fastAmp, 0) * 1.4;
-        double amp = sqrt(contrast * contrast + tail * tail) * kTexWeight[b];
+        double ratio = slowAmp > 1e-9 ? fmin(fastAmp / slowAmp, 2.5) : 0;
+        double contrast = slowAmp * pow(ratio, 1.25);
+        double tail = fmax(slowAmp - fastAmp, 0) * 0.9;
+        double wanted = sqrt(contrast * contrast + tail * tail) * kTexWeight[b];
+        // the amplitude itself is smoothed (8 ms up, 40 ms down): multiplied straight onto noise,
+        // the raw contrast envelope amplitude-modulates the texture into crackle.
+        double a = wanted > sg.texAmp[b] ? 1.0 / (p->rate * 0.008) : 1.0 / (p->rate * 0.040);
+        sg.texAmp[b] += a * (wanted - sg.texAmp[b]);
         for (uint32_t c = 0; c < channels; c++) {
             double v = biquad(&p->bandDetector[b], sg.texState[c][b], egrNoise((int)c));
-            synth[c] += v * amp * 2.2;
+            synth[c] += v * sg.texAmp[b] * 0.9;
         }
     }
     if (channels == 1) synth[1] = synth[0];
     // event grains: a band whose fast envelope jumps over its slow one is an event; re-render it as
-    // a short band-pass noise grain. cooldown per band keeps dense passages from machine-gunning.
+    // a short band-pass noise grain. cooldown per band plus a global gate keep dense passages from
+    // machine-gunning.
+    if (sg.grainGate > 0) sg.grainGate--;
     for (int b = 0; b < kAudioEnhanceEventBands; b++) {
         double powerL = 0, powerR = 0;
         double vL = biquad(&p->eventDetector[b], sg.eventState[0][b], dry[0]);
@@ -455,26 +467,35 @@ static void egrFrame(const AudioEnhanceParams *p, const double dry[2], uint32_t 
         sg.eventFast[b] += p->bandFastAlpha * (power - sg.eventFast[b]);
         sg.eventSlow[b] += p->bandSlowAlpha * (power - sg.eventSlow[b]);
         double balance = (powerR - powerL) / (powerR + powerL + 1e-18);
-        sg.eventBalance[b] += 0.02 * (balance - sg.eventBalance[b]);
+        sg.eventBalance[b] += 0.0015 * (balance - sg.eventBalance[b]);
         if (sg.eventCooldown[b] > 0) sg.eventCooldown[b]--;
-        bool onset = sg.eventFast[b] > sg.eventSlow[b] * 2.2 && sg.eventFast[b] > prevFast
-                     && sg.eventCooldown[b] == 0 && slowDB > -45;
+        // a real event, not the band breathing: fast well over slow, the band loud enough against
+        // the whole sound to matter, and a global gate so grains cannot machine-gun across bands
+        // (at 2.2x and 30 ms per band the first version fired hundreds of grains a second and the
+        // layer read as crackle -- heard on the device as a rattling, percussive patter).
+        bool onset = sg.eventFast[b] > sg.eventSlow[b] * 4.5 && sg.eventFast[b] > prevFast
+                     && sg.eventFast[b] > sg.slowPower * 0.002
+                     && sg.eventCooldown[b] == 0 && sg.grainGate == 0 && slowDB > -38;
         if (!onset) continue;
-        sg.eventCooldown[b] = (uint32_t)(p->rate * 0.03);
+        sg.eventCooldown[b] = (uint32_t)(p->rate * 0.09);
+        sg.grainGate = (uint32_t)(p->rate * 0.010);
+        int sounding = 0;
+        for (int g = 0; g < 48; g++) sounding += sg.grains[g].on ? 1 : 0;
+        if (sounding >= 16) continue;
         for (int g = 0; g < 48; g++) {
             if (sg.grains[g].on) continue;
             double lo = 250 * pow(64.0, (double)b / kAudioEnhanceEventBands);
             double centre = lo * pow(64.0, 0.5 / kAudioEnhanceEventBands);
-            double seconds = centre < 1000 ? 0.070 : centre < 4000 ? 0.045 : 0.028;
-            double pan = channels == 2 ? fmax(-0.95, fmin(0.95, sg.eventBalance[b] * 1.6
-                                       + (egrNoise(0)) * 0.25)) : 0;
-            double strength = fmin(sg.eventFast[b] / fmax(sg.eventSlow[b], 1e-18) / 4.0, 1.5);
-            double amp = 0.16 * sqrt(strength);
+            double seconds = centre < 1000 ? 0.090 : centre < 4000 ? 0.060 : 0.042;
+            double pan = channels == 2 ? fmax(-0.95, fmin(0.95, sg.eventBalance[b] * 1.3
+                                       + (egrNoise(0)) * 0.15)) : 0;
+            double strength = fmin(sg.eventFast[b] / fmax(sg.eventSlow[b], 1e-18) / 6.0, 1.2);
+            double amp = 0.075 * sqrt(strength);
             sg.grains[g].on = true;
             sg.grains[g].band = b;
             sg.grains[g].env = 1;
             sg.grains[g].length = (uint32_t)(p->rate * seconds);
-            sg.grains[g].decay = exp(-1.0 / (p->rate * seconds * 0.32));
+            sg.grains[g].decay = exp(-1.0 / (p->rate * seconds * 0.45));
             sg.grains[g].gainL = amp * sqrt((1 - pan) / 2) * sqrt(2);
             sg.grains[g].gainR = amp * sqrt((1 + pan) / 2) * sqrt(2);
             uint32_t delay = (uint32_t)(fabs(pan) * 0.00035 * p->rate);
@@ -487,14 +508,23 @@ static void egrFrame(const AudioEnhanceParams *p, const double dry[2], uint32_t 
     }
     for (int g = 0; g < 48; g++) {
         if (!sg.grains[g].on) continue;
-        double attack = fmin((double)sg.grains[g].age / (0.004 * p->rate), 1.0);
-        double envNow = attack * sg.grains[g].env;
-        sg.grains[g].env *= sg.grains[g].decay;
+        // a smooth window at both ends (30% raised attack, last 35% released to zero): the first
+        // version's 4 ms linear attack and hard truncation at 4% of peak made every grain a click.
+        // the delayed ear gets its own window from its own start, not a jump into mid-grain.
+        double length = sg.grains[g].length;
         double v = biquad(&p->eventDetector[sg.grains[g].band], sg.grains[g].state,
-                          egrNoise(g & 1)) * envNow * 3.0;
-        if (sg.grains[g].age >= sg.grains[g].delayL) synth[0] += v * sg.grains[g].gainL;
-        if (channels == 2 && sg.grains[g].age >= sg.grains[g].delayR)
-            synth[1] += v * sg.grains[g].gainR;
+                          egrNoise(g & 1)) * sg.grains[g].env * 1.7;
+        sg.grains[g].env *= sg.grains[g].decay;
+        for (int c = 0; c < 2; c++) {
+            if (c == 1 && channels != 2) break;
+            uint32_t delay = c == 0 ? sg.grains[g].delayL : sg.grains[g].delayR;
+            if (sg.grains[g].age < delay) continue;
+            double t = (double)(sg.grains[g].age - delay) / length;
+            double window = 1;
+            if (t < 0.30) { double u = t / 0.30; window = u * u * (3 - 2 * u); }
+            else if (t > 0.65) { double u = (t - 0.65) / 0.35; window = 1 - u * u * (3 - 2 * u); }
+            synth[c] += v * window * (c == 0 ? sg.grains[g].gainL : sg.grains[g].gainR);
+        }
         if (++sg.grains[g].age >= sg.grains[g].length) sg.grains[g].on = false;
     }
     if (channels == 1) synth[1] = synth[0];
@@ -502,14 +532,14 @@ static void egrFrame(const AudioEnhanceParams *p, const double dry[2], uint32_t 
     // progressively darker; then decorrelated diffuse combs, different lengths per ear.
     double room[2] = {synth[0], synth[1]};
     static const double kTapMs[6] = {7, 13, 19, 29, 43, 61};
-    static const double kTapGain[6] = {0.34, 0.28, 0.23, 0.18, 0.13, 0.09};
+    static const double kTapGain[6] = {0.20, 0.16, 0.13, 0.10, 0.07, 0.05};
     sg.roomRing[0][sg.roomAt] = (float)synth[0];
     sg.roomRing[1][sg.roomAt] = (float)synth[1];
     for (int t = 0; t < 6; t++) {
         uint32_t back = (uint32_t)(kTapMs[t] / 1000 * p->rate);
         if (back >= 16384) back = 16383;
         uint32_t at = (sg.roomAt + 16384 - back) & 16383;
-        double alphaLP = 0.55 - t * 0.07;
+        double alphaLP = 0.30 - t * 0.035;
         for (int c = 0; c < 2; c++) {
             int src = (channels == 2 && t % 2 == 0) ? 1 - c : c;
             sg.tapState[t][c] += alphaLP * (sg.roomRing[src][at] - sg.tapState[t][c]);
@@ -526,13 +556,21 @@ static void egrFrame(const AudioEnhanceParams *p, const double dry[2], uint32_t 
             if (length > 4096) length = 4096;
             uint32_t at = sg.combAt[c][k] % length;
             double delayed = sg.combRing[c][k][at];
-            sg.combRing[c][k][at] = (float)(synth[c] + delayed * 0.72);
+            sg.combRing[c][k][at] = (float)(synth[c] + delayed * 0.52);
             sg.combAt[c][k] = at + 1;
             acc += delayed;
         }
         acc /= 4;
-        sg.combLP[c] += 0.35 * (acc - sg.combLP[c]);
-        room[c] += sg.combLP[c] * 0.55;
+        sg.combLP[c] += 0.22 * (acc - sg.combLP[c]);
+        room[c] += sg.combLP[c] * 0.32;
+    }
+    // a gentle low-pass over the whole synthesized layer: band-pass noise grains have very large
+    // sample-to-sample steps at the top bands, which is what reads as crackle; the air stays, the
+    // steps go.
+    double lpAlpha = 1 - exp(-2 * M_PI * 8500 / p->rate);
+    for (int c = 0; c < 2; c++) {
+        sg.synthLP[c] += lpAlpha * (room[c] - sg.synthLP[c]);
+        room[c] = sg.synthLP[c];
     }
     // AGC to the target RMS against the dry sound, gated near silence.
     double synthPower = (room[0] * room[0] + room[1] * room[1]) / 2;
@@ -541,11 +579,14 @@ static void egrFrame(const AudioEnhanceParams *p, const double dry[2], uint32_t 
     double dryRMS = sqrt(fmax(sg.slowPower, 0)) / kHeadroom;
     double synthRMS = sqrt(fmax(sg.egrSynthPower, 0));
     double gate = clamp01((slowDB + 50) / 15);
-    double wanted = synthRMS > 1e-9 ? fmin(p->egrGain * dryRMS / synthRMS, 4.0) * gate : 0;
-    sg.egrGainNow += p->egrGainAlpha * (wanted - sg.egrGainNow);
-    // grains crest far above their RMS; soft-shape the layer at three times its target RMS so a
+    double wanted = synthRMS > 1e-9 ? fmin(p->egrGain * dryRMS / synthRMS, 2.5) * gate : 0;
+    // gain comes down fast (25 ms) so a burst of grains cannot overshoot while the AGC is still
+    // thinking in 120 ms; it recovers at the slow rate so the layer does not pump.
+    double gainAlpha = wanted < sg.egrGainNow ? 1.0 / (p->rate * 0.025) : p->egrGainAlpha;
+    sg.egrGainNow += gainAlpha * (wanted - sg.egrGainNow);
+    // grains crest far above their RMS; soft-shape the layer at about twice its target RMS so a
     // coincident stack of grains cannot spike past the body it decorates.
-    double cap = 3.0 * p->egrGain * dryRMS + 0.03;
+    double cap = 2.2 * p->egrGain * dryRMS + 0.015;
     out[0] = cap * tanh(room[0] * sg.egrGainNow / cap);
     out[1] = cap * tanh(room[1] * sg.egrGainNow / cap);
     (void)mono;
@@ -574,6 +615,8 @@ bool AudioEnhanceRun(float *const *lanes, uint32_t channels, uint32_t frames) {
         sg.midPower = power;
         sg.sidePower = power * 0.1;
         for (int b = 0; b < kAudioEnhanceBands; b++) sg.bandFast[b] = sg.bandSlow[b] = power * 0.05;
+        for (int b = 0; b < kAudioEnhanceEventBands; b++)
+            sg.eventFast[b] = sg.eventSlow[b] = power * 0.04;
         sg.primed = true;
     }
     for (uint32_t start = 0; start < frames; start += kStep) {
