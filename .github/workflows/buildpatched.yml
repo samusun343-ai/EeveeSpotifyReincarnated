@@ -35,6 +35,10 @@ jobs:
         with:
           xcode-version: 'latest'
 
+      # The xcode-27 image ships without the Metal toolchain component; the karaoke shader needs it.
+      - name: Download Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain || true
+
       - name: Setup Theos
         uses: actions/checkout@v5
         with:
