@@ -101,9 +101,9 @@ void EeveeEqualizerSet(BOOL on, const double *gains, BOOL preventClipping) {
 }
 
 void EeveeEqualizerSetEnhance(BOOL on, NSInteger strength) {
-    strength = MAX(1, MIN(3, strength));
+    strength = MAX(1, MIN(4, strength));
     if (sg_enhanceSet && on == sg_enhanceOn && strength == sg_enhanceStrength) return;
-    NSString *name = strength == 1 ? @"weak" : strength == 3 ? @"strong" : @"medium";
+    NSString *name = strength == 1 ? @"weak" : strength == 3 ? @"strong" : strength == 4 ? @"extra strong" : @"medium";
     if (!sg_enhanceSet ? on : on != sg_enhanceOn || (on && strength != sg_enhanceStrength)) {
         EQLog(@"audio enhancement %@%@", on ? @"on" : @"off",
               on ? [NSString stringWithFormat:@", %@; it applies to sound playing on this device, not to another device through Connect", name] : @"");

@@ -24,8 +24,9 @@ double EeveeEqualizerFrequency(NSInteger band);
 // without it they can clip. applies at once, or as soon as Spotify's output starts.
 void EeveeEqualizerSet(BOOL on, const double *gains, BOOL preventClipping);
 
-// audio enhancement after the bands, before the limiter: a fixed chain (transient emphasis, a harmonic
-// exciter, low-frequency mono, a light expander) at strength 1 (weak), 2 (medium) or 3 (strong). on, the
+// audio enhancement after the bands, before the limiter: a fixed chain against low-bitrate roughness
+// (band and presence suppression, de-harsh, separation, side care, a light expander) at strength
+// 1 (weak), 2 (medium), 3 (strong) or 4 (extra strong). on, the
 // limiter runs whether clip prevention is on or not. it only reaches sound playing on this device; another
 // device through Connect plays without it. applies at once, or as soon as Spotify's output starts.
 void EeveeEqualizerSetEnhance(BOOL on, NSInteger strength);

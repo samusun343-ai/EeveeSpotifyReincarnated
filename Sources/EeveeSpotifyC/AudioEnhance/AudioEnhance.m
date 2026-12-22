@@ -6,8 +6,13 @@
 #include <stdatomic.h>
 #include <string.h>
 
-// -3 dB of headroom into the chain, made up again at the end (the preset's makeup, before the limiter):
-// the stages mostly pull down, so this much room covers the small attack and side lifts.
+// -3 dB of headroom into the chain. the makeup at the end pays most of it back but deliberately not
+// all of it, and less of the cuts' average the stronger the strength: a master already at the ceiling,
+// pushed a little further by low-bitrate coding's overshoot, keeps some of the room instead of being
+// handed straight back to the limiter. the level cost is a few tenths of a decibel at strong and
+// extra strong; the limiter after the chain (3 ms look-ahead, -0.3 dBFS sample ceiling) still catches
+// what is left. there is no oversampled true-peak stage here, so this is headroom management, not a
+// -1 dBTP guarantee.
 static const double kHeadroom = 0.7079457843841379;     // -3 dB
 // a change is faded over this long, stepped every kStep frames like the equalizer's coefficients.
 static const double kFadeSeconds = 0.03;
@@ -18,35 +23,56 @@ static const double kSampleLimit = 16;
 // envelope power under this (-180 dBFS RMS) is silence: flushed, so denormals never slow the render thread.
 static const double kPowerFloor = 1e-18;
 static const double kStateFloor = 1e-18;
+// the declipper's detector: a flat top is this near full scale, this flat, for this many frames in a
+// row. measured on loud masters the flat segments sit at 0.99 and over; ordinary peaks, and the
+// overshoot low-bitrate coding adds (which is pointed, not flat), do not trip it. when it does trip,
+// wet peaks over the knee are rounded toward the asymptote -- a causal, look-ahead-free stand-in for
+// interpolation declipping, which cannot rebuild a peak it has not seen yet. it only ever softens a
+// peak that was already flat, so it is insurance, not the main treatment.
+static const double kClipLevel = 0.99, kClipFlat = 0.002;
+enum { kClipRun = 3 };
+static const double kClipKnee = 0.88, kClipWidth = 0.08;    // rounded toward 0.96 at most
+static const double kCeilingKnee = 0.84, kCeilingWidth = 0.12;  // the wet soft ceiling, toward 0.96
 
 #pragma mark - design
 
 typedef struct {
     double scale;
-    double maxBandDipDB;
-    double harshStaticDB, maxHarshDB;
+    double maxBandDipDB, maxPresenceDipDB;
+    double bandDetailDBPerOctave, maxBandAttackDB, maxBandSustainDB;
+    double harshStaticDB, maxHarshDB, maxHoleFillDB;
     double maxMudDipDB;
     double attackDBPerOctave, maxAttackDB, sustainDBPerOctave, maxSustainDB;
-    double sideGainDB, sideShelfDB;
+    double delimit, maxLowContourDB;
+    double sideGainDB, sideShelfDB, maxSideBoostDB, sideTailDB, sideTailShelfDB;
+    double declip, ceiling;
     double expanderThresholdDB, expanderRatio, expanderMaxReductionDB;
-    double makeupDB;            // the headroom back, plus the average level the cuts remove
+    double makeupDB;            // most of the headroom back; see kHeadroom
     double wet;                 // residual blend: the chain's share against the dry sound
 } Preset;
 
-// weak, medium, strong. measured against codec-degraded material (Vorbis 160k/320k of one segment,
-// loudness-matched), the first presets moved the sound too far and came out about half a decibel loud:
-// the makeup overpaid for the cuts, and at 320k, where there is little damage to work on, the always-on
-// stages (expander, sustain, side shelf) were most of the deviation. so the caps came down, the makeup
-// now only pays for what the cuts actually take, and the chain is residual-blended against the dry sound
-// (wet below 1), which bounds how far any strength can move the sound at any bitrate. strong is roughly
-// the old medium's amount of change, with the level held. the expander threshold is after the headroom.
-static const Preset kPresets[3] = {
-    {0.35, 0.7, -0.10, 1.2, 0.6, 0.10, 0.15, 0.3, 0.4, 0.0, 0.20, -30.0, 1.04, 0.4, 3.15, 0.45},
-    {0.60, 1.1, -0.15, 2.0, 1.0, 0.15, 0.20, 0.5, 0.7, 0.0, 0.35, -29.0, 1.06, 0.7, 3.25, 0.65},
-    {1.00, 1.6, -0.30, 3.0, 1.6, 0.25, 0.30, 0.8, 1.1, 0.15, 0.70, -27.0, 1.10, 1.2, 3.50, 0.85},
+// weak, medium, strong, extra strong. the first three strengths were measured against codec-degraded
+// material and then gentled until, at 160-320 kbps, they barely moved the sound -- and in listening
+// the difference could not be told. these presets are tuned the other way, for the free tier's
+// 96-160 kbps, where the measured damage is larger and stronger treatment measured better (at 96k
+// the spectral distance kept improving up to the strongest grid point tried): the caps roughly double
+// from the gentled set, the presence bands and the side get their own stages, and extra strong is
+// set past the point of taste on purpose, so the side effects have a findable edge while comparing
+// on the device. the residual blend still bounds every strength, and the makeup no longer overpays
+// for the cuts. the expander threshold is after the headroom.
+static const Preset kPresets[4] = {
+    {0.70, 1.0, 0.3, 0.25, 0.18, 0.22, -0.15, 1.2, 0.15, 0.8, 0.12, 0.16, 0.40, 0.6, 0.00, 0.10,
+     0.0, 0.30, 0.3, 0.4, 0.3, 0.40, 0.35, -33.0, 1.03, 0.35, 3.20, 0.55},
+    {1.00, 1.7, 0.6, 0.45, 0.32, 0.40, -0.25, 2.2, 0.35, 1.4, 0.22, 0.27, 0.65, 0.9, 0.20, 0.20,
+     0.2, 0.60, 0.7, 0.8, 0.6, 0.60, 0.50, -32.0, 1.05, 0.55, 3.38, 0.75},
+    {1.35, 2.6, 1.0, 0.70, 0.50, 0.65, -0.45, 3.6, 0.65, 2.2, 0.35, 0.45, 0.90, 1.3, 0.45, 0.35,
+     0.5, 1.10, 1.3, 1.4, 1.0, 0.85, 0.70, -31.0, 1.07, 0.75, 3.60, 0.92},
+    {1.80, 4.0, 1.5, 1.05, 0.85, 0.95, -0.70, 5.5, 1.05, 3.2, 0.55, 0.70, 1.30, 1.9, 0.75, 0.50,
+     1.0, 1.80, 2.1, 2.2, 1.8, 1.00, 0.90, -30.0, 1.09, 1.0, 3.82, 1.00},
 };
 
 // the roughness bands: where codec musical noise and chirps sit, an octave apart from the presence up.
+// bands 1 and 2 (2.4 and 4.8 kHz) are the presence pair the dense-passage suppression works on.
 static const double kBandHz[kAudioEnhanceBands] = {1200, 2400, 4800, 8000, 12000};
 
 // a one-pole that reaches its input with time constant `milliseconds`, per frame at `rate`.
@@ -69,7 +95,7 @@ static AudioEnhanceBiquad bandPass(double rate, double frequency, double q) {
     return (AudioEnhanceBiquad){a / a0, 0, -a / a0, -2 * c / a0, (1 - a) / a0};
 }
 
-// a peaking or high-shelf section at `gainDB`; called on the render thread once per step and band,
+// a peaking or shelf section at `gainDB`; called on the render thread once per step and band,
 // which is a few thousand sin/cos a second -- nothing next to the per-frame work.
 static AudioEnhanceBiquad peaking(double rate, double frequency, double q, double gainDB) {
     double A = pow(10, gainDB / 40);
@@ -92,8 +118,20 @@ static AudioEnhanceBiquad highShelf(double rate, double frequency, double q, dou
         ((A + 1) - (A - 1) * c - sq) / a0};
 }
 
+static AudioEnhanceBiquad lowShelf(double rate, double frequency, double q, double gainDB) {
+    double A = pow(10, gainDB / 40);
+    double w = 2 * M_PI * fmin(frequency, 0.45 * rate) / rate;
+    double c = cos(w), a = sin(w) / (2 * q);
+    double sq = 2 * sqrt(A) * a;
+    double a0 = (A + 1) + (A - 1) * c + sq;
+    return (AudioEnhanceBiquad){
+        A * ((A + 1) - (A - 1) * c + sq) / a0, 2 * A * ((A - 1) - (A + 1) * c) / a0,
+        A * ((A + 1) - (A - 1) * c - sq) / a0, -2 * ((A - 1) + (A + 1) * c) / a0,
+        ((A + 1) + (A - 1) * c - sq) / a0};
+}
+
 void AudioEnhanceDesignFor(double rate, int strength, bool on, AudioEnhanceParams *params) {
-    if (strength < AudioEnhanceWeak || strength > AudioEnhanceStrong) strength = AudioEnhanceMedium;
+    if (strength < AudioEnhanceWeak || strength > AudioEnhanceExtraStrong) strength = AudioEnhanceMedium;
     const Preset *preset = &kPresets[strength - 1];
     *params = (AudioEnhanceParams){
         .on = on,
@@ -101,18 +139,30 @@ void AudioEnhanceDesignFor(double rate, int strength, bool on, AudioEnhanceParam
         .rate = rate,
         .scale = preset->scale,
         .maxBandDipDB = preset->maxBandDipDB,
+        .maxPresenceDipDB = preset->maxPresenceDipDB,
+        .bandDetailDBPerOctave = preset->bandDetailDBPerOctave,
+        .maxBandAttackDB = preset->maxBandAttackDB,
+        .maxBandSustainDB = preset->maxBandSustainDB,
         .harshDetector = highPass(rate, 4500, 0.7071067811865476),
         .harshStaticDB = preset->harshStaticDB,
         .maxHarshDB = preset->maxHarshDB,
+        .maxHoleFillDB = preset->maxHoleFillDB,
         .mudDetector = bandPass(rate, 300, 0.9),
         .maxMudDipDB = preset->maxMudDipDB,
         .attackDBPerOctave = preset->attackDBPerOctave,
         .maxAttackDB = preset->maxAttackDB,
         .sustainDBPerOctave = preset->sustainDBPerOctave,
         .maxSustainDB = preset->maxSustainDB,
+        .delimit = preset->delimit,
+        .maxLowContourDB = preset->maxLowContourDB,
         .monoHighPass = highPass(rate, 120, 0.7071067811865476),
         .sideGain = pow(10, preset->sideGainDB / 20),
         .sideShelfDB = preset->sideShelfDB,
+        .maxSideBoostDB = preset->maxSideBoostDB,
+        .sideTailDB = preset->sideTailDB,
+        .sideTailShelfDB = preset->sideTailShelfDB,
+        .declip = preset->declip,
+        .ceiling = preset->ceiling,
         .expanderThresholdDB = preset->expanderThresholdDB,
         .expanderRatio = preset->expanderRatio,
         .expanderMaxReductionDB = preset->expanderMaxReductionDB,
@@ -128,6 +178,9 @@ void AudioEnhanceDesignFor(double rate, int strength, bool on, AudioEnhanceParam
         .dipSmoothAlpha = alpha(rate, 8),
         .harshSmoothAlpha = alpha(rate, 6),
         .mudSmoothAlpha = alpha(rate, 40),
+        .clipDecayAlpha = alpha(rate, 50),
+        .sideEnvAlpha = alpha(rate, 120),
+        .sideGainAlpha = alpha(rate, 80),
     };
     for (int b = 0; b < kAudioEnhanceBands; b++) {
         params->bandHz[b] = kBandHz[b];
@@ -147,8 +200,9 @@ static struct {
     bool primed;                            // the envelopes hold this stream's level
     double fastPower, slowPower;            // the transient stage's envelopes, linked stereo
     double transientGainDB;                 // smoothed
+    double lowContourDB;                    // smoothed
     double expanderPower, expanderReductionDB;
-    double bandFast[kAudioEnhanceBands], bandSlow[kAudioEnhanceBands], bandDipDB[kAudioEnhanceBands];
+    double bandFast[kAudioEnhanceBands], bandSlow[kAudioEnhanceBands], bandGainDB[kAudioEnhanceBands];
     double bandDetectorState[kAudioEnhanceBands][2];
     double bandState[kAudioEnhanceMaxChannels][kAudioEnhanceBands][2];
     double harshFast, harshSlow, harshDB;   // the de-harsh envelopes and its smoothed shelf gain
@@ -157,7 +211,14 @@ static struct {
     double mudPower, mudDipDB;
     double mudDetectorState[kAudioEnhanceMaxChannels][2];
     double mudState[kAudioEnhanceMaxChannels][2];
+    double lowState[kAudioEnhanceMaxChannels][2];
     double monoState[2], sideShelfState[2];
+    double midPower, sidePower;             // the image stage's envelopes
+    double sideBoostDB, sideTailDB;         // smoothed
+    double sideShelfNowDB;                  // smoothed, static shelf plus the quiet-tail shelf
+    double clipEnv;                         // 1 while flat-topped peaks are being seen, decaying after
+    double prevDry[kAudioEnhanceMaxChannels];
+    int flatRun[kAudioEnhanceMaxChannels];
 } sg;
 
 static bool sameParams(const AudioEnhanceParams *a, const AudioEnhanceParams *b) {
@@ -166,13 +227,17 @@ static bool sameParams(const AudioEnhanceParams *a, const AudioEnhanceParams *b)
 
 static void clearState(void) {
     sg.primed = false;
-    sg.fastPower = sg.slowPower = sg.transientGainDB = 0;
+    sg.fastPower = sg.slowPower = sg.transientGainDB = sg.lowContourDB = 0;
     sg.expanderPower = sg.expanderReductionDB = 0;
     sg.harshFast = sg.harshSlow = sg.harshDB = 0;
     sg.mudPower = sg.mudDipDB = 0;
+    sg.midPower = sg.sidePower = sg.sideBoostDB = sg.sideTailDB = sg.sideShelfNowDB = 0;
+    sg.clipEnv = 0;
+    memset(sg.prevDry, 0, sizeof sg.prevDry);
+    memset(sg.flatRun, 0, sizeof sg.flatRun);
     memset(sg.bandFast, 0, sizeof sg.bandFast);
     memset(sg.bandSlow, 0, sizeof sg.bandSlow);
-    memset(sg.bandDipDB, 0, sizeof sg.bandDipDB);
+    memset(sg.bandGainDB, 0, sizeof sg.bandGainDB);
     memset(sg.bandDetectorState, 0, sizeof sg.bandDetectorState);
     memset(sg.bandState, 0, sizeof sg.bandState);
     memset(sg.harshDetectorState, 0, sizeof sg.harshDetectorState);
@@ -180,6 +245,7 @@ static void clearState(void) {
     memset(sg.harshTopState, 0, sizeof sg.harshTopState);
     memset(sg.mudDetectorState, 0, sizeof sg.mudDetectorState);
     memset(sg.mudState, 0, sizeof sg.mudState);
+    memset(sg.lowState, 0, sizeof sg.lowState);
     memset(sg.monoState, 0, sizeof sg.monoState);
     memset(sg.sideShelfState, 0, sizeof sg.sideShelfState);
 }
@@ -232,15 +298,27 @@ static double atFade(double t) {
     sg.now = *b;
     sg.now.scale = mix(a->scale, b->scale, t);
     sg.now.maxBandDipDB = mix(a->maxBandDipDB, b->maxBandDipDB, t);
+    sg.now.maxPresenceDipDB = mix(a->maxPresenceDipDB, b->maxPresenceDipDB, t);
+    sg.now.bandDetailDBPerOctave = mix(a->bandDetailDBPerOctave, b->bandDetailDBPerOctave, t);
+    sg.now.maxBandAttackDB = mix(a->maxBandAttackDB, b->maxBandAttackDB, t);
+    sg.now.maxBandSustainDB = mix(a->maxBandSustainDB, b->maxBandSustainDB, t);
     sg.now.harshStaticDB = mix(a->harshStaticDB, b->harshStaticDB, t);
     sg.now.maxHarshDB = mix(a->maxHarshDB, b->maxHarshDB, t);
+    sg.now.maxHoleFillDB = mix(a->maxHoleFillDB, b->maxHoleFillDB, t);
     sg.now.maxMudDipDB = mix(a->maxMudDipDB, b->maxMudDipDB, t);
     sg.now.attackDBPerOctave = mix(a->attackDBPerOctave, b->attackDBPerOctave, t);
     sg.now.maxAttackDB = mix(a->maxAttackDB, b->maxAttackDB, t);
     sg.now.sustainDBPerOctave = mix(a->sustainDBPerOctave, b->sustainDBPerOctave, t);
     sg.now.maxSustainDB = mix(a->maxSustainDB, b->maxSustainDB, t);
+    sg.now.delimit = mix(a->delimit, b->delimit, t);
+    sg.now.maxLowContourDB = mix(a->maxLowContourDB, b->maxLowContourDB, t);
     sg.now.sideGain = mix(a->sideGain, b->sideGain, t);
     sg.now.sideShelfDB = mix(a->sideShelfDB, b->sideShelfDB, t);
+    sg.now.maxSideBoostDB = mix(a->maxSideBoostDB, b->maxSideBoostDB, t);
+    sg.now.sideTailDB = mix(a->sideTailDB, b->sideTailDB, t);
+    sg.now.sideTailShelfDB = mix(a->sideTailShelfDB, b->sideTailShelfDB, t);
+    sg.now.declip = mix(a->declip, b->declip, t);
+    sg.now.ceiling = mix(a->ceiling, b->ceiling, t);
     sg.now.expanderThresholdDB = mix(a->expanderThresholdDB, b->expanderThresholdDB, t);
     sg.now.expanderRatio = mix(a->expanderRatio, b->expanderRatio, t);
     sg.now.expanderMaxReductionDB = mix(a->expanderMaxReductionDB, b->expanderMaxReductionDB, t);
@@ -270,6 +348,10 @@ static double powerDB(double power) {
     return 10 * log10(fmax(power, kPowerFloor));
 }
 
+static double clamp01(double x) {
+    return fmin(fmax(x, 0), 1);
+}
+
 bool AudioEnhanceRun(float *const *lanes, uint32_t channels, uint32_t frames) {
     if (!AudioEnhanceActive() || !lanes || channels < 1 || channels > kAudioEnhanceMaxChannels || frames == 0) return false;
     for (uint32_t c = 0; c < channels; c++) {
@@ -290,6 +372,8 @@ bool AudioEnhanceRun(float *const *lanes, uint32_t channels, uint32_t frames) {
         sg.fastPower = sg.slowPower = sg.expanderPower = power;
         sg.harshFast = sg.harshSlow = power * 0.01;
         sg.mudPower = power * 0.1;
+        sg.midPower = power;
+        sg.sidePower = power * 0.1;
         for (int b = 0; b < kAudioEnhanceBands; b++) sg.bandFast[b] = sg.bandSlow[b] = power * 0.05;
         sg.primed = true;
     }
@@ -306,11 +390,12 @@ bool AudioEnhanceRun(float *const *lanes, uint32_t channels, uint32_t frames) {
         // the dynamic sections for this step, from the gains as they stand.
         AudioEnhanceBiquad bandDip[kAudioEnhanceBands];
         for (int b = 0; b < kAudioEnhanceBands; b++)
-            bandDip[b] = peaking(p->rate, p->bandHz[b], 1.1, -sg.bandDipDB[b]);
+            bandDip[b] = peaking(p->rate, p->bandHz[b], 1.1, sg.bandGainDB[b]);
         AudioEnhanceBiquad harshShelf = highShelf(p->rate, 5500, 0.7, sg.harshDB);
         AudioEnhanceBiquad harshTop = highShelf(p->rate, 10000, 0.7, 0.5 * (sg.harshDB - p->harshStaticDB));
         AudioEnhanceBiquad mudDip = peaking(p->rate, 300, 0.9, -sg.mudDipDB);
-        AudioEnhanceBiquad sideShelf = highShelf(p->rate, 3000, 0.7, p->sideShelfDB);
+        AudioEnhanceBiquad lowContour = lowShelf(p->rate, 120, 0.7, sg.lowContourDB);
+        AudioEnhanceBiquad sideShelf = highShelf(p->rate, 3000, 0.7, sg.sideShelfNowDB);
         for (uint32_t n = 0; n < count; n++) {
             double dry[kAudioEnhanceMaxChannels], y[kAudioEnhanceMaxChannels];
             double power = 0;
@@ -318,7 +403,17 @@ bool AudioEnhanceRun(float *const *lanes, uint32_t channels, uint32_t frames) {
                 dry[c] = sanitized(lanes[c][start + n]);
                 y[c] = dry[c] * kHeadroom;
                 power += y[c] * y[c];
+                // the declipper's detector, on the sound as it arrived (after the equalizer).
+                if (fabs(dry[c]) >= kClipLevel && dry[c] * sg.prevDry[c] > 0
+                    && fabs(dry[c] - sg.prevDry[c]) < kClipFlat) {
+                    if (++sg.flatRun[c] >= kClipRun) sg.clipEnv = 1;
+                } else {
+                    sg.flatRun[c] = 0;
+                }
+                sg.prevDry[c] = dry[c];
             }
+            sg.clipEnv += p->clipDecayAlpha * (0 - sg.clipEnv);
+            if (sg.clipEnv < 1e-4) sg.clipEnv = 0;
             power /= channels;
             double mono = channels == 2 ? (y[0] + y[1]) / 2 : y[0];
             // the broadband envelopes first: how far the fast stands over the slow, in octaves, is both
@@ -327,20 +422,51 @@ bool AudioEnhanceRun(float *const *lanes, uint32_t channels, uint32_t frames) {
             sg.slowPower += p->slowAlpha * (power - sg.slowPower);
             if (sg.fastPower < kPowerFloor) sg.fastPower = 0;
             if (sg.slowPower < kPowerFloor) sg.slowPower = 0;
+            double slowDB = powerDB(sg.slowPower);
             double octaves = 0.5 * log2(fmax(sg.fastPower, kPowerFloor) / fmax(sg.slowPower, kPowerFloor));
-            double onset = fmin(fmax(octaves, 0), 1);
-            // roughness taming: a band bursting over its own 90 ms average is where musical noise and
-            // chirps live; dip that band a little, less while the whole sound is attacking.
+            double onset = clamp01(octaves);
+            // dense and loud, after the headroom: a drop's RMS sits near -9 dB here, a verse far below.
+            // the crest recovery and the low contour answer to this; quiet passages are left alone.
+            double dense = clamp01((slowDB + 16) / 8);
+            // per-band detail against roughness: a band's fast/slow balance is its grain. attacking
+            // against its own average, a band is lifted a little; sustaining, it is shortened a
+            // little -- but only in dense passages, so quiet reverb tails are not chopped band by
+            // band. bursting far over its average is where musical noise and chirps live, and that
+            // is dipped instead, less while the whole sound is attacking. the presence pair dips
+            // sooner and deeper, and further while it stands proud of the whole in a dense passage
+            // -- the 2-6 kHz roughness that reads as a bad radio -- gated by density so a sparse
+            // vocal or a sustained synth keeps its presence. presence detail is gentler and the
+            // top bands' stronger, where the fine structure lives.
             for (int b = 0; b < kAudioEnhanceBands; b++) {
+                bool presence = b == 1 || b == 2;
                 double band = biquad(&p->bandDetector[b], sg.bandDetectorState[b], mono);
                 sg.bandFast[b] += p->bandFastAlpha * (band * band - sg.bandFast[b]);
                 sg.bandSlow[b] += p->bandSlowAlpha * (band * band - sg.bandSlow[b]);
                 double burst = powerDB(sg.bandFast[b]) - powerDB(sg.bandSlow[b]);
-                double wanted = fmin(fmax(0.30 * (burst - 1.4), 0), p->maxBandDipDB) * (1 - 0.7 * onset);
-                sg.bandDipDB[b] += p->dipSmoothAlpha * (wanted - sg.bandDipDB[b]);
+                double bandOctaves = 0.5 * log2(fmax(sg.bandFast[b], kPowerFloor)
+                                                / fmax(sg.bandSlow[b], kPowerFloor));
+                double detailWeight = presence ? 0.6 : b >= 3 ? 1.15 : 0.85;
+                double detail = bandOctaves > 0
+                    ? fmin(p->bandDetailDBPerOctave * bandOctaves, p->maxBandAttackDB)
+                    : fmax(p->bandDetailDBPerOctave * bandOctaves * (0.3 + 0.7 * dense),
+                           -p->maxBandSustainDB);
+                double slope = 0.30 * p->scale * (presence ? 1.25 : 1);
+                double cap = p->maxBandDipDB * (presence ? 1.4 : 1);
+                double dip = fmin(fmax(slope * (burst - (presence ? 0.9 : 1.4)), 0), cap)
+                             * (1 - 0.7 * onset);
+                if (presence) {
+                    double proud = powerDB(sg.bandSlow[b]) - slowDB;
+                    dip += fmin(fmax(0.30 * (proud + 16), 0), p->maxPresenceDipDB)
+                           * (1 - 0.5 * onset) * dense;
+                }
+                double wanted = detailWeight * detail - dip;
+                sg.bandGainDB[b] += p->dipSmoothAlpha * (wanted - sg.bandGainDB[b]);
             }
             // de-harsh: the top bursting over itself, or standing proud of the whole, pulls the shelf
-            // down; otherwise only the small static part applies, so it never just darkens.
+            // down. the other way, a top that is missing against the whole -- a hole the codec left --
+            // is filled by the same shelf lifted a little, gated to sound that is neither bursting
+            // nor near silence, so it fills holes instead of lifting hiss. otherwise only the small
+            // static part applies, so it never simply darkens or brightens.
             double harshPower = 0, mudPower = 0;
             for (uint32_t c = 0; c < channels; c++) {
                 double harsh = biquad(&p->harshDetector, sg.harshDetectorState[c], y[c]);
@@ -354,35 +480,65 @@ bool AudioEnhanceRun(float *const *lanes, uint32_t channels, uint32_t frames) {
             sg.harshSlow += p->bandSlowAlpha * (harshPower - sg.harshSlow);
             sg.mudPower += p->bandSlowAlpha * (mudPower - sg.mudPower);
             double harshBurst = powerDB(sg.harshFast) - powerDB(sg.harshSlow);
-            double harshRel = powerDB(sg.harshSlow) - powerDB(sg.slowPower);
-            double harshWanted = p->harshStaticDB
-                - fmin(fmax(0.9 * fmax(harshBurst - 0.8, 0) + 0.45 * fmax(harshRel + 10.5, 0), 0),
-                       p->maxHarshDB) * p->scale;
+            double harshRel = powerDB(sg.harshSlow) - slowDB;
+            double holeFill = p->maxHoleFillDB * clamp01((-19 - harshRel) / 8)
+                              * clamp01((slowDB + 38) / 10) * clamp01((2.0 - harshBurst) / 2);
+            double harshWanted = p->harshStaticDB + holeFill
+                - fmin(fmax(p->scale * (0.9 * fmax(harshBurst - 0.8, 0)
+                                        + 0.45 * fmax(harshRel + 10.5, 0)), 0),
+                       p->maxHarshDB);
             sg.harshDB += p->harshSmoothAlpha * (harshWanted - sg.harshDB);
             // mud: 180-500 Hz standing proud of the whole is the overlap that hides the layers.
-            double mudRel = powerDB(sg.mudPower) - powerDB(sg.slowPower);
+            double mudRel = powerDB(sg.mudPower) - slowDB;
             double mudWanted = fmin(fmax(0.55 * fmax(mudRel + 12.5, 0), 0), p->maxMudDipDB);
             sg.mudDipDB += p->mudSmoothAlpha * (mudWanted - sg.mudDipDB);
-            // the sound itself: mud dip, band dips, de-harsh shelves. all cuts, all linked stereo.
+            // the sound itself: mud dip, band dips, de-harsh shelves, the attack's low contour. the
+            // dips are cuts and linked stereo, so the image stays put.
             for (uint32_t c = 0; c < channels; c++) {
                 double v = biquad(&mudDip, sg.mudState[c], y[c]);
                 for (int b = 0; b < kAudioEnhanceBands; b++)
                     v = biquad(&bandDip[b], sg.bandState[c][b], v);
                 v = biquad(&harshShelf, sg.harshState[c], v);
-                y[c] = biquad(&harshTop, sg.harshTopState[c], v);
+                v = biquad(&harshTop, sg.harshTopState[c], v);
+                y[c] = biquad(&lowContour, sg.lowState[c], v);
             }
-            // separation: attacks essentially untouched, sustains shortened so overlaps show their gaps.
-            double wanted = octaves > 0 ? fmin(p->attackDBPerOctave * octaves, p->maxAttackDB)
-                                        : fmax(p->sustainDBPerOctave * octaves, -p->maxSustainDB);
+            // separation and crest recovery: attacks lifted, sustains shortened so overlaps show their
+            // gaps -- the shortening mostly in dense passages, so quiet tails keep their length. in dense loud passages the attack caps grow by the delimit factor -- the gentle
+            // form of undoing a limiter's flattening, gated so quiet attacks are not exaggerated --
+            // and the low shelf follows the attack, for the kick's outline.
+            double attackCap = p->maxAttackDB * (1 + 0.5 * p->delimit * dense);
+            double wanted = octaves > 0
+                ? fmin(p->attackDBPerOctave * (1 + 0.5 * p->delimit * dense) * octaves, attackCap)
+                : fmax(p->sustainDBPerOctave * octaves, -p->maxSustainDB) * (0.35 + 0.65 * dense);
             sg.transientGainDB += p->transientSmoothAlpha * (wanted - sg.transientGainDB);
+            double lowWanted = p->maxLowContourDB * onset * dense;
+            sg.lowContourDB += p->transientSmoothAlpha * (lowWanted - sg.lowContourDB);
             double transient = linear(sg.transientGainDB);
             for (uint32_t c = 0; c < channels; c++) y[c] *= transient;
-            // image: low frequencies mono, the side's presence kept. no broadband widening -- that
-            // thins the centre and invents a stage that was not in the recording.
+            // image: low frequencies mono, the side's presence kept. the side is lifted further only
+            // while it stands collapsed against the mid (joint stereo at low bitrates thins it until
+            // the overlaps go mono) or while the whole is quiet, where the reverb tails live; at full
+            // level with a healthy side, neither lift answers, so the centre is not thinned.
             if (channels == 2) {
                 double mid = (y[0] + y[1]) / 2, side = (y[0] - y[1]) / 2;
+                sg.midPower += p->sideEnvAlpha * (mid * mid - sg.midPower);
+                sg.sidePower += p->sideEnvAlpha * (side * side - sg.sidePower);
+                if (sg.midPower < kPowerFloor) sg.midPower = 0;
+                if (sg.sidePower < kPowerFloor) sg.sidePower = 0;
+                double sideRel = powerDB(sg.sidePower) - powerDB(sg.midPower);
+                double boostWanted = p->maxSideBoostDB * clamp01((-9 - sideRel) / 8)
+                                     * clamp01((slowDB + 36) / 10);
+                double tailGate = clamp01((slowDB + 48) / 10) * clamp01((-20 - slowDB) / 10);
+                double tailWanted = p->sideTailDB * tailGate;
+                sg.sideBoostDB += p->sideGainAlpha * (boostWanted - sg.sideBoostDB);
+                sg.sideTailDB += p->sideGainAlpha * (tailWanted - sg.sideTailDB);
+                // the tail's fine top with it: the side shelf itself rises while quiet, so the
+                // reverb's detail, not just its level, survives the codec's side collapse.
+                double shelfWanted = p->sideShelfDB + p->sideTailShelfDB * tailGate;
+                sg.sideShelfNowDB += p->sideGainAlpha * (shelfWanted - sg.sideShelfNowDB);
                 double sideHigh = biquad(&p->monoHighPass, sg.monoState, side);
-                sideHigh = biquad(&sideShelf, sg.sideShelfState, sideHigh) * p->sideGain;
+                sideHigh = biquad(&sideShelf, sg.sideShelfState, sideHigh)
+                           * p->sideGain * linear(sg.sideBoostDB + sg.sideTailDB);
                 y[0] = mid + sideHigh;
                 y[1] = mid - sideHigh;
             }
@@ -399,17 +555,33 @@ bool AudioEnhanceRun(float *const *lanes, uint32_t channels, uint32_t frames) {
             double gain = linear(sg.expanderReductionDB) * p->makeup;
             double amount = amountStart + (amountEnd - amountStart) * (n + 1) / count;
             for (uint32_t c = 0; c < channels; c++) {
-                lanes[c][start + n] = (float)(dry[c] + amount * (y[c] * gain - dry[c]));
+                double wet = y[c] * gain;
+                // the wet soft ceiling, then the declipper's rounding on top of it while flat tops
+                // are actually being seen.
+                if (p->ceiling > 0 && fabs(wet) > kCeilingKnee) {
+                    double a = fabs(wet);
+                    double rounded = kCeilingKnee
+                        + kCeilingWidth * tanh((a - kCeilingKnee) / kCeilingWidth);
+                    wet = (wet < 0 ? -1 : 1) * mix(a, rounded, p->ceiling);
+                }
+                if (sg.clipEnv > 0 && p->declip > 0 && fabs(wet) > kClipKnee) {
+                    double a = fabs(wet);
+                    double rounded = kClipKnee + kClipWidth * tanh((a - kClipKnee) / kClipWidth);
+                    wet = (wet < 0 ? -1 : 1) * mix(a, rounded, p->declip * sg.clipEnv);
+                }
+                lanes[c][start + n] = (float)(dry[c] + amount * (wet - dry[c]));
             }
         }
         sg.amount = amountEnd;
     }
     // a fault let in would stay in the envelopes and filters for good; the buffer goes out silent instead.
     bool sound = isfinite(sg.fastPower) && isfinite(sg.slowPower) && isfinite(sg.transientGainDB)
-                 && isfinite(sg.expanderPower) && isfinite(sg.expanderReductionDB)
-                 && isfinite(sg.harshDB) && isfinite(sg.mudDipDB);
+                 && isfinite(sg.lowContourDB) && isfinite(sg.expanderPower)
+                 && isfinite(sg.expanderReductionDB) && isfinite(sg.harshDB) && isfinite(sg.mudDipDB)
+                 && isfinite(sg.midPower) && isfinite(sg.sidePower) && isfinite(sg.sideBoostDB)
+                 && isfinite(sg.sideTailDB) && isfinite(sg.sideShelfNowDB) && isfinite(sg.clipEnv);
     for (int b = 0; sound && b < kAudioEnhanceBands; b++)
-        sound = isfinite(sg.bandDipDB[b]) && isfinite(sg.bandFast[b]) && isfinite(sg.bandSlow[b]);
+        sound = isfinite(sg.bandGainDB[b]) && isfinite(sg.bandFast[b]) && isfinite(sg.bandSlow[b]);
     if (!sound) {
         clearState();
         for (uint32_t c = 0; c < channels; c++) memset(lanes[c], 0, frames * sizeof(float));

@@ -518,4 +518,5 @@ audio_enhance_strength = "強さ";
 audio_enhance_weak = "弱";
 audio_enhance_medium = "中";
 audio_enhance_strong = "強";
-audio_enhance_footer = "アタックを際立たせ、高域に倍音の明るさを少し加え、低域を引き締め、静かな部分と大きな部分の差を広げます。このデバイスで再生中の音にのみ掛かり、Connectで別のデバイスで再生しているときは掛かりません。";
+audio_enhance_extra_strong = "特強";
+audio_enhance_footer = "原盤への忠実さより、知覚的なリアルさを優先します。低ビットレート再生で潰れる、一つ一つの音の粒立ちと立体感、残響の細かさを引き出し、本物以上に感じられる質感を目指します。特強は副作用の境界が分かるよう、わざと強く効かせます。このデバイスで再生中の音にのみ掛かり、Connectで別のデバイスで再生しているときは掛かりません。";

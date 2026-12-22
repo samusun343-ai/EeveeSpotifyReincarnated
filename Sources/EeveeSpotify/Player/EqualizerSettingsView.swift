@@ -68,6 +68,7 @@ struct EqualizerSettingsView: View {
                     Text("audio_enhance_weak".localized).tag(1)
                     Text("audio_enhance_medium".localized).tag(2)
                     Text("audio_enhance_strong".localized).tag(3)
+                    Text("audio_enhance_extra_strong".localized).tag(4)
                 }
                 .pickerStyle(SegmentedPickerStyle())
                 .disabled(!enhance.enabled)
