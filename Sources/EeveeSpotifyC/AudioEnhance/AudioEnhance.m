@@ -221,6 +221,8 @@ void AudioEnhanceDesignFor(double rate, int strength, bool on, AudioEnhanceParam
     params->detailDCAlpha = 2 * M_PI * 16 / rate;
     params->detailSideLPAlpha = 1 - exp(-2 * M_PI * 150 / rate);
     params->detailLPAlpha = 1 - exp(-2 * M_PI * 10500 / rate);
+    params->detailHFAlpha = 1 - exp(-2 * M_PI * 3000 / rate);
+    params->detailSmoothAlpha = alpha(rate, 29);
 }
 
 #pragma mark - the render thread
@@ -272,6 +274,8 @@ static struct {
     float detailRing[2][16384];
     uint32_t detailAt;
     double detailLP[2];
+    double detailOutLP[2], dryOutLP[2];  // 3 kHz split for the detail-layer smoothness cap
+    double detailHFPow, dryHFPow, detailHFGain;
     double detailDuck;      // kick-triggered breathing of the detail layer
     double detailSideLP;    // low detail kept mono: centre anchor
     double detailSynthPower, detailGainNow;  // AGC: regenerated RMS tracked against the dry sound
@@ -335,6 +339,10 @@ static void clearState(void) {
     memset(sg.detailRing, 0, sizeof sg.detailRing);
     sg.detailAt = 0;
     memset(sg.detailLP, 0, sizeof sg.detailLP);
+    memset(sg.detailOutLP, 0, sizeof sg.detailOutLP);
+    memset(sg.dryOutLP, 0, sizeof sg.dryOutLP);
+    sg.detailHFPow = sg.dryHFPow = 0;
+    sg.detailHFGain = 1;
     sg.detailDuck = 0;
     sg.detailSideLP = 0;
     sg.detailSynthPower = 0;
@@ -712,6 +720,35 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
     double cap = 2.4 * p->detailGain * dryRMS + 0.015;
     out[0] = cap * tanh(room[0] * sg.detailGainNow / cap);
     out[1] = cap * tanh(room[1] * sg.detailGainNow / cap);
+    // smoothness cap on the added layer only (parallel-line finding): the whole sound did not
+    // get rougher, but the added layer itself is spiky -- its fast high-frequency detail rides
+    // on the dry sound's smoothness like fine cracks (heard as jagged / crackly, not smooth).
+    // so above 3 kHz the added layer may not exceed a fraction of what the dry sound itself
+    // holds there (the parallel line's per-bin 0.6x cap, as a causal broadband envelope cap
+    // that actually engages: 0.30x at strong), gain smoothed over ~29 ms and channel-linked so
+    // nothing sways. low/mid detail, envelopment and power are untouched: this is the full
+    // layer with only its crackle edge held to the dry sound's own smoothness.
+    {
+        double dryHF[2], detailHF[2], detailLow[2];
+        for (int c = 0; c < 2; c++) {
+            double dryC = dry[c < (int)channels ? c : 0];
+            sg.dryOutLP[c] += p->detailHFAlpha * (dryC - sg.dryOutLP[c]);
+            dryHF[c] = dryC - sg.dryOutLP[c];
+            sg.detailOutLP[c] += p->detailHFAlpha * (out[c] - sg.detailOutLP[c]);
+            detailLow[c] = sg.detailOutLP[c];
+            detailHF[c] = out[c] - detailLow[c];
+        }
+        double dryPow = (dryHF[0] * dryHF[0] + dryHF[1] * dryHF[1]) / 2;
+        double detailPow = (detailHF[0] * detailHF[0] + detailHF[1] * detailHF[1]) / 2;
+        sg.dryHFPow += p->detailSmoothAlpha * (dryPow - sg.dryHFPow);
+        sg.detailHFPow += p->detailSmoothAlpha * (detailPow - sg.detailHFPow);
+        double ratio = 0.9375 * p->detailGain;  // 0.30 at strong
+        double wanted = sg.detailHFPow > 1e-18
+            ? fmin(1.0, ratio * sqrt(sg.dryHFPow / sg.detailHFPow)) : 1.0;
+        sg.detailHFGain += p->detailSmoothAlpha * (wanted - sg.detailHFGain);
+        for (int c = 0; c < 2; c++)
+            out[c] = detailLow[c] + detailHF[c] * sg.detailHFGain;
+    }
 }
 
 bool AudioEnhanceRun(float *const *lanes, uint32_t channels, uint32_t frames) {

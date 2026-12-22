@@ -115,6 +115,7 @@ typedef struct {
     double detailNoiseAlpha[kAudioEnhanceDetailBands];
     double detailSynthAlpha[kAudioEnhanceDetailBands];  // per-band smoothing of the regenerated detail
     double detailDCAlpha, detailSideLPAlpha, detailLPAlpha;
+    double detailHFAlpha, detailSmoothAlpha;  // 3 kHz split + ~29 ms gain smoothing for the detail cap
     double detailPowerAlpha, detailGainAlpha, detailEnvAlpha;
     // one-pole coefficients: envelope power and gain smoothing, per frame at `rate`.
     double fastAlpha, slowAlpha, transientSmoothAlpha, expanderEnvAlpha, expanderGainAlpha;
