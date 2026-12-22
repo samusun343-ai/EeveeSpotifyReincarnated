@@ -15,7 +15,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { kAudioEnhanceMaxChannels = 2, kAudioEnhanceBands = 5 };
+enum { kAudioEnhanceMaxChannels = 2, kAudioEnhanceBands = 5, kAudioEnhanceEventBands = 8 };
 
 // strength as the settings name it; 0 is off. 1-3 keep the values saved by earlier versions.
 enum {
@@ -91,6 +91,19 @@ typedef struct {
                                 // stronger strengths, so peaks keep some of the room the chain made
     double wet;                 // how much of the chain is mixed over the dry sound (residual blend):
                                 // the rest stays dry, so the chain can only move the sound so far
+    // event-grain re-performance (EGR): the degraded sound is read as a score -- when events happen,
+    // in which band, how strong -- and the fine structure the codec collapsed is re-performed as
+    // independent micro-grains over the dry body, the rain-sound principle (realism from thousands of
+    // decorrelated micro-events reaching the two ears, not from spectrum). three synthesized layers:
+    // texture grains (per-ear independent noise shaped by the contrast-expanded band envelopes, with
+    // a tail component placed in decay valleys where masking is weakest), event grains (per-band
+    // onsets re-rendered as short band-pass noise grains, panned by the event's own balance with an
+    // interaural micro-delay), and a virtual room (asymmetric early reflections and decorrelated
+    // diffuse combs on the synthesized layers only, so depth is added without washing the body).
+    // egrGain is the synthesized layer's target RMS against the dry sound, before the residual blend.
+    double egrGain;
+    AudioEnhanceBiquad eventDetector[kAudioEnhanceEventBands];
+    double egrEnvAlpha, egrGainAlpha;
     // one-pole coefficients: envelope power and gain smoothing, per frame at `rate`.
     double fastAlpha, slowAlpha, transientSmoothAlpha, expanderEnvAlpha, expanderGainAlpha;
     double bandFastAlpha, bandSlowAlpha, dipSmoothAlpha, harshSmoothAlpha, mudSmoothAlpha;

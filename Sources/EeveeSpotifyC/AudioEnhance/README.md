@@ -156,3 +156,24 @@ buffer. Sound that is merely quiet, without the silence mark, decays through the
 | `../include/EeveeEqualizer.h`, `../Equalizer/EeveeEqualizer.m` | The C API the Swift side calls, and the log |
 | `../../EeveeSpotify/Player/AudioEnhance.swift` | The setting and the call |
 | `../../EeveeSpotify/Player/EqualizerSettingsView.swift` | The toggle and strength picker, on the equalizer's page |
+
+## Event-grain re-performance
+
+Filtering the waveform -- the chain above -- moves band magnitudes by decibels, and on a loud,
+limited EDM master those moves sit under the dense signal's own masking threshold: measured
+differences the ear could not tell. So the strengths also carry a synthesized layer that does not
+filter the sound at all. The degraded sound is read as a *score* -- when events happen, in which
+band, how strong -- and the fine structure the codec collapsed is re-performed as independent
+micro-grains over the dry body: the rain-sound principle, where realism comes from thousands of
+decorrelated micro-events reaching the two ears, not from spectrum. Three layers: texture grains
+(per-ear independent noise shaped by the contrast-expanded band envelopes, with a tail component
+placed in decay valleys where masking is weakest), event grains (per-band onsets re-rendered as
+short band-pass noise grains, panned by the event's own balance with an interaural micro-delay),
+and a virtual room (asymmetric early reflections and decorrelated diffuse combs on the synthesized
+layers only, so depth is added without washing the body). The layer is AGC'd to a target RMS against
+the dry sound per strength, gated near silence, soft-shaped at three times its target RMS so grain
+stacks cannot spike, and governed by the same residual blend and fade as the chain. This is a
+causal, render-thread form of the offline prototype; whether it reads as realism, delicacy and
+depth -- or as hiss, doubled attacks and swell at the stronger strengths -- is a listening
+judgement, not a measurement. Extra strong is past the point of taste on purpose, so the edge is
+findable on the device.
