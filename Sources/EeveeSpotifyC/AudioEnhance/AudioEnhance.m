@@ -63,11 +63,11 @@ typedef struct {
 // for the cuts. the expander threshold is after the headroom.
 static const Preset kPresets[4] = {
     {0.70, 1.0, 0.3, 0.25, 0.18, 0.22, -0.15, 1.2, 0.15, 0.8, 0.12, 0.16, 0.40, 0.6, 0.00, 0.10,
-     0.0, 0.30, 0.3, 0.4, 0.3, 0.40, 0.35, -33.0, 1.03, 0.35, 3.05, 0.55, 0.13},
+     0.0, 0.30, 0.3, 0.4, 0.3, 0.40, 0.35, -33.0, 1.03, 0.35, 3.05, 0.70, 0.13},
     {1.00, 1.7, 0.6, 0.45, 0.32, 0.40, -0.25, 2.2, 0.35, 1.4, 0.22, 0.27, 0.65, 0.9, 0.20, 0.20,
-     0.2, 0.60, 0.7, 0.8, 0.6, 0.60, 0.50, -32.0, 1.05, 0.55, 3.10, 0.75, 0.22},
+     0.2, 0.60, 0.7, 0.8, 0.6, 0.60, 0.50, -32.0, 1.05, 0.55, 3.10, 0.88, 0.22},
     {1.35, 2.6, 1.0, 0.70, 0.50, 0.65, -0.45, 3.6, 0.65, 2.2, 0.35, 0.45, 0.90, 1.3, 0.45, 0.35,
-     0.5, 1.10, 1.3, 1.4, 1.0, 0.85, 0.70, -31.0, 1.07, 0.75, 3.15, 0.92, 0.32},
+     0.5, 1.10, 1.3, 1.4, 1.0, 0.85, 0.70, -31.0, 1.07, 0.75, 3.15, 1.00, 0.32},
     {1.80, 4.0, 1.5, 1.05, 0.85, 0.95, -0.70, 5.5, 1.05, 3.2, 0.55, 0.70, 1.30, 1.9, 0.75, 0.50,
      1.0, 1.80, 2.1, 2.2, 1.8, 1.00, 0.90, -30.0, 1.09, 1.0, 3.20, 1.00, 0.48},
 };
@@ -177,7 +177,7 @@ void AudioEnhanceDesignFor(double rate, int strength, bool on, AudioEnhanceParam
         .detailFeedHPAlpha = 1 - exp(-2 * M_PI * 180 / rate),
         .fastAlpha = alpha(rate, 3),
         .slowAlpha = alpha(rate, 120),
-        .transientSmoothAlpha = alpha(rate, 2),
+        .transientSmoothAlpha = alpha(rate, 1),
         .expanderEnvAlpha = alpha(rate, 80),
         .expanderGainAlpha = alpha(rate, 60),
         .bandFastAlpha = alpha(rate, 4),
@@ -218,7 +218,7 @@ void AudioEnhanceDesignFor(double rate, int strength, bool on, AudioEnhanceParam
         // component aliases above it, and the raw derivative (beater) is mostly top-end hash;
         // unsmoothed, that read on device as jagged / crackly rather than fine. the cutoff
         // keeps the 2f/3f companions and takes the alias hash off.
-        params->detailSynthAlpha[b] = 1 - exp(-2 * M_PI * fmin(centre * 3.0, 10000) / rate);
+        params->detailSynthAlpha[b] = 1 - exp(-2 * M_PI * fmin(centre * 4.5, 14000) / rate);
     }
     params->detailDCAlpha = 2 * M_PI * 16 / rate;
     params->detailSideLPAlpha = 1 - exp(-2 * M_PI * 150 / rate);
@@ -622,16 +622,16 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             double harmonic = e * 1.4142135623730951 * (0.70 * h2 + 0.48 * h3)
                               * p->detailHarmonicWeight[b] * (0.55 + 0.45 * tonal)
                               * (1 + 0.32 * wobble * fluct + 0.5 * sub) * harmScale;
-            double sidebands = x * modB[b] * (0.34 + 0.50 * sub + 0.30 * wobble
+            double sidebands = x * modB[b] * (0.20 + 0.34 * sub + 0.20 * wobble
                                           + 0.2 * clamp01(fabs(slope) * 6) * tonal)
                                * (1 - 0.55 * crowd) * (f < 250 ? 1 - 0.5 * bassHeavy : 1);
             // beater contour from a smoothed derivative: the raw difference is top-end hash
             // and was a direct source of the jagged, not-smooth edge.
             sg.detailBeaterLP[c][b] += p->detailSynthAlpha[b] * (dx - sg.detailBeaterLP[c][b]);
             double beater = sg.detailBeaterLP[c][b] * attackness
-                            * (f < 400 ? 1.9 : f < 1000 ? 0.9 : 0.35)
+                            * (f < 400 ? 2.2 : f < 1000 ? 1.15 : 0.5)
                             * (f < 250 ? 1 - 0.45 * bassHeavy : 1 - 0.3 * crowd);
-            double microAttack = x * attackness * (0.45 + 0.85 * noisy) * (1 - 0.5 * crowd);
+            double microAttack = x * attackness * (0.65 + 0.85 * noisy) * (1 - 0.5 * crowd);
             uint32_t rng = sg.detailRng[c][b];
             rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
             sg.detailRng[c][b] = rng;
@@ -643,7 +643,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             double noise = 0.65 * ((double)(sg.detailRngCommon[b] >> 8) / 8388608.0 - 1.0)
                          + 0.35 * ((double)(rng >> 8) / 8388608.0 - 1.0);
             sg.detailNoiseLP[c][b] += p->detailNoiseAlpha[b] * (noise - sg.detailNoiseLP[c][b]);
-            double noiseDetail = sg.detailNoiseLP[c][b] * e * noisy * 1.25
+            double noiseDetail = sg.detailNoiseLP[c][b] * e * noisy * 0.80
                                  * (0.55 + 0.45 * riser + 0.45 * downlifter
                                     + 0.5 * fmin(attackness, 1)) * (1 - 0.62 * crowd);
             double bandSynth = (harmonic + sidebands + beater + microAttack + noiseDetail)
@@ -688,9 +688,9 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
     // is fed by the regenerated layer and a touch of the dry sound's upper body, so the
     // wrap follows the music, and it blooms a little more in quiet gaps. nothing alternates,
     // so the image stays put while the space closes around it.
-    double room[2] = {synth[0] * 0.86, synth[1] * 0.86};
+    double room[2] = {synth[0] * 0.94, synth[1] * 0.94};
     static const double kTapMs[3] = {7, 13, 19};
-    static const double kTapGain[3] = {0.16, 0.12, 0.08};
+    static const double kTapGain[3] = {0.08, 0.06, 0.04};
     sg.detailRing[0][sg.detailAt] = (float)synth[0];
     sg.detailRing[1][sg.detailAt] = (float)synth[1];
     for (int t = 0; t < 3; t++) {
@@ -739,7 +739,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
                 sg.envAllpassAt[c][k] = at + 1;
                 diffuse = delayed - v * 0.5;
             }
-            room[c] += diffuse * 0.85 * bloom * (1 - 0.38 * crowd) * (1 - 0.25 * bassHeavy);
+            room[c] += diffuse * 0.55 * bloom * (1 - 0.38 * crowd) * (1 - 0.25 * bassHeavy);
         }
     }
     for (int c = 0; c < 2; c++) {
