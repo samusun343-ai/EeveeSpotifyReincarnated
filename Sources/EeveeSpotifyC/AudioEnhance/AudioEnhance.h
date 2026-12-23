@@ -118,6 +118,8 @@ typedef struct {
     double detailHFAlpha, detailSmoothAlpha;  // 3 kHz split + ~29 ms gain smoothing for the detail cap
     double detailPowerAlpha, detailGainAlpha, detailEnvAlpha;
     double detailCrowdAlpha, detailFeedHPAlpha;  // density/bass reading smoothing, envelopment feed high-pass
+    double detailFocusAttackAlpha, detailFocusReleaseAlpha;  // onset-locked detail envelope, per band
+    double transientLowAlpha;   // crossover under which transient gain is gentled (bass stays clean)
     // one-pole coefficients: envelope power and gain smoothing, per frame at `rate`.
     double fastAlpha, slowAlpha, transientSmoothAlpha, expanderEnvAlpha, expanderGainAlpha;
     double bandFastAlpha, bandSlowAlpha, dipSmoothAlpha, harshSmoothAlpha, mudSmoothAlpha;
