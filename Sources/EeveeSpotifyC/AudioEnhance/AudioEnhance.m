@@ -173,6 +173,8 @@ void AudioEnhanceDesignFor(double rate, int strength, bool on, AudioEnhanceParam
         .detailPowerAlpha = alpha(rate, 150),
         .detailGainAlpha = alpha(rate, 120),
         .detailEnvAlpha = alpha(rate, 60),
+        .detailCrowdAlpha = alpha(rate, 150),
+        .detailFeedHPAlpha = 1 - exp(-2 * M_PI * 180 / rate),
         .fastAlpha = alpha(rate, 3),
         .slowAlpha = alpha(rate, 120),
         .transientSmoothAlpha = alpha(rate, 2),
@@ -279,6 +281,8 @@ static struct {
     double detailDuck;      // kick-triggered breathing of the detail layer
     double detailSideLP;    // low detail kept mono: centre anchor
     double detailSynthPower, detailGainNow;  // AGC: regenerated RMS tracked against the dry sound
+    double detailCrowd, detailBassHeavy;  // smoothed density / bass-share readings (dirt guard)
+    double envFeedLP[2];  // envelopment feed low-pass, subtracted for a high-passed feed
     // diffuse envelopment field: parallel combs + series allpasses per ear (Schroeder/Freeverb
     // shape), equal energy both ears, decorrelated by length only -- it wraps, it does not sway.
     float envComb[2][4][2048];
@@ -347,6 +351,8 @@ static void clearState(void) {
     sg.detailSideLP = 0;
     sg.detailSynthPower = 0;
     sg.detailGainNow = 0;
+    sg.detailCrowd = sg.detailBassHeavy = 0;
+    memset(sg.envFeedLP, 0, sizeof sg.envFeedLP);
     memset(sg.envComb, 0, sizeof sg.envComb);
     memset(sg.envCombAt, 0, sizeof sg.envCombAt);
     memset(sg.envCombLP, 0, sizeof sg.envCombLP);
@@ -535,6 +541,30 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             ? fmin(fmax(feLink[b] / eLink[b] - 1, -1), 1) : 0;
         sg.detailFluct[b] += (1.0 / (p->rate * 0.045)) * (fluctRaw - sg.detailFluct[b]);
     }
+    // dirt guard readings. heard on device: passages with many elements, and heavy bass,
+    // turn dirty. the mechanisms are all in this layer: every one of the 24 components
+    // generating at once (occupancy), squaring/cubing a component that carries several
+    // overlapping partials (sum/difference intermodulation, not harmonics -- worst in the
+    // low bands where kick, sub and bass stack), quiet components lifted into the gaps,
+    // noise grain and sidebands over an already full spectrum, and the diffuse field
+    // accumulating low energy. so the layer reads how crowded the spectrum is and how
+    // much of it is bass, and in crowded / bass-heavy passages it generates less, and
+    // cleaner: fewer intermodulation products, less lift, less grain, a high-passed and
+    // shorter diffuse field. sparse passages keep the full layer, which is where the
+    // fineness, dimension and envelopment are actually heard.
+    double occupancy = 0, bassPower = 0, totalPower = 0;
+    for (int b = 0; b < kAudioEnhanceDetailBands; b++) {
+        occupancy += clamp01(eLink[b] / (dryRMS * 0.10 + 1e-9));
+        totalPower += eLink[b] * eLink[b];
+        if (p->detailHz[b] < 160) bassPower += eLink[b] * eLink[b];
+    }
+    occupancy /= kAudioEnhanceDetailBands;
+    double bassShare = totalPower > 1e-18 ? bassPower / totalPower : 0;
+    double crowdWanted = clamp01((occupancy - 0.42) / 0.33);
+    double bassWanted = clamp01((bassShare - 0.32) / 0.38);
+    sg.detailCrowd += p->detailCrowdAlpha * (crowdWanted - sg.detailCrowd);
+    sg.detailBassHeavy += p->detailCrowdAlpha * (bassWanted - sg.detailBassHeavy);
+    double crowd = sg.detailCrowd, bassHeavy = sg.detailBassHeavy;
     double synth[2] = {0, 0};
     double kickHit = 0;
     // per-band readings decided once (channel-linked, and half the transcendental work):
@@ -561,7 +591,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
         if (f < 160) kickHit = fmax(kickHit, fmin(attackness, 1));
         wobbleB[b] = f >= 60 && f < 900 ? depth : 0;
         double liftIn = fmin(fmax(dryRMS * 0.18 / fmax(e, 1e-9), 0.5), 3.2);
-        liftB[b] = exp2f(0.6f * log2f((float)liftIn));
+        liftB[b] = exp2f((float)(0.6 * (1 - 0.75 * crowd)) * log2f((float)liftIn));
         sg.detailPhase[0][b] += p->detailModInc[b];
         if (sg.detailPhase[0][b] > 2 * M_PI) sg.detailPhase[0][b] -= 2 * M_PI;
         sg.detailPhase[1][b] = sg.detailPhase[0][b];
@@ -585,17 +615,23 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             double h2 = h2raw - sg.detailDC[c][b];
             double h3 = u * u * u - 0.75 * u;
             double fluct = sg.detailFluct[b];
+            // companions only stay harmonic while the component is mostly one partial
+            // stack; crowded, and in the bass where kick/sub/bass overlap, squaring makes
+            // intermodulation dirt, so generation there is cut hardest.
+            double harmScale = (1 - 0.72 * crowd) * (f < 250 ? 1 - 0.62 * bassHeavy : 1);
             double harmonic = e * 1.4142135623730951 * (0.70 * h2 + 0.48 * h3)
                               * p->detailHarmonicWeight[b] * (0.55 + 0.45 * tonal)
-                              * (1 + 0.32 * wobble * fluct + 0.5 * sub);
+                              * (1 + 0.32 * wobble * fluct + 0.5 * sub) * harmScale;
             double sidebands = x * modB[b] * (0.34 + 0.50 * sub + 0.30 * wobble
-                                          + 0.2 * clamp01(fabs(slope) * 6) * tonal);
+                                          + 0.2 * clamp01(fabs(slope) * 6) * tonal)
+                               * (1 - 0.55 * crowd) * (f < 250 ? 1 - 0.5 * bassHeavy : 1);
             // beater contour from a smoothed derivative: the raw difference is top-end hash
             // and was a direct source of the jagged, not-smooth edge.
             sg.detailBeaterLP[c][b] += p->detailSynthAlpha[b] * (dx - sg.detailBeaterLP[c][b]);
             double beater = sg.detailBeaterLP[c][b] * attackness
-                            * (f < 400 ? 1.9 : f < 1000 ? 0.9 : 0.35);
-            double microAttack = x * attackness * (0.45 + 0.85 * noisy);
+                            * (f < 400 ? 1.9 : f < 1000 ? 0.9 : 0.35)
+                            * (f < 250 ? 1 - 0.45 * bassHeavy : 1 - 0.3 * crowd);
+            double microAttack = x * attackness * (0.45 + 0.85 * noisy) * (1 - 0.5 * crowd);
             uint32_t rng = sg.detailRng[c][b];
             rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
             sg.detailRng[c][b] = rng;
@@ -609,9 +645,10 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             sg.detailNoiseLP[c][b] += p->detailNoiseAlpha[b] * (noise - sg.detailNoiseLP[c][b]);
             double noiseDetail = sg.detailNoiseLP[c][b] * e * noisy * 1.25
                                  * (0.55 + 0.45 * riser + 0.45 * downlifter
-                                    + 0.5 * fmin(attackness, 1));
+                                    + 0.5 * fmin(attackness, 1)) * (1 - 0.62 * crowd);
             double bandSynth = (harmonic + sidebands + beater + microAttack + noiseDetail)
-                               * liftB[b] * p->detailWeight[b];
+                               * liftB[b] * p->detailWeight[b]
+                               * (f < 160 ? 1 - 0.55 * bassHeavy : 1);
             // smooth the regenerated detail inside its component before it joins the layer:
             // fineness without the alias hash on top of it.
             sg.detailSynthLP[c][b] += p->detailSynthAlpha[b]
@@ -673,7 +710,10 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
         static const double kAllpassMs[2] = {12.6, 10.0};
         double bloom = 0.85 + 0.30 * clamp01((-18 - slowDB) / 12);
         for (int c = 0; c < 2; c++) {
-            double feed = synth[c] + 0.18 * dry[c < (int)channels ? c : 0];
+            double dryC = dry[c < (int)channels ? c : 0];
+            sg.envFeedLP[c] += p->detailFeedHPAlpha * ((synth[c] + 0.18 * (1 - crowd) * dryC)
+                                                       - sg.envFeedLP[c]);
+            double feed = (synth[c] + 0.18 * (1 - crowd) * dryC) - sg.envFeedLP[c];
             double diffuse = 0;
             for (int k = 0; k < 4; k++) {
                 uint32_t len = (uint32_t)(kCombMs[k] / 1000 * p->rate) + (c ? 23 : 0);
@@ -683,7 +723,8 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
                 double delayed = sg.envComb[c][k][at];
                 // damped feedback: the tail darkens as it decays, like a real room's late field
                 sg.envCombLP[c][k] += 0.38 * (delayed - sg.envCombLP[c][k]);
-                sg.envComb[c][k][at] = (float)(feed * 0.22 + sg.envCombLP[c][k] * 0.74);
+                sg.envComb[c][k][at] = (float)(feed * 0.22 + sg.envCombLP[c][k]
+                                               * (0.74 - 0.20 * crowd - 0.10 * bassHeavy));
                 sg.envCombAt[c][k] = at + 1;
                 diffuse += delayed * 0.25;
             }
@@ -698,7 +739,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
                 sg.envAllpassAt[c][k] = at + 1;
                 diffuse = delayed - v * 0.5;
             }
-            room[c] += diffuse * 0.85 * bloom;
+            room[c] += diffuse * 0.85 * bloom * (1 - 0.38 * crowd) * (1 - 0.25 * bassHeavy);
         }
     }
     for (int c = 0; c < 2; c++) {
@@ -712,12 +753,13 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
     if (sg.detailSynthPower < kPowerFloor) sg.detailSynthPower = 0;
     double synthRMS = sqrt(fmax(sg.detailSynthPower, 0));
     double gate = clamp01((slowDB + 50) / 15);
-    double wanted = synthRMS > 1e-9 ? fmin(p->detailGain * dryRMS / synthRMS, 2.5) * gate : 0;
+    double targetGain = p->detailGain * (1 - 0.52 * crowd) * (1 - 0.22 * bassHeavy);
+    double wanted = synthRMS > 1e-9 ? fmin(targetGain * dryRMS / synthRMS, 2.5) * gate : 0;
     // slow both ways: a 25 ms pull-down made the layer pump audibly (gwan-gwan) under dense hits
     double gainAlpha = wanted < sg.detailGainNow ? 1.0 / (p->rate * 0.070)
                                                   : 1.0 / (p->rate * 0.320);
     sg.detailGainNow += gainAlpha * (wanted - sg.detailGainNow);
-    double cap = 2.4 * p->detailGain * dryRMS + 0.015;
+    double cap = 2.4 * targetGain * dryRMS + 0.015;
     out[0] = cap * tanh(room[0] * sg.detailGainNow / cap);
     out[1] = cap * tanh(room[1] * sg.detailGainNow / cap);
     // smoothness cap on the added layer only (parallel-line finding): the whole sound did not
@@ -742,7 +784,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
         double detailPow = (detailHF[0] * detailHF[0] + detailHF[1] * detailHF[1]) / 2;
         sg.dryHFPow += p->detailSmoothAlpha * (dryPow - sg.dryHFPow);
         sg.detailHFPow += p->detailSmoothAlpha * (detailPow - sg.detailHFPow);
-        double ratio = 0.9375 * p->detailGain;  // 0.30 at strong
+        double ratio = 0.9375 * targetGain;  // 0.30 at strong, less when crowded
         double wanted = sg.detailHFPow > 1e-18
             ? fmin(1.0, ratio * sqrt(sg.dryHFPow / sg.detailHFPow)) : 1.0;
         sg.detailHFGain += p->detailSmoothAlpha * (wanted - sg.detailHFGain);
@@ -913,7 +955,7 @@ bool AudioEnhanceRun(float *const *lanes, uint32_t channels, uint32_t frames) {
                 ? fmin(p->attackDBPerOctave * (1 + 0.5 * p->delimit * dense) * octaves, attackCap)
                 : fmax(p->sustainDBPerOctave * octaves, -p->maxSustainDB) * (0.35 + 0.65 * dense);
             sg.transientGainDB += p->transientSmoothAlpha * (wanted - sg.transientGainDB);
-            double lowWanted = p->maxLowContourDB * onset * dense;
+            double lowWanted = p->maxLowContourDB * onset * dense * (1 - 0.6 * sg.detailBassHeavy);
             sg.lowContourDB += p->transientSmoothAlpha * (lowWanted - sg.lowContourDB);
             double transient = linear(sg.transientGainDB);
             for (uint32_t c = 0; c < channels; c++) y[c] *= transient;
@@ -954,7 +996,10 @@ bool AudioEnhanceRun(float *const *lanes, uint32_t channels, uint32_t frames) {
             double reduction = fmax(-p->expanderMaxReductionDB,
                                     fmin(0, (p->expanderRatio - 1) * (envDB - p->expanderThresholdDB)));
             sg.expanderReductionDB += p->expanderGainAlpha * (reduction - sg.expanderReductionDB);
-            double gain = linear(sg.expanderReductionDB) * p->makeup;
+            // the dirt guard thins the added layer in crowded passages; pay its level
+            // back on the body so the comparison is cleanliness, not loudness.
+            double gain = linear(sg.expanderReductionDB) * p->makeup
+                          * (1 + 0.16 * sg.detailCrowd * p->detailGain);
             double amount = amountStart + (amountEnd - amountStart) * (n + 1) / count;
             double detail[2];
             detailFrame(p, dry, channels, slowDB, detail);
@@ -965,7 +1010,10 @@ bool AudioEnhanceRun(float *const *lanes, uint32_t channels, uint32_t frames) {
                 // with the detail layer sounding, the ceiling share rises: regenerated partials
                 // crest above the body, and their peaks must not hand the limiter a taller peak
                 // than the dry sound had.
-                double ceilingShare = fmax(p->ceiling, p->detailGain > 0 ? 0.85 : 0);
+                // a tanh ceiling ridden constantly by dense, bass-heavy peaks is itself
+                // saturation dirt; ease it there and let the limiter after the chain work.
+                double ceilingShare = fmax(p->ceiling,
+                                           p->detailGain > 0 ? 0.85 - 0.38 * dense : 0);
                 if (ceilingShare > 0 && fabs(wet) > kCeilingKnee) {
                     double a = fabs(wet);
                     double rounded = kCeilingKnee
