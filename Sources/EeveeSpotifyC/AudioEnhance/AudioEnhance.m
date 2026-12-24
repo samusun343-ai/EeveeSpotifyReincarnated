@@ -206,9 +206,12 @@ void AudioEnhanceDesignFor(double rate, int strength, bool on, AudioEnhanceParam
         params->detailHz[b] = centre;
         params->detailDetector[b] = bandPass(rate, centre, 3.2);
         // where fineness is heard: the low bands would only add mud, the very top only harshness.
+        // the top two shelves sit lower than they did: with masking-aware allocation
+        // moving the layer's share into audible bands, the top was taking share that
+        // reads as crackle rather than fineness; the AGC hands it to the mid instead.
         params->detailWeight[b] = centre < 70 ? 0.55 : centre < 160 ? 0.80
             : centre < 500 ? 0.45 : centre < 1000 ? 0.72 : centre < 3000 ? 1.10
-            : centre < 8000 ? 1.15 : centre < 12000 ? 0.90 : 0.60;
+            : centre < 8000 ? 1.15 : centre < 12000 ? 0.82 : 0.52;
         // harmonic companions taper where their 2f/3f would land in the harsh top or alias.
         params->detailHarmonicWeight[b] = centre < 160 ? 0.8 : centre < 500 ? 0.5 : centre < 4000 ? 1.0
             : centre < 8000 ? 1.0 - 0.65 * (centre - 4000) / 4000 : 0.12;
@@ -584,6 +587,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
     double noisyB[kAudioEnhanceDetailBands], subB[kAudioEnhanceDetailBands];
     double wobbleB[kAudioEnhanceDetailBands], liftB[kAudioEnhanceDetailBands];
     double modB[kAudioEnhanceDetailBands], focusB[kAudioEnhanceDetailBands];
+    double maskB[kAudioEnhanceDetailBands];
     for (int b = 0; b < kAudioEnhanceDetailBands; b++) {
         double e = eLink[b], fe = feLink[b], f = p->detailHz[b];
         double attackness = e < 1e-7 ? 0 : fmin(fmax(fe / e - 1, 0), 1.5);
@@ -621,6 +625,21 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
         double focusShape = 0.55 + 1.25 * sg.detailFocus[b] * sg.detailFocus[b];
         double focusShare = f < 160 ? 0.35 : f < 400 ? 0.70 : 1.0;
         focusB[b] = 1 + (focusShape - 1) * focusShare;
+        // masking-aware allocation. detail generated in a band a much louder neighbour
+        // masks is not heard as fineness -- it is only dirt in the valley, and through
+        // the AGC it steals share from bands the ear can actually read. so a band
+        // sitting far under its loudest neighbour generates less, and the layer's
+        // energy moves to audible components. three exemptions keep it honest: an
+        // arriving component is temporally unmasked even under a loud neighbour, a
+        // sparse passage's quiet tails are the fineness itself (the cut mostly
+        // answers to crowd), and the low bands keep most of theirs (a sub under a
+        // kick is felt, not masked away).
+        double neighbourMax = 0;
+        if (b > 0) neighbourMax = fmax(neighbourMax, eLink[b - 1]);
+        if (b + 1 < kAudioEnhanceDetailBands) neighbourMax = fmax(neighbourMax, eLink[b + 1]);
+        double masked = clamp01((log2((neighbourMax + 1e-9) / (e + 1e-9)) - 2.5) / 2.5);
+        maskB[b] = 1 - 0.55 * masked * (0.35 + 0.65 * crowd)
+                       * (1 - 0.7 * sg.detailFocus[b]) * (f < 250 ? 0.5 : 1);
         sg.detailPhase[0][b] += p->detailModInc[b];
         if (sg.detailPhase[0][b] > 2 * M_PI) sg.detailPhase[0][b] -= 2 * M_PI;
         sg.detailPhase[1][b] = sg.detailPhase[0][b];
@@ -650,17 +669,30 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
             double harmScale = (1 - 0.72 * crowd) * (f < 250 ? 1 - 0.62 * bassHeavy : 1);
             // colour where the component is tonal: companions carry the vividness, so they
             // take share from the pitch-blurring sidebands and the noise grain below.
+            // squaring a non-tonal component does not make companions at all -- squared
+            // noise is envelope-rate rumble and hash, dirt under risers and hats -- so
+            // harmonic generation now mostly answers to tonality, and noisy components
+            // get their detail from the grain below instead. through the AGC the share
+            // moves to tonal companions, where the vividness is.
             double harmonic = e * 1.4142135623730951 * (0.70 * h2 + 0.48 * h3)
-                              * p->detailHarmonicWeight[b] * (0.50 + 0.65 * tonal)
+                              * p->detailHarmonicWeight[b] * (0.16 + 0.95 * tonal)
                               * (1 + 0.32 * wobble * fluct + 0.5 * sub) * harmScale;
             double sidebands = x * modB[b] * (0.16 + 0.34 * sub + 0.20 * wobble
                                           + 0.2 * clamp01(fabs(slope) * 6) * tonal)
+                               * (f > 1200 ? 0.35 + 0.65 * tonal : 1)
                                * (1 - 0.55 * crowd) * (f < 250 ? 1 - 0.5 * bassHeavy : 1);
-            // beater contour from a smoothed derivative: the raw difference is top-end hash
-            // and was a direct source of the jagged, not-smooth edge.
+            // beater contour from a smoothed derivative, frequency-normalised. the raw
+            // per-sample difference grows with frequency, so unnormalised it was nearly
+            // absent where the beater lives (a 100 Hz component's difference is ~1% of
+            // its amplitude) and largest in the top, where it was only hash. dividing
+            // the frequency back out (clamped below 120 Hz, where the band's upper edge
+            // would be over-read) puts the contour at kick/low-mid definition and takes
+            // it out of the harsh top. it is a quadrature copy, weighted by the attack,
+            // so it sharpens the hit's outline without moving its pitch or position.
             sg.detailBeaterLP[c][b] += p->detailSynthAlpha[b] * (dx - sg.detailBeaterLP[c][b]);
             double beater = sg.detailBeaterLP[c][b] * attackness
-                            * (f < 400 ? 2.2 : f < 1000 ? 1.15 : 0.5)
+                            * (p->rate / (2 * M_PI * fmax(f, 120)))
+                            * (f < 400 ? 0.30 : f < 1000 ? 0.18 : 0.08)
                             * (f < 250 ? 1 - 0.45 * bassHeavy : 1 - 0.3 * crowd);
             double microAttack = x * attackness * (0.65 + 0.85 * noisy) * (1 - 0.5 * crowd);
             uint32_t rng = sg.detailRng[c][b];
@@ -678,7 +710,7 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
                                  * (0.55 + 0.45 * riser + 0.45 * downlifter
                                     + 0.5 * fmin(attackness, 1)) * (1 - 0.62 * crowd);
             double bandSynth = (harmonic + sidebands + beater + microAttack + noiseDetail)
-                               * liftB[b] * p->detailWeight[b] * focusB[b]
+                               * liftB[b] * p->detailWeight[b] * focusB[b] * maskB[b]
                                * (f < 160 ? 1 - 0.55 * bassHeavy : 1);
             // smooth the regenerated detail inside its component before it joins the layer:
             // fineness without the alias hash on top of it.
@@ -807,7 +839,12 @@ static void detailFrame(const AudioEnhanceParams *p, const double dry[2], uint32
     double gainAlpha = wanted < sg.detailGainNow ? 1.0 / (p->rate * 0.070)
                                                   : 1.0 / (p->rate * 0.320);
     sg.detailGainNow += gainAlpha * (wanted - sg.detailGainNow);
-    double cap = 2.4 * targetGain * dryRMS + 0.015;
+    // the layer's soft cap sits higher than it did: with detail focused onto attacks
+    // the layer's crest grew, and a tanh cap at 2.4x its RMS was ridden on every hit --
+    // saturation intermodulation inside the layer itself, dirt exactly at the moments
+    // meant to read sharpest. 2.9x keeps the cap as overshoot insurance; the wet
+    // ceiling after the chain still bounds the sum.
+    double cap = 2.9 * targetGain * dryRMS + 0.015;
     out[0] = cap * tanh(room[0] * sg.detailGainNow / cap);
     out[1] = cap * tanh(room[1] * sg.detailGainNow / cap);
     // smoothness cap on the added layer only (parallel-line finding): the whole sound did not
